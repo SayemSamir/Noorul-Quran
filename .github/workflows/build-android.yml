@@ -14,6 +14,7 @@ on:
       - "reciters/**"
       - "package.json"
       - "capacitor.config.json"
+      - "icons/**"
       - ".github/workflows/build-android.yml"
 
 jobs:
@@ -41,6 +42,19 @@ jobs:
         run: |
           if [ ! -d android ]; then
             npx cap add android
+          fi
+
+      - name: Apply Quran app icon (if icons folder committed)
+        run: |
+          if [ -d icons ]; then
+            for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+              dest="android/app/src/main/res/mipmap-$d"
+              mkdir -p "$dest"
+              cp icons/mipmap-$d/*.png "$dest"/
+            done
+            echo "Quran icon applied"
+          else
+            echo "No icons folder - keeping default icon"
           fi
 
       - name: Prepare www folder from website files
