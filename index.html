@@ -1554,12 +1554,116 @@ button{touch-action:manipulation}
   .other-grid{grid-template-columns:1fr 1fr;gap:8px}
   .qr-ar{font-size:24px}
 }
+
+/* ===== Android-app style: minimal reader chrome on phones (v3) ===== */
+@media(max-width:820px){
+  /* studio bar: only mode + theme + contents + listen stay visible;
+     font/search/mark-read/multi controls live in Settings sheet + bottom bar */
+  .studio-bar{flex-wrap:nowrap;overflow-x:auto;padding:8px 10px;gap:8px;scrollbar-width:none}
+  .studio-bar::-webkit-scrollbar{display:none}
+  .studio-bar>*{flex:none}
+  .studio-bar .qr-fontctl{display:none}
+  .studio-bar .qr-ssearch{display:none}
+  .studio-bar #markReadBtn{display:none}
+  .studio-bar #qrMultiToggle{display:none}
+  .studio-bar .read-badge{display:none}
+  .studio-bar #qrSettingsBtn{display:none}
+  .studio-bar .theme-seg button{padding:8px 10px;font-size:13px;white-space:nowrap}
+  .studio-bar .rbtn{white-space:nowrap;min-height:40px;padding:8px 12px;font-size:13.5px}
+  .reader-bar{padding-left:10px;padding-right:10px;gap:8px}
+  .reader-bar #readerClose{padding:8px 10px}
+  /* compact continue pill: never covers content wide */
+  .continue-pill{left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);padding:9px 12px 9px 9px;gap:10px}
+  .continue-pill .ring-wrap{width:40px;height:40px}
+  .continue-pill .ct span{display:none}
+  .continue-pill .ct b{font-size:13px}
+  .resume-btn{padding:9px 13px;font-size:13.5px}
+  .pal-fab{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  /* book intro buttons: compact, side by side when fit */
+  .qr-intro-btns{gap:8px}
+  .qr-intro-btn{padding:10px 16px;font-size:14px}
+}
+@media(max-width:480px){
+  .studio-bar .theme-seg button{padding:7px 9px;font-size:12.5px}
+  #tocToggle span{display:none}
+  #audioToggle span{display:none}
+  .continue-pill .ct{display:none}
+  .continue-pill{border-radius:999px}
+}
+
+/* ===== Reference Android app style: ayah cards on mint (v4) ===== */
+.reader.qr-book{background:#dcffc8}
+.reader.qr-book .reader-scroll{background:#dcffc8}
+.reader.qr-book .reader-content{background:transparent;box-shadow:none;border:0;border-radius:0}
+.reader.qr-book .qr-hero,.reader.qr-book .qr-ayah,.reader.qr-book .qr-intro,.reader.qr-book .qr-bismillah-wrap{background:#fff;border:1px solid #e8eae2;border-radius:16px;box-shadow:0 2px 10px rgba(23,25,20,.06);margin:0 0 14px;padding:20px 18px}
+.reader.qr-book .qr-ayah{border-bottom:1px solid #e8eae2;padding:16px 18px 18px}
+.reader.qr-book .qr-ayah.qr-match{outline:2px solid rgba(217,83,79,.5);background:#fff8f7}
+.reader.qr-book .qr-panel{background:transparent}
+.reader.qr-book .qr-intro summary{color:#111;font-weight:800;font-size:19px}
+.reader.qr-book .qr-intro-body h3,.reader.qr-book .qr-intro-body h4{color:#111}
+.reader.qr-book[data-theme="sepia"] .reader-content{background:transparent;box-shadow:none}
+.reader.qr-book[data-theme="sepia"] .qr-hero,.reader.qr-book[data-theme="sepia"] .qr-ayah,.reader.qr-book[data-theme="sepia"] .qr-intro{background:#fbf4df;border-color:#e3d3a8}
+.reader.qr-book[data-theme="dark"] .reader-content{background:transparent;box-shadow:none}
+.reader.qr-book[data-theme="dark"] .qr-hero,.reader.qr-book[data-theme="dark"] .qr-ayah,.reader.qr-book[data-theme="dark"] .qr-intro{background:#10251e;border-color:rgba(232,201,106,.28)}
+@media(max-width:640px){
+  .reader.qr-book .reader-content{padding:14px 10px 40px}
+  .reader.qr-book .qr-ayah,.reader.qr-book .qr-hero,.reader.qr-book .qr-intro{padding:16px 14px}
+}
+
+/* ===== Android navigation drawer (left) ===== */
+.appdrawer-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:390;opacity:0;pointer-events:none;transition:opacity .25s}
+.appdrawer-back.open{opacity:1;pointer-events:auto}
+.appdrawer{position:fixed;top:0;left:0;height:100dvh;width:min(320px,86vw);background:#fff;color:#26332b;z-index:395;transform:translateX(-105%);transition:transform .3s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;box-shadow:8px 0 30px rgba(0,0,0,.25);overflow-y:auto}
+.appdrawer.open{transform:none}
+.appdrawer-head{background:#171914;color:#f5f5f0;padding:20px 18px 16px;display:flex;align-items:center;gap:12px}
+.appdrawer-head img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
+.appdrawer-head b{font-size:21px;color:#F0D99A;display:block;line-height:1.3}
+.appdrawer-head small{color:#b9c4b9;font-size:12px}
+.appdrawer nav{display:block;position:static;height:auto;background:transparent;border:0;backdrop-filter:none;padding:10px 8px}
+.appdrawer-item{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:transparent;border:0;color:#33473c;font:inherit;font-size:16.5px;font-weight:600;padding:13px 14px;border-radius:12px;cursor:pointer;min-height:48px}
+.appdrawer-item:hover,.appdrawer-item:focus-visible{background:#f0f7ee}
+.appdrawer-item svg{flex:none;color:#33473c}
+.appdrawer-sep{height:1px;background:#e8eae2;margin:8px 14px}
+.appdrawer-foot{margin-top:auto;padding:14px 18px;font-size:12.5px;color:#8a948c;border-top:1px solid #e8eae2;line-height:1.7}
+body.light .appdrawer{background:#fffdf6}
+body.light .appdrawer-item{color:#33473c}
+
+/* ===== Settings sheet: reference-app rows ===== */
+.qr-set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid rgba(11,61,46,.12);font-size:15.5px;flex-wrap:wrap}
+.qr-set-ctl{display:inline-flex;align-items:center;gap:10px}
+.qr-set-btn{min-width:44px;min-height:44px}
+.qr-set-seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.qr-set-segbtn{min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid rgba(11,61,46,.3);background:#fff;color:#0B3D2E;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.qr-set-segbtn.on{background:#0B3D2E;color:#F0D99A;border-color:#0B3D2E}
+.qr-set-toggle{width:52px;height:30px;border-radius:999px;border:0;background:#b9c4b9;position:relative;cursor:pointer;flex:none;padding:0}
+.qr-set-toggle .qr-set-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .2s}
+.qr-set-toggle[aria-pressed="true"]{background:#2e9e62}
+.qr-set-toggle[aria-pressed="true"] .qr-set-knob{left:25px}
+.qr-set-restore{width:100%;min-height:48px;margin-top:16px;border-radius:14px;border:1px solid #0B3D2E;background:transparent;color:#0B3D2E;font:inherit;font-weight:800;cursor:pointer}
+.qr-set-restore:hover{background:#0B3D2E;color:#F0D99A}
 </style>
 </head>
 <body>
 <div class="girih" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
-
+<div class="appdrawer-back" id="appDrawerBack" hidden></div>
+<aside class="appdrawer" id="appDrawer" aria-label="App menu" aria-hidden="true">
+  <div class="appdrawer-head"><img src="assets/quran-logo.jpg" alt="" width="52" height="52"><span><b>নূরুল কুরআন</b><small>Surah Notes · Gazi Sayem Uddin Samir</small></span></div>
+  <nav>
+    <button type="button" class="appdrawer-item" data-appd="ayahjump"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>নির্দিষ্ট আয়াতে যান</span></button>
+    <button type="button" class="appdrawer-item" data-appd="bookmarks"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>বুকমার্কস</span></button>
+    <button type="button" class="appdrawer-item" data-appd="settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg><span>সেটিংস</span></button>
+    <div class="appdrawer-sep"></div>
+    <button type="button" class="appdrawer-item" data-appd="help"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4c.9-1.3 2.3-2.4 4.3-2.4 3.4 0 5.3 3.6 3.7 6.7C19.5 16.4 12 21 12 21z"/><path d="M12 8.5v2M12 13.2v.3"/></svg><span>সহযোগিতা</span></button>
+    <button type="button" class="appdrawer-item" data-appd="review"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg><span>রিভিউ দিন</span></button>
+    <button type="button" class="appdrawer-item" data-appd="share"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="5.5" r="2.5"/><circle cx="17" cy="18.5" r="2.5"/><path d="M8.2 10.8l6.3-4M8.2 13.2l6.3 4"/></svg><span>শেয়ার করুন</span></button>
+    <div class="appdrawer-sep"></div>
+    <button type="button" class="appdrawer-item" data-appd="about"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 15.2c2 .3 3.4 1.9 3.9 4.3"/></svg><span>আমাদের সম্পর্কে</span></button>
+    <button type="button" class="appdrawer-item" data-appd="contact"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg><span>যোগাযোগ</span></button>
+    <button type="button" class="appdrawer-item" data-appd="website"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span>ওয়েবসাইট</span></button>
+  </nav>
+  <div class="appdrawer-foot">নূরুল কুরআন — পবিত্র কুরআনের ১১৪টি সূরার বাংলা নোট, তাফসীর ও হাদিস।<br>লেখক ও সংকলক: Gazi Sayem Uddin Samir</div>
+</aside>
 <nav>
   <a class="logo" href="#home" data-nav="home">
     <span class="logo-badge logo-photo"><img class="logo-img" src="assets/quran-logo.jpg" alt="Qur'an" width="46" height="46"></span>
@@ -1736,8 +1840,8 @@ button{touch-action:manipulation}
       <h2 style="font-size:clamp(26px,4vw,38px);line-height:1.2" data-i18n="bookTitle">একই বই, Word আর PDF আকারেও</h2>
       <p style="margin-top:14px;color:#b9d4c7;line-height:1.7" data-i18n="bookDesc">ওয়েবসাইটের সব সূরা, লেখা আর ছবি নিয়ে তৈরি পূর্ণাঙ্গ বই — Gazi Sayem Uddin Samir এর নামে। প্রিন্ট করতে বা অফলাইনে পড়তে ডাউনলোড করে নিন।</p>
       <div class="book-files">
-        <a class="btn btn-gold" href="../Surah_Notes_Complete_Book.docx" download data-i18n="dlDocx">⬇ Word বই (.docx)</a>
-        <a class="btn btn-ghost" href="../Surah_Notes_Complete_Book.pdf" download data-i18n="dlPdf">⬇ PDF বই</a>
+        <a class="btn btn-gold" href="https://docs.google.com/document/d/16W-exDW2iRg8wdjI8lYu7r6Ka1kZQLEH/edit?usp=drive_link&ouid=104689246772770000397&rtpof=true&sd=true" target="_blank" rel="noopener" data-i18n="dlDocx">⬇ Word বই (.docx)</a>
+        <a class="btn btn-ghost" href="https://drive.google.com/file/d/1WyVXRAdFnrIQ7Cb4Zn5YvYJlCjp8D5z0/view?usp=drive_link" target="_blank" rel="noopener" data-i18n="dlPdf">⬇ PDF বই</a>
       </div>
       <p class="file-note" data-i18n="bookNote">924 পৃষ্ঠা · ১১৪ সূরা · ১০৮৯ ছবি · বাংলা হরফে (Nirmala UI)</p>
     </div>
@@ -4992,6 +5096,10 @@ const TQ_B64 = "H4sIAAAAAAAC/8y9W29jV5Im+ldYfqkyQHXjzLmiUVPzQ04Bg0KfBmaAQU9NV/fT
     rc.classList.toggle("qr-notaf", !prefs.showTaf);
   }
   /* A+/A- buttons (reader header) drive Quran-mode font sizes through here. */
+    window.__qrOpenSettings = function(){ if(window.__qrActive) openSettings(); };
+    window.__qrOpenBookmarks = function(){ if(window.__qrActive) openBmLib(); };
+    window.__qrOpenToc = function(){ if(window.__qrActive) renderSmartToc(); };
+    window.__qrCurSurah = function(){ return curSurah ? curSurah.n : 0; };
   window.__qrBumpFont = function(d){
     if(d > 0){ prefs.bn = Math.min(28, prefs.bn+1); prefs.ar = Math.min(48, prefs.ar+2); }
     else { prefs.bn = Math.max(14, prefs.bn-1); prefs.ar = Math.max(20, prefs.ar-2); }
@@ -6240,6 +6348,65 @@ const TQ_B64 = "H4sIAAAAAAAC/8y9W29jV5Im+ldYfqkyQHXjzLmiUVPzQ04Bg0KfBmaAQU9NV/fT
     if(el) el.addEventListener("click", function(){ setTimeout(renderGrid, 60); });
   });
   renderGrid();
+})();
+
+
+/* ===== Android navigation drawer (left) ===== */
+(function(){
+  var drawer = document.getElementById("appDrawer"), back = document.getElementById("appDrawerBack");
+  if(!drawer || !back) return;
+  var burger = document.createElement("button");
+  burger.type = "button"; burger.id = "appDrawerBtn"; burger.className = "pill-btn";
+  burger.setAttribute("aria-label", "Menu"); burger.setAttribute("aria-haspopup", "true");
+  burger.style.cssText = "width:44px;height:44px;min-width:44px;border-radius:14px;display:grid;place-items:center;padding:0;flex:none";
+  burger.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="4" height="4" rx="1"/><rect x="10" y="4" width="4" height="4" rx="1"/><rect x="17" y="4" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="16" width="4" height="4" rx="1"/><rect x="10" y="16" width="4" height="4" rx="1"/><rect x="17" y="16" width="4" height="4" rx="1"/></svg>';
+  var nav = document.querySelector("nav");
+  if(nav) nav.insertBefore(burger, nav.firstChild);
+  function openD(){ drawer.classList.add("open"); back.hidden = false; requestAnimationFrame(function(){ back.classList.add("open"); }); drawer.setAttribute("aria-hidden","false"); burger.setAttribute("aria-expanded","true"); }
+  function closeD(){ drawer.classList.remove("open"); back.classList.remove("open"); back.hidden = true; drawer.setAttribute("aria-hidden","true"); burger.setAttribute("aria-expanded","false"); }
+  burger.addEventListener("click", function(ev){ ev.stopPropagation(); drawer.classList.contains("open") ? closeD() : openD(); });
+  back.addEventListener("click", closeD);
+  document.addEventListener("keydown", function(ev){ if(ev.key === "Escape") closeD(); });
+  /* Android/library back: close drawer first if open */
+  document.addEventListener("appBack", function(){ if(drawer.classList.contains("open")) closeD(); });
+  function toast(msg){
+    var t = document.getElementById("qrToast");
+    if(!t){ t = document.createElement("div"); t.id = "qrToast"; t.className = "qr-toast"; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+  function isBn(){ return document.documentElement.lang !== "en"; }
+  function go(view){ location.hash = "#" + view; }
+  drawer.addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-appd]"); if(!b) return;
+    var a = b.dataset.appd; closeD();
+    if(a === "ayahjump"){
+      if(window.__qrActive && window.__qrOpenToc){ window.__qrOpenToc(); }
+      else if(window.__qrActive){ toast(isBn() ? "সূরার তালিকা থেকে সূরা বেছে নিন" : "Pick a surah from the list"); }
+      else { go("home"); setTimeout(function(){ var el = document.getElementById("tafhim"); if(el) el.scrollIntoView({behavior:"smooth"}); }, 350); }
+    } else if(a === "bookmarks"){
+      if(window.__qrActive && window.__qrOpenBookmarks) window.__qrOpenBookmarks();
+      else { go("home"); toast(isBn() ? "বুকমার্ক: সূরা খুলে আয়াতের নম্বরে চাপ দিন" : "Bookmarks: open a surah and tap the ayah number"); }
+    } else if(a === "settings"){
+      if(window.__qrActive && window.__qrOpenSettings) window.__qrOpenSettings();
+      else toast(isBn() ? "সেটিংস: কোনো সূরা খুললে পড়ার সেটিংস পাবেন" : "Open a surah to get reading settings");
+    } else if(a === "help"){
+      toast(isBn() ? "সাহায্য: তাফসীর পড়তে সূরা বেছে নিন, আয়াতের নম্বরে চাপ দিন" : "Help: pick a surah, tap an ayah number for tafsir");
+    } else if(a === "review"){
+      toast(isBn() ? "মতামত দিন: অন্যান্য → ফিডব্যাক" : "Feedback: Other → Feedback");
+    } else if(a === "share"){
+      var url = location.href;
+      if(navigator.share){ navigator.share({title: document.title, url: url}).catch(function(){}); }
+      else if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){ toast(isBn() ? "লিংক কপি হয়েছে" : "Link copied"); }); }
+    } else if(a === "about"){
+      go("home"); setTimeout(function(){ var el = document.querySelector(".profile-card"); if(el) el.scrollIntoView({behavior:"smooth", block:"center"}); }, 350);
+    } else if(a === "contact"){
+      go("home"); setTimeout(function(){ var el = document.querySelector(".profile-card"); if(el) el.scrollIntoView({behavior:"smooth", block:"center"}); }, 350);
+    } else if(a === "website"){
+      window.open("https://noorul-quran.netlify.app/", "_blank", "noopener");
+    }
+  });
+  window.__appDrawer = { open: openD, close: closeD };
 })();
 
 /* ================= PAGE VIEWS (Home / Surah Notes / Hadith) ================= */
