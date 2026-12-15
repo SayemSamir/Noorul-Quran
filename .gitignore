@@ -7,3 +7,7 @@ android/.gradle/
 *.aab
 .DS_Store
 Thumbs.db
+
+# Large book files
+Surah_Notes_Complete_Book.docx
+Surah_Notes_Complete_Book.pdf
