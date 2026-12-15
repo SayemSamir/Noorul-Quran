@@ -1,1 +1,1 @@
-GitHub Actions theke APK build kore ei folder e (index.html er pashe) "noorul-quran.apk" name diye boshale website er APK Download button kaj korbe.
+Build the APK using GitHub Actions and place it in the same folder as `index.html`, named `noorul-quran.apk`. This will make the website’s APK Download button work correctly.
