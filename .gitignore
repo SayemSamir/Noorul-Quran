@@ -1,0 +1,9 @@
+node_modules/
+www/
+android/app/build/
+android/build/
+android/.gradle/
+*.apk
+*.aab
+.DS_Store
+Thumbs.db
