@@ -2,17 +2,16 @@
   "name": "noorul-quran",
   "version": "1.0.0",
   "private": true,
-  "description": "Noorul Quran - Bangla/English Quran, Tafsir, Hadith and dual reciters app",
+  "description": "Noorul Quran Android wrapper build",
   "scripts": {
-    "app:add": "npx cap add android",
-    "app:sync": "rm -rf www && mkdir -p www && cp -r index.html assets images reciters www/ && npx cap sync android",
-    "app:open": "npx cap open android"
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
-    "@capacitor/core": "^6.0.0",
-    "@capacitor/android": "^6.0.0"
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.0.0"
+    "@capacitor/cli": "^7.6.11"
   }
 }

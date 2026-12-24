@@ -1,13 +1,13 @@
 node_modules/
+android/
 www/
-android/app/build/
-android/build/
-android/.gradle/
-*.apk
-*.aab
+.gradle/
+build/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+local.properties
 .DS_Store
 Thumbs.db
-
-# Large book files
-Surah_Notes_Complete_Book.docx
-Surah_Notes_Complete_Book.pdf

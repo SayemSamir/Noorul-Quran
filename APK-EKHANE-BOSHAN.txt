@@ -1,1 +1,4 @@
-Build the APK using GitHub Actions and place it in the same folder as `index.html`, named `noorul-quran.apk`. This will make the website’s APK Download button work correctly.
+এখন APK manually website folder-এ রাখতে হবে না।
+GitHub Actions tag push (যেমন v1.0.0) করলে Android APK build হবে এবং GitHub Release-এ
+noorul-quran.apk নামে publish হবে। Website-এর Download APK button সর্বশেষ GitHub Release
+থেকে APK download করবে। Repository: https://github.com/SayemSamir/Noorul-Quran

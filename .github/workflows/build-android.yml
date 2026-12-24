@@ -1,80 +1,96 @@
-# Noorul Quran - Android App Build (Capacitor)
-# GitHub repo te gele: Actions tab -> "Build Android App" -> Run workflow
-# APK artifact hishebe download kora jabe (mobile e install kore test korar jonno)
-name: Build Android App
+﻿name: Noorul Quran Android Build
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - "index.html"
-      - "assets/**"
-      - "images/**"
-      - "reciters/**"
-      - "package.json"
-      - "capacitor.config.json"
-      - "icons/**"
-      - ".github/workflows/build-android.yml"
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "17"
+          distribution: temurin
+          java-version: "21"
 
-      - name: Install Capacitor dependencies
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Dependencies
         run: npm install
 
-      - name: Add Android platform (if not committed)
+      - name: Prepare Web Assets
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html www/index.html
+
+          for dir in assets images reciters; do
+            if [ -d "$dir" ]; then
+              cp -R "$dir" www/
+            fi
+          done
+
+          if [ -f worker.js ]; then
+            cp worker.js www/
+          fi
+
+      - name: Generate Android Project
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
 
-      - name: Apply Quran app icon (if icons folder committed)
-        run: |
-          if [ -d icons ]; then
-            for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-              dest="android/app/src/main/res/mipmap-$d"
-              mkdir -p "$dest"
-              cp icons/mipmap-$d/*.png "$dest"/
-            done
-            echo "Quran icon applied"
-          else
-            echo "No icons folder - keeping default icon"
-          fi
-
-      - name: Prepare www folder from website files
-        run: |
-          rm -rf www && mkdir -p www
-          cp -r index.html assets images reciters www/ 2>/dev/null || true
-          ls www | head -20
-
-      - name: Sync Capacitor (website -> Android app)
+      - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build Debug APK
+      - name: Apply Quran App Icons
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            dest="android/app/src/main/res/mipmap-$d"
+            mkdir -p "$dest"
+            cp icons/mipmap-$d/*.png "$dest"/
+          done
 
-      - name: Upload APK artifact
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/noorul-quran.apk
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: noorul-quran-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: release/noorul-quran.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Noorul Quran ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release/noorul-quran.apk
