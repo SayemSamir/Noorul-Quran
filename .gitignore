@@ -11,3 +11,7 @@ build/
 local.properties
 .DS_Store
 Thumbs.db
+
+downloaded-apk/
+
+downloaded-apk/
