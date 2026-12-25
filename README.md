@@ -2,17 +2,57 @@
 
 ### Connecting Hearts with the Holy Quran
 
+```html
 <p align="center">
-  <strong>A Modern Quran Reading & Learning Platform</strong>
+  <img src="https://img.shields.io/badge/🕌_NOORUL_QURAN-নূরুল_কুরআন-0B3D2E?style=for-the-badge&labelColor=091B16" alt="Noorul Quran"/>
+</p>
+
+<h2 align="center">
+  ✨ A Beautiful Journey Towards the Holy Quran ✨
+</h2>
+
+<p align="center">
+  <strong>
+    Read • Understand • Reflect • Connect
+  </strong>
 </p>
 
 <p align="center">
-  <a href="https://noorul-quran.netlify.app/">🌐 Live Website</a>
-  |
-  <a href="https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk">📱 Download Android APK</a>
-  |
-  <a href="https://github.com/SayemSamir/Noorul-Quran">💻 GitHub Repository</a>
+  <em>
+    Connecting Hearts with the Holy Quran
+  </em>
 </p>
+
+<p align="center">
+  <a href="https://noorul-quran.netlify.app/">
+    <img src="https://img.shields.io/badge/🌐_VISIT_WEBSITE-0B6B50?style=for-the-badge&logoColor=white" alt="Live Website"/>
+  </a>
+  <a href="https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk">
+    <img src="https://img.shields.io/badge/📱_DOWNLOAD_APK-C49A45?style=for-the-badge&logoColor=white" alt="Download APK"/>
+  </a>
+  <a href="https://github.com/SayemSamir/Noorul-Quran">
+    <img src="https://img.shields.io/badge/💻_SOURCE_CODE-253746?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository"/>
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/114_Surahs-Quran_Collection-0B6B50?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Bangla_&_English-Language_Support-C49A45?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Android-App_Supported-253746?style=flat-square"/>
+</p>
+
+---
+
+<p align="center">
+  <strong>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</strong>
+</p>
+
+<p align="center">
+  <em>
+    In the name of Allah, the Most Gracious, the Most Merciful.
+  </em>
+</p>
+```
 
 ---
 
