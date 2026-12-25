@@ -1790,33 +1790,14 @@ body.light .appdrawer-item{color:#33473c}
       <span><small data-i18n="appDlIosSub">iOS-এর জন্য</small><b data-i18n="appDlIos">শীঘ্রই আসছে</b></span>
     </button>
   </div>
-  <p class="appdl-note" id="appDlNote" hidden data-i18n="appDlNote">APK ফাইল এখনো তৈরি হয়নি। GitHub Actions থেকে APK build করে এই index.html-এর পাশে noorul-quran.apk নামে বসালেই এই button download শুরু করবে।</p>
+
 </section>
 <script>
 (function(){
   var b=document.getElementById('appDlBtn'); if(!b) return;
-  var repo='SayemSamir/Noorul-Quran';
-  var showNote=function(){
-    var n=document.getElementById('appDlNote');
-    if(n){ n.hidden=false; n.textContent='এখনো কোনো APK Release প্রকাশ করা হয়নি। GitHub Actions-এ Android build সফল হলে এখানে Download button চালু হবে।'; }
-  };
+  var apkUrl='https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk';
   b.addEventListener('click', function(){
-    var original=b.innerHTML;
-    b.setAttribute('aria-busy','true');
-    b.style.pointerEvents='none';
-    fetch('https://api.github.com/repos/'+repo+'/releases/latest',{
-      headers:{'Accept':'application/vnd.github+json'}
-    }).then(function(r){
-      if(!r.ok) throw new Error('No published release');
-      return r.json();
-    }).then(function(release){
-      var asset=(release.assets||[]).find(function(a){return a.name==='noorul-quran.apk';});
-      if(!asset || !asset.browser_download_url) throw new Error('APK asset missing');
-      window.location.href=asset.browser_download_url;
-    }).catch(showNote).finally(function(){
-      b.removeAttribute('aria-busy');
-      b.style.pointerEvents='';
-    });
+    window.location.href=apkUrl;
   });
 })();
 </script>
@@ -2155,7 +2136,7 @@ bn:{
   notesSave:"সংরক্ষণ করুন", notesSaved:"✓ নোট সংরক্ষিত হয়েছে",
   shareBtn:"🖼️ Insight Card বানান", copyBtn:"টেক্সট কপি করুন", copied:"✓ কপি হয়েছে",
   lbZoomT:"জুম", lbCloseT:"বন্ধ করুন", audioOff:"অডিও পাওয়া যায়নি (ইন্টারনেট লাগবে)",
-  navHadith:"হাদিস", navOther:"অন্যান্য", navHome:"হোম", navTafhim:"সূরার নোট", tqKicker:"◆ তাফহীমুল কুরআন ◆", tqTitle1:"তাফহীমুল", tqTitle2:"কুরআন", tqSub:"সূরা, আরবি আয়াত, বাংলা অর্থ ও বিস্তারিত তাফসীর — এখানেই পড়ুন। বামে সূরা বেছে নিন, আয়াতের ★ চাপ দিলে বুকমার্ক হবে।", tqTabSurah:"সূরা", tqTabSubjects:"বিষয়সূচী", tqTabBm:"বুকমার্ক", tqTabIntro:"ভূমিকা", tqLoadT:"তাফহীমুল কুরআনের বই খুলছি…", secHadithT1:"হাদিস", secHadithT2:"লাইব্রেরি", secHadithSub:"সব হাদিস গ্রন্থ — আরবি মূলপাঠ ও বাংলা অনুবাদসহ, অধ্যায় ও বিষয় ধরে ধরে এখানেই পড়ুন।", hlAll:"সব বই", hlSearchPh:"হাদিস খুঁজুন — বাংলা, আরবি বা বর্ণনাকারী…", hlRead:"পুরো হাদিস পড়ুন", hlMore:"আরও দেখুন", hlEmpty:"কোনো হাদিস পাওয়া যায়নি — অন্য শব্দ দিয়ে চেষ্টা করুন।", hlClose:"✕ বন্ধ", hlCopy:"⧉ কপি", hlPrev:"← আগের", hlNext:"পরের →", hlShowing:"দেখানো হচ্ছে", todayHadith:"📜 আজকের হাদিস",hl2TabBooks:"বই অনুযায়ী",hl2TabSubjects:"বিষয়ভিত্তিক", todayVerse:"📖 আজকের আয়াত", nextItem:"পরেরটি ➜", copyItem:"⧉ কপি", srcFull:"পুরো হাদিস ihadis.com ↗", audioTapPlay:"অডিও চালু করতে আবার ▶ চাপ দিন", audioVolume:"ভলিউম", audioLoading:"লোড হচ্ছে…", audioPlayPause:"প্লে/পজ", stat5:"ক্বারী", recBtn:"ক্বারী",appDlKicker:"◆ অ্যাপ ◆",appDlTitle1:"অ্যাপ",appDlTitle2:"ডাউনলোড করুন",appDlSub:"Android ফোনে Noorul Quran অ্যাপ install করে অফলাইনে কুরআন, তাফসীর ও হাদিস পড়ুন — বিজ্ঞাপন ছাড়া, সম্পূর্ণ ফ্রি।",appDlAndroid:"APK ডাউনলোড",appDlAndroidSub:"Android-এর জন্য",appDlIos:"শীঘ্রই আসছে",appDlIosSub:"iOS-এর জন্য",appDlNote:"APK ফাইল এখনো তৈরি হয়নি। GitHub Actions থেকে APK build করে এই index.html-এর পাশে noorul-quran.apk নামে বসালেই এই button download শুরু করবে।", heroListen:"তিলাওয়াত শুনুন (মিনশাবী)", nowPlaying:"চলছে…", listenTitle:"তিলাওয়াত শুনুন",
+  navHadith:"হাদিস", navOther:"অন্যান্য", navHome:"হোম", navTafhim:"সূরার নোট", tqKicker:"◆ তাফহীমুল কুরআন ◆", tqTitle1:"তাফহীমুল", tqTitle2:"কুরআন", tqSub:"সূরা, আরবি আয়াত, বাংলা অর্থ ও বিস্তারিত তাফসীর — এখানেই পড়ুন। বামে সূরা বেছে নিন, আয়াতের ★ চাপ দিলে বুকমার্ক হবে।", tqTabSurah:"সূরা", tqTabSubjects:"বিষয়সূচী", tqTabBm:"বুকমার্ক", tqTabIntro:"ভূমিকা", tqLoadT:"তাফহীমুল কুরআনের বই খুলছি…", secHadithT1:"হাদিস", secHadithT2:"লাইব্রেরি", secHadithSub:"সব হাদিস গ্রন্থ — আরবি মূলপাঠ ও বাংলা অনুবাদসহ, অধ্যায় ও বিষয় ধরে ধরে এখানেই পড়ুন।", hlAll:"সব বই", hlSearchPh:"হাদিস খুঁজুন — বাংলা, আরবি বা বর্ণনাকারী…", hlRead:"পুরো হাদিস পড়ুন", hlMore:"আরও দেখুন", hlEmpty:"কোনো হাদিস পাওয়া যায়নি — অন্য শব্দ দিয়ে চেষ্টা করুন।", hlClose:"✕ বন্ধ", hlCopy:"⧉ কপি", hlPrev:"← আগের", hlNext:"পরের →", hlShowing:"দেখানো হচ্ছে", todayHadith:"📜 আজকের হাদিস",hl2TabBooks:"বই অনুযায়ী",hl2TabSubjects:"বিষয়ভিত্তিক", todayVerse:"📖 আজকের আয়াত", nextItem:"পরেরটি ➜", copyItem:"⧉ কপি", srcFull:"পুরো হাদিস ihadis.com ↗", audioTapPlay:"অডিও চালু করতে আবার ▶ চাপ দিন", audioVolume:"ভলিউম", audioLoading:"লোড হচ্ছে…", audioPlayPause:"প্লে/পজ", stat5:"ক্বারী", recBtn:"ক্বারী",appDlKicker:"◆ অ্যাপ ◆",appDlTitle1:"অ্যাপ",appDlTitle2:"ডাউনলোড করুন",appDlSub:"Android ফোনে Noorul Quran অ্যাপ install করে অফলাইনে কুরআন, তাফসীর ও হাদিস পড়ুন — বিজ্ঞাপন ছাড়া, সম্পূর্ণ ফ্রি।",appDlAndroid:"APK ডাউনলোড",appDlAndroidSub:"Android-এর জন্য",appDlIos:"শীঘ্রই আসছে",appDlIosSub:"iOS-এর জন্য",appDlNote:"APK ডাউনলোড শুরু না হলে GitHub Release পেজ থেকে ডাউনলোড করুন।", heroListen:"তিলাওয়াত শুনুন (মিনশাবী)", nowPlaying:"চলছে…", listenTitle:"তিলাওয়াত শুনুন",
   audioUnavailable:n=>`এই ক্বারীর এই সূরার অডিও পাওয়া যায়নি (${n}) — অন্য ক্বারী বেছে নিন`,
   repeat_next:"Auto-next: শেষ হলে পরের সূরা অটো প্লে হবে", repeat_one:"Repeat: এই সূরা বারবার চলবে", repeat_all:"Repeat all: পুরো কুরআন লুপ হবে",
   sleepTimer:"Sleep timer: নির্ধারিত সময় পর অডিও বন্ধ হবে",
@@ -2209,7 +2190,7 @@ en:{
   notesSave:"Save Note", notesSaved:"✓ Note saved",
   shareBtn:"🖼️ Create Insight Card", copyBtn:"Copy Text", copied:"✓ Copied",
   lbZoomT:"Zoom", lbCloseT:"Close", audioOff:"Audio unavailable (internet needed)",
-  navHadith:"Hadith", navOther:"Other", navHome:"Home", navTafhim:"Surah Notes", tqKicker:"◆ Tafhimul Quran ◆", tqTitle1:"Tafhimul", tqTitle2:"Quran", tqSub:"Surah, Arabic verse, Bangla meaning and detailed Tafsir — read right here. Pick a Surah on the left; tap ★ on a verse to bookmark it.", tqTabSurah:"Surahs", tqTabSubjects:"Subjects", tqTabBm:"Bookmarks", tqTabIntro:"Intro", tqLoadT:"Opening Tafhimul Quran…", secHadithT1:"Hadith", secHadithT2:"Library", secHadithSub:"The complete hadith collection — Arabic original with Bangla translation, by book chapter and by subject, right here.", hlAll:"All books", hlSearchPh:"Search hadith — Bangla, Arabic or narrator…", hlRead:"Read full hadith", hlMore:"Load more", hlEmpty:"No hadith found — try different words.", hlClose:"✕ Close", hlCopy:"⧉ Copy", hlPrev:"← Prev", hlNext:"Next →", hlShowing:"Showing", todayHadith:"📜 Hadith of the Day",hl2TabBooks:"By Book",hl2TabSubjects:"By Subject", todayVerse:"📖 Verse of the Day", nextItem:"Next ➜", copyItem:"⧉ Copy", srcFull:"Full hadith on ihadis.com ↗", audioTapPlay:"Tap ▶ again to allow audio playback", audioVolume:"Volume", audioLoading:"Loading…", audioPlayPause:"Play/Pause", stat5:"Reciters", recBtn:"Reciters",appDlKicker:"◆ App ◆",appDlTitle1:"Download the",appDlTitle2:"App",appDlSub:"Install the Noorul Quran app on Android and read the Qur'an, Tafsir and Hadith offline — free, with no ads.",appDlAndroid:"Download APK",appDlAndroidSub:"For Android",appDlIos:"Coming Soon",appDlIosSub:"For iOS",appDlNote:"The APK is not built yet. Build it with GitHub Actions and place it next to index.html as noorul-quran.apk — this button will then start the download.", heroListen:"Listen (Minshawi)", nowPlaying:"Playing…", listenTitle:"Listen to recitation",
+  navHadith:"Hadith", navOther:"Other", navHome:"Home", navTafhim:"Surah Notes", tqKicker:"◆ Tafhimul Quran ◆", tqTitle1:"Tafhimul", tqTitle2:"Quran", tqSub:"Surah, Arabic verse, Bangla meaning and detailed Tafsir — read right here. Pick a Surah on the left; tap ★ on a verse to bookmark it.", tqTabSurah:"Surahs", tqTabSubjects:"Subjects", tqTabBm:"Bookmarks", tqTabIntro:"Intro", tqLoadT:"Opening Tafhimul Quran…", secHadithT1:"Hadith", secHadithT2:"Library", secHadithSub:"The complete hadith collection — Arabic original with Bangla translation, by book chapter and by subject, right here.", hlAll:"All books", hlSearchPh:"Search hadith — Bangla, Arabic or narrator…", hlRead:"Read full hadith", hlMore:"Load more", hlEmpty:"No hadith found — try different words.", hlClose:"✕ Close", hlCopy:"⧉ Copy", hlPrev:"← Prev", hlNext:"Next →", hlShowing:"Showing", todayHadith:"📜 Hadith of the Day",hl2TabBooks:"By Book",hl2TabSubjects:"By Subject", todayVerse:"📖 Verse of the Day", nextItem:"Next ➜", copyItem:"⧉ Copy", srcFull:"Full hadith on ihadis.com ↗", audioTapPlay:"Tap ▶ again to allow audio playback", audioVolume:"Volume", audioLoading:"Loading…", audioPlayPause:"Play/Pause", stat5:"Reciters", recBtn:"Reciters",appDlKicker:"◆ App ◆",appDlTitle1:"Download the",appDlTitle2:"App",appDlSub:"Install the Noorul Quran app on Android and read the Qur'an, Tafsir and Hadith offline — free, with no ads.",appDlAndroid:"Download APK",appDlAndroidSub:"For Android",appDlIos:"Coming Soon",appDlIosSub:"For iOS",appDlNote:"If the APK download does not start, download it from the GitHub Releases page.", heroListen:"Listen (Minshawi)", nowPlaying:"Playing…", listenTitle:"Listen to recitation",
   audioUnavailable:n=>`Audio unavailable for this Surah by ${n} — please choose another reciter`,
   repeat_next:"Auto-next: next Surah plays automatically", repeat_one:"Repeat: this Surah on loop", repeat_all:"Repeat all: whole Qur'an on loop",
   sleepTimer:"Sleep timer: audio stops after the chosen time",
