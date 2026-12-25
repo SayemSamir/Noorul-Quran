@@ -43,6 +43,31 @@
 </p>
 
 ---
+---
+
+## 🌟 Application Preview
+
+<p align="center">
+  <img
+    src="screenshots/homepage.webp"
+    alt="Noorul Quran — Premium Homepage Preview"
+    width="100%"
+  />
+</p>
+
+<p align="center">
+  <strong>🕌 A Beautiful Digital Quran Experience</strong>
+  <br>
+  <sub>Read • Understand • Reflect • Connect</sub>
+</p>
+
+<p align="center">
+  <a href="https://noorul-quran.netlify.app/">
+    <strong>🌐 Explore Live Website →</strong>
+  </a>
+</p>
+
+---
 
 ## 🌙 About Noorul Quran
 
