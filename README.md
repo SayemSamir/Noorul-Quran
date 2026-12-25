@@ -49,7 +49,7 @@
 
 <p align="center">
   <img
-    src="screenshots/homepage.webp"
+    src="screenshots/home.jpeg"
     alt="Noorul Quran — Premium Homepage Preview"
     width="100%"
   />
