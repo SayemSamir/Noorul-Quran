@@ -2,9 +2,17 @@
 
 ### Connecting Hearts with the Holy Quran
 
-\<p align="center">   \<strong>A Modern Quran Reading & Learning Platform\</strong> \</p>
+<p align="center">
+  <strong>A Modern Quran Reading & Learning Platform</strong>
+</p>
 
-\<p align="center">   \<a href="[https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)">     🌐 Live Website   \</a>   |   \<a href="[https://github.com/SayemSamir/Noorul-Quran/releases/tag/v1.0.0](https://github.com/SayemSamir/Noorul-Quran/releases/tag/v1.0.0)">     📱 Download Android APK   \</a>   |   \<a href="[https://github.com/SayemSamir/Noorul-Quran](https://github.com/SayemSamir/Noorul-Quran)">     💻 GitHub Repository   \</a> \</p>
+<p align="center">
+  <a href="https://noorul-quran.netlify.app/">🌐 Live Website</a>
+  |
+  <a href="https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk">📱 Download Android APK</a>
+  |
+  <a href="https://github.com/SayemSamir/Noorul-Quran">💻 GitHub Repository</a>
+</p>
 
 ---
 
