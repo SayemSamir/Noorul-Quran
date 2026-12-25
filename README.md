@@ -44,8 +44,6 @@
 
 ---
 
----
-
 ## 🌙 About Noorul Quran
 
 **Noorul Quran (নূরুল কুরআন)** is a modern Quran reading and learning application designed to make studying the Holy Quran easier, more accessible, and more meaningful.
