@@ -2,50 +2,29 @@
 
 \<p align="center">
 &#x20; \<img src="[https://img.shields.io/badge/NOORUL_QURAN-0B3D2E?style=for-the-badge&labelColor=C49A45](https://img.shields.io/badge/NOORUL_QURAN-0B3D2E?style=for-the-badge\&labelColor=C49A45)" alt="Noorul Quran"/>
-&#x20; \<br/>
-&#x20; \<strong>Connecting Hearts with the Holy Quran\</strong>
 \</p>
+
+\<h3 align="center">Connecting Hearts with the Holy Quran\</h3>
 
 \<p align="center">
 &#x20; \<em>A Beautiful Digital Experience for Reading, Understanding & Learning the Holy Quran.\</em>
 \</p>
 
-\<p align="center">
-&#x20; \<strong>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\</strong>
-\</p>
+\<p align="center">   \<strong>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\</strong>   \<br/>   \<sub>In the name of Allah, the Most Gracious, the Most Merciful.\</sub> \</p>
 
-\<p align="center">
-&#x20; \<em>In the name of Allah, the Most Gracious, the Most Merciful.\</em>
-\</p>
+\<p align="center">   \<a href="[https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)">     \<img src="[https://img.shields.io/badge/🌐\_EXPLORE_WEBSITE-0B6B50?style=for-the-badge](https://img.shields.io/badge/🌐_EXPLORE_WEBSITE-0B6B50?style=for-the-badge)" alt="Live Website"/>   \</a>   \&nbsp;   \<a href="[https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk)">     \<img src="[https://img.shields.io/badge/📱\_DOWNLOAD_ANDROID_APP-C49A45?style=for-the-badge](https://img.shields.io/badge/📱_DOWNLOAD_ANDROID_APP-C49A45?style=for-the-badge)" alt="Download APK"/>   \</a>   \&nbsp;   \<a href="[https://github.com/SayemSamir/Noorul-Quran](https://github.com/SayemSamir/Noorul-Quran)">     \<img src="[https://img.shields.io/badge/💻\_SOURCE_CODE-263B35?style=for-the-badge](https://img.shields.io/badge/💻_SOURCE_CODE-263B35?style=for-the-badge)" alt="Source Code"/>   \</a> \</p>
 
-\<p align="center">
-&#x20; \<a href="[https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)">
-&#x20;   \<img src="[https://img.shields.io/badge/🌐\_EXPLORE_WEBSITE-0B6B50?style=for-the-badge](https://img.shields.io/badge/🌐_EXPLORE_WEBSITE-0B6B50?style=for-the-badge)" alt="Website"/>
-&#x20; \</a>
-&#x20; \<a href="[https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk)">
-&#x20;   \<img src="[https://img.shields.io/badge/📱\_DOWNLOAD_ANDROID_APP-C49A45?style=for-the-badge](https://img.shields.io/badge/📱_DOWNLOAD_ANDROID_APP-C49A45?style=for-the-badge)" alt="Download APK"/>
-&#x20; \</a>
-&#x20; \<a href="[https://github.com/SayemSamir/Noorul-Quran](https://github.com/SayemSamir/Noorul-Quran)">
-&#x20;   \<img src="[https://img.shields.io/badge/💻\_SOURCE_CODE-263B35?style=for-the-badge](https://img.shields.io/badge/💻_SOURCE_CODE-263B35?style=for-the-badge)" alt="Source Code"/>
-&#x20; \</a>
-\</p>
-
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Platform-Web%20%7C%20Android-0B6B50?style=flat-square](https://img.shields.io/badge/Platform-Web%20%7C%20Android-0B6B50?style=flat-square)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Version-1.0.0-C49A45?style=flat-square](https://img.shields.io/badge/Version-1.0.0-C49A45?style=flat-square)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Technology-HTML%20%7C%20CSS%20%7C%20JavaScript-263B35?style=flat-square](https://img.shields.io/badge/Technology-HTML%20%7C%20CSS%20%7C%20JavaScript-263B35?style=flat-square)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Powered%20by-Capacitor-0B6B50?style=flat-square](https://img.shields.io/badge/Powered%20by-Capacitor-0B6B50?style=flat-square)"/>
-\</p>
+\<p align="center">   \<img src="[https://img.shields.io/badge/Platform-Web%20%7C%20Android-0B6B50?style=flat-square](https://img.shields.io/badge/Platform-Web%20%7C%20Android-0B6B50?style=flat-square)"/>   \<img src="[https://img.shields.io/badge/Version-1.0.0-C49A45?style=flat-square](https://img.shields.io/badge/Version-1.0.0-C49A45?style=flat-square)"/>   \<img src="[https://img.shields.io/badge/Capacitor-7-263B35?style=flat-square](https://img.shields.io/badge/Capacitor-7-263B35?style=flat-square)"/>   \<img src="[https://img.shields.io/badge/License-See%20Repository-lightgrey?style=flat-square](https://img.shields.io/badge/License-See%20Repository-lightgrey?style=flat-square)"/> \</p>
 
 ---
 
-## 🌙 About the Project
+## 🌙 About Noorul Quran
 
 **Noorul Quran (নূরুল কুরআন)** is a modern Quran reading and learning platform developed to make the Holy Quran more accessible through technology.
 
-The application provides a convenient digital environment for reading Arabic Quranic text, exploring Bangla translations, listening to recitations, and understanding Quranic meanings through Tafsir and learning resources.
+The project brings Quranic reading, Bangla learning resources, Tafsir, recitation, Hadith, and Surah notes together in one convenient digital experience.
 
-Designed with simplicity, elegance, and accessibility in mind, Noorul Quran aims to bring a meaningful Quran learning experience to desktop, tablet, and Android users.
+Designed with simplicity, accessibility, and comfortable reading in mind, Noorul Quran aims to help people connect with the Holy Quran through desktop, tablet, and Android devices.
 
 ### ✨ Our Vision
 
@@ -55,96 +34,91 @@ To connect people with the Holy Quran through a beautiful, accessible, and user-
 
 ## 📖 Features & Capabilities
 
-\<table>
-\<tr>
-\<td width="50%">
+\<table> \<tr> \<td width="50%">
 
-### 📚 Quran Reading
+### 📚 Quran & Surah Notes
 
-- Complete Quran reading experience
-- Surah and Ayah navigation
-- Arabic Quranic text
-- Bangla translation
-- Comfortable reading interface
-
-\</td>
-\<td width="50%">
-
-### 🔊 Audio & Recitation
-
-- Quran recitation support
-- Audio-based learning
-- Listen and follow verses
-- Convenient listening experience
+- 114 Surah notes
+- Arabic Quranic content
+- Bangla explanations and learning resources
+- Surah navigation
+- Search by name and number
+- Detailed reading experience
 
 \</td>
-\</tr>
-\<tr>
 \<td width="50%">
 
 ### 📜 Tafsir & Learning
 
-- Tafsir and verse explanations
-- Quranic meaning exploration
+- Tafheemul Quran reading section
+- Verse-based navigation
+- Tafsir and explanations
+- Arabic text presentation
 - Learning resources
-- Better understanding of verses
-
-\</td>
-\<td width="50%">
-
-### 🎨 Premium Experience
-
-- Elegant interface
-- Responsive design
-- Mobile-friendly layout
-- Modern visual experience
-- Easy navigation
 
 \</td>
 \</tr>
 \<tr>
 \<td width="50%">
 
-### 📱 Android Application
+### 🔊 Quran Recitation
 
-- Dedicated Android application
-- APK installation support
-- Capacitor integration
-- Easy mobile access
+- Reciter selection
+- Quran audio support
+- Surah-based recitation
+- Listening controls
+- Convenient audio experience
 
 \</td>
 \<td width="50%">
 
-### 🌐 Web Application
+### 📕 Hadith Library
 
-- Browser-based access
-- No desktop installation required
-- Netlify deployment
-- Cross-device accessibility
+- Hadith reading section
+- Arabic and Bangla content
+- Book-based browsing
+- Topic-based browsing
+- Daily Hadith feature
 
 \</td>
 \</tr>
-\</table>
+\<tr>
+\<td width="50%">
+
+### ⭐ Reading Experience
+
+- Bookmark functionality
+- Favorite Surah list
+- Reading progress
+- Search functionality
+- Light, Dark and Sepia themes
+- Bangla and English interface
+
+\</td>
+\<td width="50%">
+
+### 📱 Modern Applications
+
+- Responsive web application
+- Android APK distribution
+- Mobile-friendly interface
+- Capacitor integration
+- Netlify website hosting
+
+\</td> \</tr> \</table>
 
 ---
 
 ## 🚀 Explore Noorul Quran
 
-\<p align="center">
-&#x20; \<a href="[https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)">
-&#x20;   \<img src="[https://img.shields.io/badge/OPEN_LIVE_WEBSITE-0B6B50?style=for-the-badge&logo=netlify&logoColor=white](https://img.shields.io/badge/OPEN_LIVE_WEBSITE-0B6B50?style=for-the-badge\&logo=netlify\&logoColor=white)"/>
-&#x20; \</a>
-&#x20; \<br/>\<br/>
-&#x20; \<a href="[https://github.com/SayemSamir/Noorul-Quran/releases/tag/v1.0.0](https://github.com/SayemSamir/Noorul-Quran/releases/tag/v1.0.0)">
-&#x20;   \<img src="[https://img.shields.io/badge/VIEW_OFFICIAL_RELEASE-C49A45?style=for-the-badge&logo=github&logoColor=white](https://img.shields.io/badge/VIEW_OFFICIAL_RELEASE-C49A45?style=for-the-badge\&logo=github\&logoColor=white)"/>
-&#x20; \</a>
-\</p>
+\<p align="center">   \<a href="[https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)">     \<img src="[https://img.shields.io/badge/OPEN_LIVE_WEBSITE-0B6B50?style=for-the-badge&logo=netlify&logoColor=white](https://img.shields.io/badge/OPEN_LIVE_WEBSITE-0B6B50?style=for-the-badge\&logo=netlify\&logoColor=white)" alt="Open Website"/>   \</a> \</p>
 
-| Platform           | Status            | Access                                                                                               |
-| ------------------ | ----------------- | ---------------------------------------------------------------------------------------------------- |
-| 🌐 Web Application | Available         | [Visit Website](https://noorul-quran.netlify.app/)                                                   |
-| 📱 Android App     | Available         | [Download APK](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk) |
-| 💻 Source Code     | Public Repository | [GitHub](https://github.com/SayemSamir/Noorul-Quran)                                                 |
+| Platform               | Availability | Link                                                                                                 |
+| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| 🌐 Web Application     | Available    | [Visit Website](https://noorul-quran.netlify.app/)                                                   |
+| 📱 Android Application | Available    | [Download APK](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk) |
+| 💻 Source Code         | Public       | [GitHub Repository](https://github.com/SayemSamir/Noorul-Quran)                                      |
+| 📦 Official Release    | v1.0.0       | [GitHub Releases](https://github.com/SayemSamir/Noorul-Quran/releases/tag/v1.0.0)                    |
 
 ---
 
@@ -152,17 +126,21 @@ To connect people with the Holy Quran through a beautiful, accessible, and user-
 
 Install Noorul Quran directly on your Android device.
 
-**Step 1 — Download**
+### Step 1 — Download
 
-[⬇️ Download Noorul Quran APK](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk)
+\<p align="center">
+&#x20; \<a href="[https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk](https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.0.0/noorul-quran.apk)">
+&#x20;   \<img src="[https://img.shields.io/badge/⬇\_DOWNLOAD_NOORUL_QURAN_APK-C49A45?style=for-the-badge](https://img.shields.io/badge/⬇_DOWNLOAD_NOORUL_QURAN_APK-C49A45?style=for-the-badge)" alt="Download APK"/>
+&#x20; \</a>
+\</p>
 
-**Step 2 — Install**
+### Step 2 — Install
 
-1. Open the downloaded `noorul-quran.apk` file.
-2. Allow installation from this source if Android requests permission.
-3. Tap the Install button.
-4. Wait for installation to finish.
-5. Open Noorul Quran and enjoy reading.
+1. Download `noorul-quran.apk`.
+2. Open the downloaded APK file.
+3. Allow installation from this source if Android requests permission.
+4. Tap **Install**.
+5. Open Noorul Quran.
 
 > **Security Note:** Download the APK only from the official Noorul Quran GitHub Releases page.
 
@@ -170,29 +148,27 @@ Install Noorul Quran directly on your Android device.
 
 ## 🛠️ Technology Stack
 
-\<p align="center">
-&#x20; \<img src="[https://skillicons.dev/icons?i=html,css,js,nodejs,java,androidstudio,git,github](https://skillicons.dev/icons?i=html,css,js,nodejs,java,androidstudio,git,github)" alt="Technology Stack"/>
-\</p>
+\<p align="center">   \<img src="[https://skillicons.dev/icons?i=html,css,js,nodejs,java,androidstudio,git,github](https://skillicons.dev/icons?i=html,css,js,nodejs,java,androidstudio,git,github)" alt="Technology Stack"/> \</p>
 
-| Technology     | Purpose                         |
-| -------------- | ------------------------------- |
-| HTML5          | Application structure           |
-| CSS3           | Styling and responsive UI       |
-| JavaScript     | Application functionality       |
-| Capacitor 7    | Android integration             |
-| Node.js        | Build environment               |
-| Java 21        | Android build environment       |
-| Android SDK    | Android application compilation |
-| Gradle         | Build automation                |
-| Git & GitHub   | Version control                 |
-| GitHub Actions | Automated APK builds            |
-| Netlify        | Website deployment              |
+| Technology     | Purpose                          |
+| -------------- | -------------------------------- |
+| HTML5          | Application structure            |
+| CSS3           | Styling and responsive interface |
+| JavaScript     | Application functionality        |
+| Capacitor 7    | Android integration              |
+| Node.js        | Build environment                |
+| Java 21        | Android build environment        |
+| Android SDK    | Android compilation              |
+| Gradle         | Build automation                 |
+| Git & GitHub   | Version control                  |
+| GitHub Actions | Automated APK building           |
+| Netlify        | Website deployment               |
 
 ---
 
 ## ⚙️ Run Locally
 
-Want to explore the source code or contribute?
+Want to explore or contribute to the project?
 
 ### Requirements
 
@@ -219,7 +195,7 @@ cd Noorul-Quran
 npm install
 ```
 
-### 4. Start Local Website
+### 4. Start Local Server
 
 ```bash
 npx serve .
@@ -231,7 +207,7 @@ Open the local URL displayed in your terminal.
 
 ## 📱 Android Development
 
-Noorul Quran uses Capacitor to package the web application into a native Android project.
+Noorul Quran uses Capacitor to package the web application as an Android application.
 
 ### Requirements
 
@@ -241,7 +217,7 @@ Noorul Quran uses Capacitor to package the web application into a native Android
 - Android SDK
 - Android Studio
 
-### Build Instructions
+### Build Process
 
 Install dependencies:
 
@@ -249,7 +225,7 @@ Install dependencies:
 npm install
 ```
 
-Prepare the web assets in the `www` directory, following the GitHub Actions workflow.
+Prepare the web assets in the `www` directory according to the GitHub Actions workflow.
 
 Add Android:
 
@@ -257,7 +233,7 @@ Add Android:
 npx cap add android
 ```
 
-Synchronize:
+Synchronize Capacitor:
 
 ```bash
 npx cap sync android
@@ -276,7 +252,7 @@ cd android
 gradlew assembleDebug
 ```
 
-The generated APK will be available at:
+Generated APK location:
 
 ```text
 android/app/build/outputs/apk/debug/app-debug.apk
@@ -284,11 +260,11 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## 🤖 Automated APK Build System
+## 🤖 Automated Android Build — GitHub Actions
 
-Noorul Quran includes a GitHub Actions workflow for automated Android APK generation.
+Noorul Quran includes an automated Android build workflow.
 
-**Workflow file:**
+**Workflow location:**
 
 ```text
 .github/workflows/build-android.yml
@@ -297,39 +273,39 @@ Noorul Quran includes a GitHub Actions workflow for automated Android APK genera
 ### Build Pipeline
 
 ```text
-GitHub Repository
-       |
-       v
-GitHub Actions
-       |
-       v
-Node.js & Java Setup
-       |
-       v
-Android SDK Setup
-       |
-       v
-Install Dependencies
-       |
-       v
-Prepare Web Assets
-       |
-       v
-Capacitor Android Sync
-       |
-       v
-Build Android APK
-       |
-       v
-Upload APK Artifact
-       |
-       v
-Publish GitHub Release
+       GitHub Repository
+               |
+               v
+        GitHub Actions
+               |
+               v
+       Node.js & Java Setup
+               |
+               v
+        Android SDK Setup
+               |
+               v
+       Install Dependencies
+               |
+               v
+        Prepare Web Assets
+               |
+               v
+        Capacitor Sync
+               |
+               v
+         Build Android APK
+               |
+               v
+       Upload APK Artifact
+               |
+               v
+        GitHub Release
 ```
 
 ### Automatic Build
 
-Push changes to the main branch:
+Push changes to the `main` branch:
 
 ```bash
 git add .
@@ -360,9 +336,9 @@ GitHub Actions will build the APK and publish it to the corresponding GitHub Rel
 
 ### Website Hosting
 
-The Noorul Quran web application is deployed using **Netlify**.
+The web application is deployed through Netlify.
 
-Live URL:
+**Live Website:**
 
 [https://noorul-quran.netlify.app/](https://noorul-quran.netlify.app/)
 
@@ -370,7 +346,7 @@ Live URL:
 
 Android APK releases are hosted through GitHub Releases.
 
-Official release:
+**Official Release:**
 
 [https://github.com/SayemSamir/Noorul-Quran/releases](https://github.com/SayemSamir/Noorul-Quran/releases)
 
@@ -416,37 +392,37 @@ Noorul-Quran/
 
 ## 🔮 Future Development
 
-The project may continue evolving with improvements such as:
+Potential improvements for future versions:
 
 - Additional Quran translations
-- Enhanced audio recitation experience
+- Enhanced recitation experience
 - Improved bookmarking and reading progress
 - Advanced Quran search
-- Expanded Tafsir resources
+- Expanded learning resources
 - Improved accessibility
 - Further Android optimizations
 
 ---
 
-## 🤝 Contributing
+## 🤝 Contributions
 
 Suggestions, feedback, and contributions are welcome.
 
-If you want to contribute:
+To contribute:
 
 1. Fork the repository.
 2. Create a new branch.
-3. Implement your improvements.
+3. Make your improvements.
 4. Commit your changes.
 5. Submit a Pull Request.
 
-Every meaningful contribution helps improve the project.
+Every meaningful contribution helps improve Noorul Quran.
 
 ---
 
 ## 👨‍💻 Developer
 
-\<p align="center">   \<strong>Gazi Sayem Uddin Samir\</strong>   \<br/>   Developer & Creator of Noorul Quran   \<br/>\<br/>   \<a href="[https://github.com/SayemSamir](https://github.com/SayemSamir)">     \<img src="[https://img.shields.io/badge/GitHub-@SayemSamir-263B35?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-@SayemSamir-263B35?style=for-the-badge\&logo=github)"/>   \</a> \</p>
+\<p align="center">   \<strong>Gazi Sayem Uddin Samir\</strong>   \<br/>   Developer & Creator of Noorul Quran   \<br/>\<br/>   \<a href="[https://github.com/SayemSamir](https://github.com/SayemSamir)">     \<img src="[https://img.shields.io/badge/GitHub-@SayemSamir-263B35?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-@SayemSamir-263B35?style=for-the-badge\&logo=github)" alt="GitHub"/>   \</a> \</p>
 
 ---
 
@@ -464,7 +440,11 @@ Noorul Quran is developed with the intention of making Quran reading and learnin
 
 May this project become a beneficial resource for everyone who wishes to strengthen their connection with the Holy Quran.
 
-\<p align="center">   \<strong>اللَّهُمَّ اجْعَلِ الْقُرْآنَ رَبِيعَ قُلُوبِنَا\</strong>   \<br/>   \<em>O Allah, make the Quran the spring of our hearts.\</em> \</p>
+\<p align="center">
+&#x20; \<strong>اللَّهُمَّ اجْعَلِ الْقُرْآنَ رَبِيعَ قُلُوبِنَا\</strong>
+&#x20; \<br/>
+&#x20; \<em>O Allah, make the Quran the spring of our hearts.\</em>
+\</p>
 
 ---
 
