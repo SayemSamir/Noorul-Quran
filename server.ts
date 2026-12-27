@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   getBookChapterHadiths,
+  getCachedJsonResponse,
   getHadithStore,
   getSubjectChapterHadiths,
   searchAllHadiths,
@@ -15,8 +16,10 @@ import {
   handleCoverProxy,
   handleDiResolvePdf,
   handleDiSearch,
+  handleIbookSearch,
   handlePdfProxy,
 } from './libraryProxy';
+import { handleAudioProxy, handleQuranWbw } from './quranWbwServer';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,11 +98,45 @@ async function startServer() {
     res.json({ files: reciterFiles });
   });
 
+  const sendJsonBuffers = (
+    req: Request,
+    res: Response,
+    json: Buffer,
+    gzip: Buffer,
+    cacheControl: string,
+    etag?: string
+  ) => {
+    if (etag) {
+      res.setHeader('ETag', etag);
+      if (req.headers['if-none-match'] === etag) {
+        res.status(304).end();
+        return;
+      }
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('Vary', 'Accept-Encoding');
+    const acceptEncoding = String(req.headers['accept-encoding'] ?? '');
+    if (acceptEncoding.includes('gzip')) {
+      res.setHeader('Content-Encoding', 'gzip');
+      res.send(gzip);
+    } else {
+      res.send(json);
+    }
+  };
+
   // Complete offline iHadis API (15 books, 42 subjects, 49,334 Bangla + Arabic hadiths)
-  app.get('/api/hadith/meta', async (_req: Request, res: Response) => {
+  app.get('/api/hadith/meta', async (req: Request, res: Response) => {
     try {
       const store = await getHadithStore(rootDir);
-      res.json(store.metaPayload);
+      sendJsonBuffers(
+        req,
+        res,
+        store.metaJsonBuffer,
+        store.metaGzipBuffer,
+        'public, max-age=86400, stale-while-revalidate=604800',
+        store.metaEtag
+      );
     } catch (err) {
       res.status(500).json({ error: 'Failed to load Hadith database', detail: String(err) });
     }
@@ -112,12 +149,22 @@ async function startServer() {
       const chapterNo = Math.max(1, Number.parseInt(String(req.params.chapterNo ?? '1'), 10) || 1);
       const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
       const limit = Math.min(80, Math.max(1, Number.parseInt(String(req.query.limit ?? '30'), 10) || 30));
-      const payload = getBookChapterHadiths(store, slug, chapterNo, page, limit);
+      const payload = await getCachedJsonResponse(
+        store,
+        `book:${slug}:${chapterNo}:${page}:${limit}`,
+        () => getBookChapterHadiths(store, slug, chapterNo, page, limit)
+      );
       if (!payload) {
         res.status(404).json({ error: 'Book or chapter not found' });
         return;
       }
-      res.json(payload);
+      sendJsonBuffers(
+        req,
+        res,
+        payload.json,
+        payload.gzip,
+        'public, max-age=86400, stale-while-revalidate=604800'
+      );
     } catch (err) {
       res.status(500).json({ error: 'Failed to load book chapter', detail: String(err) });
     }
@@ -130,12 +177,22 @@ async function startServer() {
       const chapterNo = Math.max(1, Number.parseInt(String(req.params.chapterNo ?? '1'), 10) || 1);
       const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
       const limit = Math.min(80, Math.max(1, Number.parseInt(String(req.query.limit ?? '30'), 10) || 30));
-      const payload = getSubjectChapterHadiths(store, slug, chapterNo, page, limit);
+      const payload = await getCachedJsonResponse(
+        store,
+        `subject:${slug}:${chapterNo}:${page}:${limit}`,
+        () => getSubjectChapterHadiths(store, slug, chapterNo, page, limit)
+      );
       if (!payload) {
         res.status(404).json({ error: 'Subject or chapter not found' });
         return;
       }
-      res.json(payload);
+      sendJsonBuffers(
+        req,
+        res,
+        payload.json,
+        payload.gzip,
+        'public, max-age=86400, stale-while-revalidate=604800'
+      );
     } catch (err) {
       res.status(500).json({ error: 'Failed to load subject chapter', detail: String(err) });
     }
@@ -147,19 +204,38 @@ async function startServer() {
       const q = String(req.query.q ?? '');
       const book = String(req.query.book ?? 'all');
       const limit = Math.min(60, Math.max(1, Number.parseInt(String(req.query.limit ?? '35'), 10) || 35));
-      res.json(searchAllHadiths(store, q, book, limit));
+      const cacheKey = `search:${book}:${limit}:${q.trim().toLowerCase()}`;
+      const payload = await getCachedJsonResponse(store, cacheKey, () =>
+        searchAllHadiths(store, q, book, limit)
+      );
+      if (!payload) {
+        res.json({ items: [], total: 0, query: q.trim() });
+        return;
+      }
+      sendJsonBuffers(req, res, payload.json, payload.gzip, 'public, max-age=300');
     } catch (err) {
       res.status(500).json({ error: 'Hadith search failed', detail: String(err) });
     }
   });
 
-  // Library API (Dawat-e-Islami & Al Islam Digital Library with strict allowlist)
+  // Library API (Dawat-e-Islami, Al Islam & iBook.au Digital Library with strict allowlist)
   app.get('/api/library/di/search', handleDiSearch);
   app.get('/api/library/di/resolve', handleDiResolvePdf);
   app.get('/api/library/alislam/search', handleAlislamSearch);
   app.get('/api/library/alislam/book/:slug', handleAlislamBook);
+  app.get('/api/library/ibook/search', handleIbookSearch);
   app.get('/api/library/pdf', handlePdfProxy);
   app.get('/api/library/cover', handleCoverProxy);
+
+  // Quran Word-by-Word Learning API (Bangla/English meanings, real Arabic roots/lemmas, audio URLs)
+  app.get('/api/quran/wbw/:surah', (req: Request, res: Response) => {
+    void handleQuranWbw(req, res, rootDir);
+  });
+
+  // Strict-allowlist audio proxy so browsers can cache all 71 reciters into IndexedDB for offline play
+  app.get('/api/audio/proxy', (req: Request, res: Response) => {
+    void handleAudioProxy(req, res);
+  });
 
   // Quran Foundation API v4 proxy (ported from worker.js)
   app.get(/^\/api\/quran\/(.*)$/, async (req: Request, res: Response) => {
@@ -203,14 +279,57 @@ async function startServer() {
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, allowedHosts: true },
+      server: { middlewareMode: true, allowedHosts: true, hmr: false, ws: false },
       appType: 'spa',
+    });
+    // Vite 8 still emits transport.connect() in /@vite/client even with hmr:false,ws:false,
+    // which fails against the preview proxy with "WebSocket closed without opened."
+    // Also neutralize SendBeforeConnectError so plugins calling import.meta.hot.send() no-op cleanly.
+    app.get('/@vite/client', async (_req: Request, res: Response, next) => {
+      try {
+        const result = await vite.transformRequest('/@vite/client');
+        if (!result?.code) {
+          next();
+          return;
+        }
+        const patched = result.code
+          .replace(
+            /^\s*transport\.connect\(createHMRHandler\(handleMessage\)\);/gm,
+            '/* HMR WebSocket disabled in preview */'
+          )
+          .replace(
+            /else throw new SendBeforeConnectError\("send was called before connect"\);/g,
+            'else return;'
+          )
+          .replace(
+            /else throw new SendBeforeConnectError\("invoke was called before connect"\);/g,
+            'else return undefined;'
+          );
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(patched);
+      } catch {
+        next();
+      }
+    });
+    app.get('/manifest.webmanifest', (_req: Request, res: Response, next) => {
+      const manifestFile = path.join(distPath, 'manifest.webmanifest');
+      if (fs.existsSync(manifestFile)) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.sendFile(manifestFile);
+        return;
+      }
+      next();
     });
     app.use(vite.middlewares);
   }
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Noorul Quran running at http://0.0.0.0:${PORT}`);
+    // Pre-warm the 49k-hadith database immediately in the background
+    getHadithStore(rootDir).catch((err) => {
+      console.error('Hadith pre-warm failed:', err);
+    });
   });
 }
 

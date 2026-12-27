@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookOpen,
   ChevronRight,
+  HardDrive,
   Headphones,
   Languages,
   Library,
@@ -10,13 +11,13 @@ import {
   Moon,
   Plus,
   ScrollText,
-  Sparkles,
   Sun,
   Type,
   Volume2,
   X,
 } from 'lucide-react';
 import type { AppTab, ReadingTheme, UiLang } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppDrawerProps {
   open: boolean;
@@ -32,6 +33,8 @@ interface AppDrawerProps {
   arabicSize: number;
   onChangeArabicSize: (size: number) => void;
   bookmarksCount: number;
+  offlineAudioCount?: number;
+  onOpenOfflineManager?: () => void;
 }
 
 /**
@@ -53,6 +56,8 @@ export function AppDrawer({
   arabicSize,
   onChangeArabicSize,
   bookmarksCount,
+  offlineAudioCount = 0,
+  onOpenOfflineManager,
 }: AppDrawerProps) {
   const bn = uiLang === 'bn';
   const dark = theme === 'dark';
@@ -97,11 +102,6 @@ export function AppDrawer({
       id: 'library',
       label: bn ? 'ইসলামিক লাইব্রেরি' : 'Islamic Library',
       icon: <Library className="w-4 h-4" />,
-    },
-    {
-      id: 'more',
-      label: bn ? '৯৯ নাম ও ডাউনলোড' : '99 Names & Downloads',
-      icon: <Sparkles className="w-4 h-4" />,
     },
     {
       id: 'bookmarks',
@@ -163,6 +163,7 @@ export function AppDrawer({
 
         {/* Scrollable Card Rows */}
         <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5">
+          <PWAInstallButton uiLang={uiLang} variant="drawer" dark={dark} />
           {navRows.map((item) => {
             const active = tab === item.id;
             return (
@@ -299,6 +300,37 @@ export function AppDrawer({
                 <span className="w-5 h-5 rounded-full bg-white shadow" />
               </span>
             </button>
+
+            {/* Offline Audio Manager Row */}
+            {onOpenOfflineManager && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenOfflineManager();
+                }}
+                className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xs cursor-pointer ${rowClass}`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                    <HardDrive className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-semibold font-bengali truncate">
+                    {bn ? 'অফলাইন অডিও' : 'Offline Audio'}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      dark ? 'bg-white/10 text-[#f0d784]' : 'bg-[#063120]/8 text-[#063120]'
+                    }`}
+                  >
+                    {offlineAudioCount}
+                  </span>
+                  <ChevronRight className="w-4 h-4 opacity-50" />
+                </span>
+              </button>
+            )}
 
             {/* Arabic Font Size Row */}
             <div

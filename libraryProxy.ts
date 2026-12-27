@@ -1,10 +1,19 @@
 import type { Request, Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const ALLOWED_MEDIA_HOSTS = new Set([
   'data2.dawateislami.net',
   'files.alislam.cloud',
   'files2.alislam.cloud',
+  'www.ibook.au',
+  '230644f6-3b38-4f58-aa5c-94b47d6c33fd.filesusr.com',
+  'static.wixstatic.com',
 ]);
 
 const DI_SEARCH_URL = 'https://www.dawateislami.net/searchapi/book-library/search';
@@ -34,7 +43,7 @@ interface RawDiHit {
 
 export interface ServerLibraryBook {
   id: string;
-  source: 'dawateislami' | 'alislam';
+  source: 'dawateislami' | 'alislam' | 'ibook';
   slug: string;
   title: string;
   description: string;
@@ -357,6 +366,48 @@ export async function handleAlislamBook(req: Request, res: Response): Promise<vo
   } catch (err) {
     res.status(502).json({ error: 'Failed to load book', detail: String(err) });
   }
+}
+
+// Verified offline-indexed catalog from https://www.ibook.au/ (241 unique Bangla & English PDF books)
+let cachedIbookCatalog: ServerLibraryBook[] | null = null;
+
+function getIbookCatalog(): ServerLibraryBook[] {
+  if (cachedIbookCatalog) return cachedIbookCatalog;
+  try {
+    const filePath = path.join(__dirname, 'data', 'ibook-catalog.json');
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as ServerLibraryBook[];
+    cachedIbookCatalog = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    cachedIbookCatalog = [];
+  }
+  return cachedIbookCatalog;
+}
+
+export function handleIbookSearch(req: Request, res: Response): void {
+  const q = String(req.query.q ?? '').trim().toLowerCase();
+  const lang = String(req.query.lang ?? 'all').toLowerCase();
+  const category = String(req.query.category ?? '').trim();
+  const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
+  const ps = Math.min(48, Math.max(6, Number.parseInt(String(req.query.ps ?? '24'), 10) || 24));
+
+  const catalog = getIbookCatalog();
+  const terms = q.split(/\s+/).filter(Boolean);
+
+  const filtered = catalog.filter((b) => {
+    if (lang !== 'all' && lang !== '' && b.languageCode !== lang) return false;
+    if (category && b.category !== category) return false;
+    if (terms.length > 0) {
+      const hay = `${b.title} ${b.description} ${b.category}`.toLowerCase();
+      if (!terms.every((t) => hay.includes(t))) return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  const books = filtered.slice((page - 1) * ps, page * ps);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.json({ total, page, ps, books });
 }
 
 export async function handleDiResolvePdf(req: Request, res: Response): Promise<void> {

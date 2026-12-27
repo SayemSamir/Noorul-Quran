@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  ExternalLink,
   HardDrive,
   Library,
   Loader2,
@@ -27,7 +26,7 @@ import {
 import type { LibraryBook, OfflineBookMeta, UiLang } from '../types';
 import { PdfBookReader } from './PdfBookReader';
 
-type SourceTab = 'all' | 'dawateislami' | 'alislam' | 'offline';
+type SourceTab = 'all' | 'dawateislami' | 'ibook' | 'alislam' | 'offline';
 type LangFilter = 'all' | 'bn' | 'en' | 'ur' | 'ar';
 
 interface LibraryViewProps {
@@ -50,6 +49,22 @@ const DI_CATEGORIES = [
   { id: '24', labelBn: 'মাসিক ফয়যানে মদীনা', labelEn: 'Monthly Magazine' },
 ];
 
+const IBOOK_CATEGORIES = [
+  { id: '', labelBn: 'সব বিষয়', labelEn: 'All' },
+  { id: 'Quran & Tafseer', labelBn: 'কুরআন ও তাফসীর', labelEn: 'Quran & Tafseer' },
+  { id: 'Hadith', labelBn: 'হাদীস', labelEn: 'Hadith' },
+  { id: 'Seerat', labelBn: 'সীরাত', labelEn: 'Seerat' },
+  { id: 'Aqaid', labelBn: 'আক্বীদাহ', labelEn: 'Aqaid' },
+  { id: 'Fiqh', labelBn: 'ফিকহ', labelEn: 'Fiqh' },
+  { id: 'Ibadah', labelBn: 'ইবাদত', labelEn: 'Ibadah' },
+  { id: 'Dawah', labelBn: 'দাওয়াহ', labelEn: 'Dawah' },
+  { id: 'Biography', labelBn: 'জীবনী', labelEn: 'Biography' },
+  { id: 'Economy', labelBn: 'অর্থনীতি', labelEn: 'Economy' },
+  { id: 'State & History', labelBn: 'রাষ্ট্র ও ইতিহাস', labelEn: 'State & History' },
+  { id: 'Family & Society', labelBn: 'সমাজ ও পরিবার', labelEn: 'Family & Society' },
+  { id: 'Movement & Org', labelBn: 'আন্দোলন ও সংগঠন', labelEn: 'Movement & Org' },
+];
+
 export function LibraryView({ uiLang, dark }: LibraryViewProps) {
   const bn = uiLang === 'bn';
 
@@ -68,6 +83,11 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
   const [alislamBooks, setAlislamBooks] = useState<LibraryBook[]>(FEATURED_ALISLAM_BOOKS);
   const [alislamTotal, setAlislamTotal] = useState(1580);
   const [alislamLoading, setAlislamLoading] = useState(false);
+
+  const [ibookBooks, setIbookBooks] = useState<LibraryBook[]>([]);
+  const [ibookTotal, setIbookTotal] = useState(241);
+  const [ibookLoading, setIbookLoading] = useState(false);
+  const [ibookCategory, setIbookCategory] = useState<string>('');
 
   const [offlineMap, setOfflineMap] = useState<Record<string, OfflineBookMeta>>({});
   const [saveProgress, setSaveProgress] = useState<Record<string, number>>({});
@@ -107,7 +127,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         lang: langFilter,
         category,
         page: String(page),
-        ps: sourceTab === 'all' ? '18' : '24',
+        ps: sourceTab === 'all' ? '12' : '24',
       });
       const r = await fetch(`/api/library/di/search?${params.toString()}`);
       if (!r.ok) throw new Error('API error');
@@ -180,6 +200,42 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       fetchAlislamBooks();
     }
   }, [sourceTab, fetchAlislamBooks]);
+
+  // Fetch Bangla & English curated collection
+  const fetchIbookBooks = useCallback(async () => {
+    // This collection only contains Bangla & English titles
+    if (langFilter === 'ur' || langFilter === 'ar') {
+      setIbookBooks([]);
+      setIbookTotal(0);
+      setIbookLoading(false);
+      return;
+    }
+    setIbookLoading(true);
+    try {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        lang: langFilter,
+        category: sourceTab === 'ibook' ? ibookCategory : '',
+        page: String(page),
+        ps: sourceTab === 'all' ? '6' : '24',
+      });
+      const r = await fetch(`/api/library/ibook/search?${params.toString()}`);
+      if (!r.ok) throw new Error('API error');
+      const data = (await r.json()) as { total: number; books: LibraryBook[] };
+      setIbookBooks(data.books || []);
+      setIbookTotal(data.total || 0);
+    } catch {
+      setIbookBooks([]);
+    } finally {
+      setIbookLoading(false);
+    }
+  }, [searchQuery, langFilter, ibookCategory, page, sourceTab]);
+
+  useEffect(() => {
+    if (sourceTab === 'ibook' || sourceTab === 'all') {
+      fetchIbookBooks();
+    }
+  }, [sourceTab, fetchIbookBooks]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,34 +328,39 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         );
     }
     if (sourceTab === 'dawateislami') return diBooks;
+    if (sourceTab === 'ibook') return ibookBooks;
     if (sourceTab === 'alislam') return alislamBooks;
-    // 'all': show FULL current page from both sources (18 DI + 6 Al Islam = 24 per page!)
+    // 'all': show FULL current page from all three sources (12 DI + 6 iBook + 6 Al Islam = 24 per page!)
     const seen = new Set<string>();
     const combined: LibraryBook[] = [];
-    for (const b of [...diBooks, ...alislamBooks]) {
+    for (const b of [...diBooks, ...ibookBooks, ...alislamBooks]) {
       if (!seen.has(b.id)) {
         seen.add(b.id);
         combined.push(b);
       }
     }
     return combined;
-  }, [sourceTab, diBooks, alislamBooks, offlineList, searchQuery]);
+  }, [sourceTab, diBooks, ibookBooks, alislamBooks, offlineList, searchQuery]);
 
   const currentTotal =
     sourceTab === 'dawateislami'
       ? diTotal
-      : sourceTab === 'alislam'
-        ? alislamTotal
-        : sourceTab === 'offline'
-          ? offlineList.length
-          : diTotal + alislamTotal;
+      : sourceTab === 'ibook'
+        ? ibookTotal
+        : sourceTab === 'alislam'
+          ? alislamTotal
+          : sourceTab === 'offline'
+            ? offlineList.length
+            : diTotal + ibookTotal + alislamTotal;
 
-  const pageSize = sourceTab === 'dawateislami' ? 24 : sourceTab === 'alislam' ? 18 : 24;
+  const pageSize =
+    sourceTab === 'dawateislami' ? 24 : sourceTab === 'ibook' ? 24 : sourceTab === 'alislam' ? 18 : 24;
   const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
   const isLoading =
     (sourceTab === 'dawateislami' && diLoading) ||
+    (sourceTab === 'ibook' && ibookLoading) ||
     (sourceTab === 'alislam' && alislamLoading) ||
-    (sourceTab === 'all' && diLoading && alislamLoading);
+    (sourceTab === 'all' && diLoading && ibookLoading && alislamLoading);
 
   return (
     <div className="space-y-5">
@@ -319,8 +380,8 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100/85 font-bengali max-w-2xl">
               {bn
-                ? 'দাওয়াতে ইসলামী (৭,৫০০+ বই) ও আল-ইসলাম ডিজিটাল লাইব্রেরি (১,৫৮০+ বই)-এর আসল পৃষ্ঠাগুলো স্ক্রল করে অ্যাপের ভেতরেই পড়ুন, সঠিক PDF ডাউনলোড করুন অথবা অফলাইনে সংরক্ষণ করে ইন্টারনেট ছাড়াই পড়ুন।'
-                : 'Read real pages from Dawat-e-Islami (7,500+ books) and Al Islam Digital Library (1,580+ books) with continuous vertical scrolling, verified PDF downloads, and offline reading.'}
+                ? 'কুরআন, তাফসীর, হাদীস, সীরাত, ফিকহ ও ইসলামী জ্ঞানের হাজারো বই সরাসরি স্ক্রল করে আসল পৃষ্ঠায় পড়ুন, PDF ডাউনলোড করুন অথবা অফলাইনে সংরক্ষণ করে ইন্টারনেট ছাড়াই পড়ুন।'
+                : 'Read thousands of Quran, Tafsir, Hadith, Seerat, and Fiqh books directly in continuous-scroll pages, download verified PDFs, or save them for offline reading.'}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -392,13 +453,18 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               },
               {
                 id: 'dawateislami',
-                bn: `দাওয়াতে ইসলামী`,
-                en: 'Dawat-e-Islami',
+                bn: `ক্লাসিক সংগ্রহ`,
+                en: 'Classic Collection',
+              },
+              {
+                id: 'ibook',
+                bn: `বাংলা সংগ্রহ`,
+                en: 'Bangla Collection',
               },
               {
                 id: 'alislam',
-                bn: `আল-ইসলাম লাইব্রেরি`,
-                en: 'Al Islam Library',
+                bn: `আর্কাইভ সংগ্রহ`,
+                en: 'Archive Collection',
               },
               {
                 id: 'offline',
@@ -487,6 +553,33 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         </div>
       )}
 
+      {/* Category Pills for iBook.au */}
+      {sourceTab === 'ibook' && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {IBOOK_CATEGORIES.map((c) => (
+            <button
+              key={c.id || 'all'}
+              type="button"
+              onClick={() => {
+                setIbookCategory(c.id);
+                setPage(1);
+              }}
+              className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
+                ibookCategory === c.id
+                  ? dark
+                    ? 'bg-teal-700 text-[#f0d784]'
+                    : 'bg-teal-800 text-white'
+                  : dark
+                    ? 'bg-white/5 text-emerald-100/75 hover:bg-white/10'
+                    : 'bg-[#ede8da] text-[#142921]/80 hover:bg-[#e3dcc9]'
+              }`}
+            >
+              {bn ? c.labelBn : c.labelEn}
+            </button>
+          ))}
+        </div>
+      )}
+
       {actionFeedback && (
         <div
           className={`rounded-xl border px-4 py-2.5 text-xs flex items-center justify-between gap-2 ${
@@ -502,7 +595,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         </div>
       )}
 
-      {diError && sourceTab !== 'alislam' && sourceTab !== 'offline' && (
+      {diError && sourceTab !== 'alislam' && sourceTab !== 'ibook' && sourceTab !== 'offline' && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-300">
           {diError}
         </div>
@@ -526,7 +619,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           </span>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-75 px-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-75 px-0.5 font-bengali">
           <span>
             {bn
               ? `পাতা ${page}/${totalPages} · প্রদর্শিত ${visibleBooks.length}টি বই`
@@ -536,30 +629,6 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
                 ? ` (মোট ${currentTotal.toLocaleString()}টি)`
                 : ` (of ${currentTotal.toLocaleString()})`)}
           </span>
-          <div className="flex items-center gap-3">
-            {(sourceTab === 'dawateislami' || sourceTab === 'all') && (
-              <a
-                href="https://www.dawateislami.net/bookslibrary/"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 hover:underline text-[#d4af37]"
-              >
-                dawateislami.net
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-            {(sourceTab === 'alislam' || sourceTab === 'all') && (
-              <a
-                href="https://new.alislam.org/library"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 hover:underline text-[#d4af37]"
-              >
-                new.alislam.org
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-          </div>
         </div>
       )}
 
@@ -744,24 +813,6 @@ function BookCard({
             <span className="text-xs font-bold line-clamp-3 font-bengali">{book.title}</span>
           </div>
         )}
-
-        <div className="absolute top-2 left-2 flex items-center gap-1">
-          <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow ${
-              book.source === 'dawateislami'
-                ? 'bg-[#063120]/90 text-[#f0d784] border border-[#d4af37]/40'
-                : 'bg-[#173f5f]/90 text-white border border-sky-300/30'
-            }`}
-          >
-            {book.source === 'dawateislami'
-              ? bn
-                ? 'দাওয়াতে ইসলামী'
-                : 'Dawat-e-Islami'
-              : bn
-                ? 'আল-ইসলাম'
-                : 'Al Islam'}
-          </span>
-        </div>
 
         <div className="absolute top-2 right-2 flex items-center gap-1">
           <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold">

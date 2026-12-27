@@ -1,8 +1,8 @@
-export type AppTab = 'quran' | 'reciters' | 'hadith' | 'library' | 'more' | 'bookmarks';
+export type AppTab = 'quran' | 'reciters' | 'hadith' | 'library' | 'bookmarks';
 export type UiLang = 'bn' | 'en';
 export type ReadingTheme = 'light' | 'dark';
 
-export type LibrarySource = 'dawateislami' | 'alislam';
+export type LibrarySource = 'dawateislami' | 'alislam' | 'ibook';
 
 export interface LibraryBook {
   id: string;

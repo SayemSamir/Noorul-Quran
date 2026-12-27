@@ -8,26 +8,40 @@ import {
   Menu,
   Moon,
   ScrollText,
-  Sparkles,
   Sun,
   Trash2,
   Play,
 } from 'lucide-react';
 import { AppDrawer } from './components/AppDrawer';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
-import { HadithView } from './components/HadithView';
+import { HadithView, prefetchHadithData } from './components/HadithView';
 import { LibraryView } from './components/LibraryView';
-import { MoreHubView } from './components/MoreHubView';
+import { OfflineAudioManagerModal } from './components/OfflineAudioManagerModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuranReader } from './components/QuranReader';
 import { RecitersView } from './components/RecitersView';
 import { SurahDirectoryView } from './components/SurahDirectoryView';
 import { DEFAULT_PRIMARY_RECITER, DEFAULT_SECONDARY_RECITER, RECITERS } from './data/reciters';
+import {
+  buildAyahAudioKey,
+  buildSurahAudioKey,
+  buildSurahMetaKey,
+  deleteOfflineSurah,
+  fetchAudioViaProxy,
+  getOfflineAudioBlob,
+  listOfflineSurahMeta,
+  saveOfflineAudioBlob,
+  saveOfflineSurahMeta,
+  type OfflineSurahMeta,
+} from './lib/offlineAudio';
 import {
   fetchSurahAyahs,
   fetchSurahList,
   getAyahAudioUrl,
   resolveSurahAudioUrl,
 } from './lib/quranApi';
+import { loadReadingPrefs, saveReadingPrefs, type ReadingPrefs } from './lib/readingPrefs';
 import type {
   AppTab,
   AyahItem,
@@ -70,6 +84,13 @@ export default function App() {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [repeatOne, setRepeatOne] = useState(false);
 
+  const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => loadReadingPrefs());
+  const [offlineItems, setOfflineItems] = useState<OfflineSurahMeta[]>([]);
+  const [offlineManagerOpen, setOfflineManagerOpen] = useState(false);
+  const [offlineDownloading, setOfflineDownloading] = useState(false);
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null);
+  const [playingFromOffline, setPlayingFromOffline] = useState(false);
+
   const [bookmarks, setBookmarks] = useState<BookmarkType[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_BOOKMARKS);
@@ -80,6 +101,7 @@ export default function App() {
   });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
   const activeReciter = activeSlot === 'primary' ? primaryReciter : secondaryReciter;
   const dark = theme === 'dark';
 
@@ -134,6 +156,27 @@ export default function App() {
     }
   }, [bookmarks]);
 
+  // Persist reading & font customization preferences
+  useEffect(() => {
+    saveReadingPrefs(readingPrefs);
+  }, [readingPrefs]);
+
+  // Refresh saved offline audio list on mount
+  const refreshOfflineItems = useCallback(async () => {
+    const items = await listOfflineSurahMeta();
+    setOfflineItems(items);
+  }, []);
+
+  useEffect(() => {
+    void refreshOfflineItems();
+    return () => {
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
+    };
+  }, [refreshOfflineItems]);
+
   // Load 114 surahs on mount
   useEffect(() => {
     fetchSurahList()
@@ -146,6 +189,14 @@ export default function App() {
         setSurahError('Could not load the Quran directory. Please check your internet connection.');
         setLoadingSurah(false);
       });
+  }, []);
+
+  // Silently warm Hadith metadata & Bukhari Ch.1 in the background so opening Hadith is instant
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      prefetchHadithData();
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Load ayahs when selectedSurah changes
@@ -170,13 +221,33 @@ export default function App() {
   }, [selectedSurah]);
 
   const startAudioSrc = useCallback(
-    async (src: string) => {
+    async (src: string, offlineKey?: string) => {
       const el = audioRef.current;
       if (!el) return;
       setAudioError(null);
       setAudioLoading(true);
       setPlayerVisible(true);
-      el.src = src;
+
+      let finalSrc = src;
+      let usedOffline = false;
+
+      if (activeObjectUrlRef.current) {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = null;
+      }
+
+      if (offlineKey) {
+        const blob = await getOfflineAudioBlob(offlineKey);
+        if (blob) {
+          const objUrl = URL.createObjectURL(blob);
+          activeObjectUrlRef.current = objUrl;
+          finalSrc = objUrl;
+          usedOffline = true;
+        }
+      }
+
+      setPlayingFromOffline(usedOffline);
+      el.src = finalSrc;
       el.playbackRate = playbackRate;
       try {
         await el.play();
@@ -184,7 +255,13 @@ export default function App() {
       } catch {
         setIsPlaying(false);
         setAudioError(
-          uiLang === 'bn' ? 'অডিও চালু করা যায়নি — অন্য কারী চেষ্টা করুন।' : 'Playback unavailable — try another reciter.'
+          uiLang === 'bn'
+            ? usedOffline
+              ? 'অফলাইন অডিও চালু করা যায়নি।'
+              : 'অডিও চালু করা যায়নি — অন্য কারী চেষ্টা করুন।'
+            : usedOffline
+            ? 'Could not play offline audio.'
+            : 'Playback unavailable — try another reciter.'
         );
       } finally {
         setAudioLoading(false);
@@ -201,8 +278,14 @@ export default function App() {
         setActiveAyahNumber(null);
         setAudioLoading(true);
         setPlayerVisible(true);
-        resolveSurahAudioUrl(reciter, surah.number)
-          .then((url) => startAudioSrc(url))
+        const surahKey = buildSurahAudioKey(reciter.id, surah.number);
+        getOfflineAudioBlob(surahKey)
+          .then((blob) => {
+            if (blob) return startAudioSrc('', surahKey);
+            return resolveSurahAudioUrl(reciter, surah.number).then((url) =>
+              startAudioSrc(url, surahKey)
+            );
+          })
           .catch(() => {
             setAudioLoading(false);
             setAudioError('Could not resolve Surah audio URL.');
@@ -212,7 +295,8 @@ export default function App() {
       setPlayingSurah(surah);
       setActiveAyahNumber(ayah.numberInSurah);
       setAudioMode('ayah');
-      startAudioSrc(getAyahAudioUrl(reciter, ayah.number));
+      const ayahKey = buildAyahAudioKey(reciter.id, ayah.number);
+      void startAudioSrc(getAyahAudioUrl(reciter, ayah.number), ayahKey);
     },
     [startAudioSrc]
   );
@@ -224,9 +308,15 @@ export default function App() {
       setActiveAyahNumber(null);
       setAudioLoading(true);
       setPlayerVisible(true);
+      const surahKey = buildSurahAudioKey(reciter.id, surah.number);
       try {
+        const cachedBlob = await getOfflineAudioBlob(surahKey);
+        if (cachedBlob) {
+          await startAudioSrc('', surahKey);
+          return;
+        }
         const url = await resolveSurahAudioUrl(reciter, surah.number);
-        await startAudioSrc(url);
+        await startAudioSrc(url, surahKey);
       } catch {
         setAudioLoading(false);
         setAudioError('Could not resolve Surah audio URL.');
@@ -376,12 +466,228 @@ export default function App() {
     }
   }, [playbackRate]);
 
+  // Background Play: Media Session API for lock-screen & notification controls on Android/iOS/Desktop
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const targetSurah = playingSurah ?? selectedSurah;
+    if (!targetSurah) return;
+
+    const title =
+      audioMode === 'ayah' && activeAyahNumber != null
+        ? `${targetSurah.number}. ${targetSurah.englishName} (${targetSurah.number}:${activeAyahNumber})`
+        : `${targetSurah.number}. ${targetSurah.englishName}`;
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist: activeReciter.name,
+        album: uiLang === 'bn' ? 'নূরুল কুরআন' : 'Noorul Quran',
+        artwork: [
+          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+        ],
+      });
+    } catch {
+      // Ignore browsers that reject MediaMetadata
+    }
+
+    try {
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    } catch {
+      // ignore
+    }
+
+    const safeSet = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null
+    ) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch {
+        // unsupported action
+      }
+    };
+
+    safeSet('play', () => {
+      const el = audioRef.current;
+      if (el && el.src) {
+        el.play().then(() => setIsPlaying(true)).catch(() => {});
+      } else {
+        handleTogglePlay();
+      }
+    });
+    safeSet('pause', () => {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+    });
+    safeSet('previoustrack', () => handlePrev());
+    safeSet('nexttrack', () => handleNext());
+    safeSet('seekto', (details) => {
+      const el = audioRef.current;
+      if (el && typeof details.seekTime === 'number') {
+        el.currentTime = details.seekTime;
+        setCurrentTime(details.seekTime);
+      }
+    });
+    safeSet('seekbackward', (details) => {
+      const el = audioRef.current;
+      if (el) {
+        const next = Math.max(0, el.currentTime - (details.seekOffset ?? 10));
+        el.currentTime = next;
+        setCurrentTime(next);
+      }
+    });
+    safeSet('seekforward', (details) => {
+      const el = audioRef.current;
+      if (el) {
+        const cap = Number.isFinite(el.duration) ? el.duration : el.currentTime + 10;
+        const next = Math.min(cap, el.currentTime + (details.seekOffset ?? 10));
+        el.currentTime = next;
+        setCurrentTime(next);
+      }
+    });
+  }, [
+    playingSurah,
+    selectedSurah,
+    activeReciter.name,
+    activeAyahNumber,
+    audioMode,
+    isPlaying,
+    uiLang,
+    handleTogglePlay,
+    handlePrev,
+    handleNext,
+  ]);
+
+  // Download current Surah audio (either ayah-by-ayah if supported or full surah MP3) into IndexedDB
+  const selectedSurahOfflineMeta = selectedSurah
+    ? offlineItems.find(
+        (m) => m.surahNumber === selectedSurah.number && m.reciterId === activeReciter.id
+      )
+    : undefined;
+
+  const handleDownloadSurahOffline = useCallback(async () => {
+    if (!selectedSurah || offlineDownloading) return;
+    setOfflineDownloading(true);
+    setAudioError(null);
+
+    try {
+      const shouldSaveAyahs =
+        audioMode === 'ayah' && activeReciter.supportsAyahAudio && ayahs.length > 0;
+
+      if (shouldSaveAyahs) {
+        setOfflineProgress({ done: 0, total: ayahs.length });
+        let totalBytes = 0;
+        for (let i = 0; i < ayahs.length; i++) {
+          const ayah = ayahs[i];
+          const url = getAyahAudioUrl(activeReciter, ayah.number);
+          const blob = await fetchAudioViaProxy(url);
+          await saveOfflineAudioBlob(buildAyahAudioKey(activeReciter.id, ayah.number), blob);
+          totalBytes += blob.size;
+          setOfflineProgress({ done: i + 1, total: ayahs.length });
+        }
+        await saveOfflineSurahMeta({
+          key: buildSurahMetaKey(activeReciter.id, selectedSurah.number, 'ayah'),
+          reciterId: activeReciter.id,
+          reciterName: activeReciter.name,
+          surahNumber: selectedSurah.number,
+          surahName: selectedSurah.englishName,
+          mode: 'ayah',
+          totalSizeBytes: totalBytes,
+          itemCount: ayahs.length,
+          savedAt: new Date().toISOString(),
+        });
+      } else {
+        setOfflineProgress({ done: 0, total: 1 });
+        const url = await resolveSurahAudioUrl(activeReciter, selectedSurah.number);
+        const blob = await fetchAudioViaProxy(url);
+        await saveOfflineAudioBlob(buildSurahAudioKey(activeReciter.id, selectedSurah.number), blob);
+        setOfflineProgress({ done: 1, total: 1 });
+        await saveOfflineSurahMeta({
+          key: buildSurahMetaKey(activeReciter.id, selectedSurah.number, 'surah'),
+          reciterId: activeReciter.id,
+          reciterName: activeReciter.name,
+          surahNumber: selectedSurah.number,
+          surahName: selectedSurah.englishName,
+          mode: 'surah',
+          totalSizeBytes: blob.size,
+          itemCount: 1,
+          savedAt: new Date().toISOString(),
+        });
+      }
+
+      await refreshOfflineItems();
+    } catch {
+      setAudioError(
+        uiLang === 'bn'
+          ? 'অফলাইন অডিও ডাউনলোড সম্পন্ন হয়নি — ইন্টারনেট পরীক্ষা করুন।'
+          : 'Offline audio download failed — please check your connection.'
+      );
+    } finally {
+      setOfflineDownloading(false);
+      setOfflineProgress(null);
+    }
+  }, [
+    selectedSurah,
+    offlineDownloading,
+    audioMode,
+    activeReciter,
+    ayahs,
+    refreshOfflineItems,
+    uiLang,
+  ]);
+
+  const handleDeleteOfflineMeta = useCallback(
+    async (meta: OfflineSurahMeta) => {
+      let globalNums: number[] | undefined;
+      if (meta.mode === 'ayah') {
+        if (selectedSurah?.number === meta.surahNumber && ayahs.length > 0) {
+          globalNums = ayahs.map((a) => a.number);
+        } else {
+          try {
+            const loaded = await fetchSurahAyahs(meta.surahNumber);
+            globalNums = loaded.map((a) => a.number);
+          } catch {
+            globalNums = [];
+          }
+        }
+      }
+      await deleteOfflineSurah(meta.reciterId, meta.surahNumber, meta.mode, globalNums);
+      await refreshOfflineItems();
+    },
+    [selectedSurah?.number, ayahs, refreshOfflineItems]
+  );
+
+  const handlePlayOfflineMeta = useCallback(
+    (meta: OfflineSurahMeta) => {
+      const targetSurah = surahs.find((s) => s.number === meta.surahNumber);
+      const targetReciter = RECITERS.find((r) => r.id === meta.reciterId) ?? activeReciter;
+      if (!targetSurah) return;
+      setSelectedSurah(targetSurah);
+      setPrimaryReciter(targetReciter);
+      setActiveSlot('primary');
+      setTab('quran');
+      setQuranViewMode('reader');
+
+      if (meta.mode === 'surah') {
+        void playFullSurahWithReciter(targetSurah, targetReciter);
+      } else {
+        setAudioMode('ayah');
+        fetchSurahAyahs(targetSurah.number)
+          .then((list) => {
+            if (list[0]) playAyahWithReciter(list[0], targetSurah, targetReciter);
+          })
+          .catch(() => {});
+      }
+    },
+    [surahs, activeReciter, playFullSurahWithReciter, playAyahWithReciter]
+  );
+
   const navItems: Array<{ id: AppTab; labelBn: string; labelEn: string; icon: React.ReactNode }> = [
     { id: 'quran', labelBn: 'কুরআন', labelEn: 'Quran', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'reciters', labelBn: 'কারীগণ', labelEn: 'Reciters', icon: <Headphones className="w-4 h-4" /> },
     { id: 'hadith', labelBn: 'হাদীস', labelEn: 'Hadith', icon: <ScrollText className="w-4 h-4" /> },
     { id: 'library', labelBn: 'লাইব্রেরি', labelEn: 'Library', icon: <Library className="w-4 h-4" /> },
-    { id: 'more', labelBn: 'আরও', labelEn: 'More', icon: <Sparkles className="w-4 h-4" /> },
     {
       id: 'bookmarks',
       labelBn: `বুকমার্ক (${bookmarks.length})`,
@@ -396,10 +702,31 @@ export default function App() {
         dark ? 'bg-[#061811] text-[#f5efe2]' : 'bg-[#f6f2e8] text-[#142921]'
       } ${playerVisible ? 'pb-52 md:pb-28' : 'pb-20 md:pb-10'}`}
     >
+      <OfflineIndicator uiLang={uiLang} />
+
       {/* Hidden global audio element */}
       <audio
         ref={audioRef}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget;
+          setCurrentTime(el.currentTime);
+          if (
+            typeof navigator !== 'undefined' &&
+            'mediaSession' in navigator &&
+            Number.isFinite(el.duration) &&
+            el.duration > 0
+          ) {
+            try {
+              navigator.mediaSession.setPositionState({
+                duration: el.duration,
+                playbackRate: el.playbackRate,
+                position: Math.min(el.currentTime, el.duration),
+              });
+            } catch {
+              // ignore
+            }
+          }
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onEnded={() => {
           if (repeatOne) {
@@ -442,8 +769,13 @@ export default function App() {
         playerVisible={playerVisible}
         onTogglePlayer={() => setPlayerVisible((v) => !v)}
         arabicSize={arabicSize}
-        onChangeArabicSize={setArabicSize}
+        onChangeArabicSize={(size) => {
+          setArabicSize(size);
+          setReadingPrefs((prev) => ({ ...prev, arabicSize: size }));
+        }}
         bookmarksCount={bookmarks.length}
+        offlineAudioCount={offlineItems.length}
+        onOpenOfflineManager={() => setOfflineManagerOpen(true)}
       />
 
       {/* Sticky Top Header: Mobile App Bar / Tablet Header / Full Desktop Navbar */}
@@ -508,6 +840,8 @@ export default function App() {
 
           {/* Utility toggles */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton uiLang={uiLang} variant="header" />
+
             <button
               type="button"
               onClick={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
@@ -634,7 +968,21 @@ export default function App() {
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}
             arabicSize={arabicSize}
-            onChangeArabicSize={setArabicSize}
+            onChangeArabicSize={(size) => {
+              setArabicSize(size);
+              setReadingPrefs((prev) => ({ ...prev, arabicSize: size }));
+            }}
+            readingPrefs={readingPrefs}
+            onChangeReadingPrefs={setReadingPrefs}
+            isSurahOfflineSaved={Boolean(selectedSurahOfflineMeta)}
+            offlineDownloading={offlineDownloading}
+            offlineProgress={offlineProgress}
+            onDownloadSurahOffline={() => void handleDownloadSurahOffline()}
+            onRemoveSurahOffline={() => {
+              if (selectedSurahOfflineMeta) {
+                void handleDeleteOfflineMeta(selectedSurahOfflineMeta);
+              }
+            }}
             onBackToDirectory={() => {
               setQuranViewMode('directory');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -668,17 +1016,6 @@ export default function App() {
 
         {tab === 'library' && <LibraryView uiLang={uiLang} dark={dark} />}
 
-        {tab === 'more' && (
-          <MoreHubView
-            uiLang={uiLang}
-            dark={dark}
-            onNavigateTab={(nextTab) => {
-              setTab(nextTab);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
-
         {tab === 'bookmarks' && (
           <div className="space-y-4">
             <h2 className="text-xl font-bold flex items-center gap-2">
@@ -710,7 +1047,9 @@ export default function App() {
                         const s = surahs.find((x) => x.number === b.surahNumber);
                         if (s) {
                           setSelectedSurah(s);
+                          setQuranViewMode('reader');
                           setTab('quran');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
                         }
                       }}
                       className="px-2.5 py-1 rounded-lg bg-[#063120] text-[#f0d784] text-xs font-bold hover:bg-[#0b4b33] cursor-pointer"
@@ -781,8 +1120,21 @@ export default function App() {
           onChangeRate={setPlaybackRate}
           onToggleRepeat={() => setRepeatOne((v) => !v)}
           onClose={() => setPlayerVisible(false)}
+          playingFromOffline={playingFromOffline}
+          offlineCount={offlineItems.length}
+          onOpenOfflineManager={() => setOfflineManagerOpen(true)}
         />
       )}
+
+      <OfflineAudioManagerModal
+        open={offlineManagerOpen}
+        onClose={() => setOfflineManagerOpen(false)}
+        uiLang={uiLang}
+        dark={dark}
+        items={offlineItems}
+        onPlayOffline={handlePlayOfflineMeta}
+        onDeleteOffline={(item) => void handleDeleteOfflineMeta(item)}
+      />
 
       {/* Native Android-style Fixed Bottom Navigation Bar (Mobile < 768px only) */}
       <nav
@@ -799,10 +1151,10 @@ export default function App() {
             { id: 'hadith', bn: 'হাদীস', en: 'Hadith', icon: <ScrollText className="w-5 h-5" /> },
             { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-5 h-5" /> },
             {
-              id: 'more',
-              bn: 'আরও',
-              en: 'More',
-              icon: <Sparkles className="w-5 h-5" />,
+              id: 'bookmarks',
+              bn: 'বুকমার্ক',
+              en: 'Saved',
+              icon: <Bookmark className="w-5 h-5" />,
             },
           ] as Array<{ id: AppTab; bn: string; en: string; icon: React.ReactNode }>
         ).map((item) => {

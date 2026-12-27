@@ -14,7 +14,6 @@ import {
   Menu,
   MessageSquareText,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -91,7 +90,125 @@ interface SavedHadithBookmark {
 type TopMode = 'books' | 'subjects' | 'bookmarks' | 'search';
 type SidebarTab = 'primary' | 'chapters';
 
+interface HadithMetaPayload {
+  books: BookMeta[];
+  subjects: SubjectMeta[];
+  totalHadiths: number;
+}
+
+interface HadithFeedPayload {
+  items: HadithRecord[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+interface HadithSearchPayload {
+  items: HadithRecord[];
+  total: number;
+}
+
 const STORAGE_HADITH_BM = 'noorul_hadith_bookmarks_v1';
+const STORAGE_HADITH_META = 'noorul_hadith_meta_v2';
+
+// Module-level caches persist across tab switches for instant 0ms navigation
+let cachedMetaMemory: HadithMetaPayload | null = null;
+const feedMemoryCache = new Map<string, HadithFeedPayload>();
+const searchMemoryCache = new Map<string, HadithSearchPayload>();
+const inFlightFetches = new Map<string, Promise<unknown>>();
+
+function readCachedMeta(): HadithMetaPayload | null {
+  if (cachedMetaMemory) return cachedMetaMemory;
+  try {
+    const raw = localStorage.getItem(STORAGE_HADITH_META);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as HadithMetaPayload;
+    if (Array.isArray(parsed?.books) && parsed.books.length > 0) {
+      cachedMetaMemory = parsed;
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedMeta(data: HadithMetaPayload): void {
+  cachedMetaMemory = data;
+  try {
+    localStorage.setItem(STORAGE_HADITH_META, JSON.stringify(data));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function fetchJsonDedup<T>(url: string): Promise<T> {
+  const existing = inFlightFetches.get(url);
+  if (existing) return existing as Promise<T>;
+  const promise = fetch(url)
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<T>;
+    })
+    .finally(() => {
+      inFlightFetches.delete(url);
+    });
+  inFlightFetches.set(url, promise);
+  return promise;
+}
+
+function fetchHadithMetaCached(): Promise<HadithMetaPayload> {
+  const cached = readCachedMeta();
+  if (cached) return Promise.resolve(cached);
+  return fetchJsonDedup<HadithMetaPayload>('/api/hadith/meta').then((data) => {
+    writeCachedMeta(data);
+    return data;
+  });
+}
+
+function bookFeedKey(slug: string, chapterNo: number, page: number): string {
+  return `book:${slug}:${chapterNo}:${page}`;
+}
+
+function subjectFeedKey(slug: string, chapterNo: number, page: number): string {
+  return `subject:${slug}:${chapterNo}:${page}`;
+}
+
+function fetchBookChapterCached(
+  slug: string,
+  chapterNo: number,
+  page: number
+): Promise<HadithFeedPayload> {
+  const key = bookFeedKey(slug, chapterNo, page);
+  const cached = feedMemoryCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const url = `/api/hadith/book/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`;
+  return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
+    feedMemoryCache.set(key, data);
+    return data;
+  });
+}
+
+function fetchSubjectChapterCached(
+  slug: string,
+  chapterNo: number,
+  page: number
+): Promise<HadithFeedPayload> {
+  const key = subjectFeedKey(slug, chapterNo, page);
+  const cached = feedMemoryCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const url = `/api/hadith/subject/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`;
+  return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
+    feedMemoryCache.set(key, data);
+    return data;
+  });
+}
+
+/** Silently pre-warms metadata and Bukhari Chapter 1 so opening Hadith is instantaneous. */
+export function prefetchHadithData(): void {
+  fetchHadithMetaCached().catch(() => {});
+  fetchBookChapterCached('bukhari', 1, 1).catch(() => {});
+}
 
 function pad2Bn(n: number): string {
   return toBnDigits(n < 10 ? `0${n}` : String(n));
@@ -146,10 +263,13 @@ function getGradeBadgeClass(grade: string, dark: boolean): string {
 }
 
 export function HadithView({ uiLang, dark }: HadithViewProps) {
-  const [books, setBooks] = useState<BookMeta[]>([]);
-  const [subjects, setSubjects] = useState<SubjectMeta[]>([]);
-  const [totalHadiths, setTotalHadiths] = useState(0);
-  const [metaLoading, setMetaLoading] = useState(true);
+  const initialMeta = readCachedMeta();
+  const initialBukhari = feedMemoryCache.get(bookFeedKey('bukhari', 1, 1)) ?? null;
+
+  const [books, setBooks] = useState<BookMeta[]>(initialMeta?.books ?? []);
+  const [subjects, setSubjects] = useState<SubjectMeta[]>(initialMeta?.subjects ?? []);
+  const [totalHadiths, setTotalHadiths] = useState(initialMeta?.totalHadiths ?? 0);
+  const [metaLoading, setMetaLoading] = useState(!initialMeta);
   const [metaError, setMetaError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<TopMode>('books');
@@ -168,11 +288,11 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   const [selectedSubjectChapter, setSelectedSubjectChapter] = useState<number | null>(null);
 
   // Active feed
-  const [items, setItems] = useState<HadithRecord[]>([]);
-  const [feedTotal, setFeedTotal] = useState(0);
+  const [items, setItems] = useState<HadithRecord[]>(initialBukhari?.items ?? []);
+  const [feedTotal, setFeedTotal] = useState(initialBukhari?.total ?? 0);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [feedLoading, setFeedLoading] = useState(false);
+  const [totalPages, setTotalPages] = useState(initialBukhari?.totalPages ?? 1);
+  const [feedLoading, setFeedLoading] = useState(!initialBukhari);
   const [feedError, setFeedError] = useState<string | null>(null);
 
   // Search state
@@ -215,71 +335,94 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
   const bookmarkKeys = useMemo(() => new Set(bookmarks.map((b) => b.key)), [bookmarks]);
 
-  // Load metadata (15 books + 42 subjects)
+  // Load metadata (15 books + 42 subjects) AND prefetch Bukhari Ch.1 in parallel
   useEffect(() => {
     let active = true;
-    setMetaLoading(true);
-    setMetaError(null);
-    fetch('/api/hadith/meta')
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed');
-        return res.json();
-      })
-      .then((data: { books: BookMeta[]; subjects: SubjectMeta[]; totalHadiths: number }) => {
-        if (!active) return;
-        setBooks(data.books ?? []);
-        setSubjects(data.subjects ?? []);
-        setTotalHadiths(data.totalHadiths ?? 0);
-        if (data.books?.length && !data.books.some((b) => b.slug === selectedBookSlug)) {
-          setSelectedBookSlug(data.books[0].slug);
-        }
-        if (data.subjects?.length && !data.subjects.some((s) => s.slug === selectedSubjectSlug)) {
-          setSelectedSubjectSlug(data.subjects[0].slug);
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setMetaError(
-          uiLang === 'bn'
-            ? 'হাদিস ডেটাবেস লোড করা যায়নি। অনুগ্রহ করে পৃষ্ঠাটি রিলোড করুন।'
-            : 'Could not load Hadith database. Please reload.'
-        );
-      })
-      .finally(() => {
-        if (active) setMetaLoading(false);
-      });
+    const cached = readCachedMeta();
+    if (cached) {
+      setBooks(cached.books);
+      setSubjects(cached.subjects);
+      setTotalHadiths(cached.totalHadiths);
+      setMetaLoading(false);
+    } else {
+      setMetaLoading(true);
+      setMetaError(null);
+      // Fire default chapter fetch in parallel so there is no sequential waterfall
+      fetchBookChapterCached('bukhari', 1, 1).catch(() => {});
+      fetchHadithMetaCached()
+        .then((data) => {
+          if (!active) return;
+          setBooks(data.books ?? []);
+          setSubjects(data.subjects ?? []);
+          setTotalHadiths(data.totalHadiths ?? 0);
+          if (data.books?.length && !data.books.some((b) => b.slug === selectedBookSlug)) {
+            setSelectedBookSlug(data.books[0].slug);
+          }
+          if (data.subjects?.length && !data.subjects.some((s) => s.slug === selectedSubjectSlug)) {
+            setSelectedSubjectSlug(data.subjects[0].slug);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          setMetaError(
+            uiLang === 'bn'
+              ? 'হাদিস ডেটাবেস লোড করা যায়নি। অনুগ্রহ করে পৃষ্ঠাটি রিলোড করুন।'
+              : 'Could not load Hadith database. Please reload.'
+          );
+        })
+        .finally(() => {
+          if (active) setMetaLoading(false);
+        });
+    }
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load book chapter hadiths
+  // Load book chapter hadiths (instant on cache hit + prefetch next page/chapter)
   useEffect(() => {
-    if (mode !== 'books' || !activeBook || !activeBookChapterMeta) return;
+    if (mode !== 'books') return;
+    const slug = activeBook?.slug ?? selectedBookSlug;
+    const chapterNo = activeBookChapterMeta?.n ?? selectedBookChapter;
+    if (!slug || !chapterNo) return;
+
+    const key = bookFeedKey(slug, chapterNo, page);
+    const cached = feedMemoryCache.get(key);
     let active = true;
+
+    const prefetchNeighbors = (data: HadithFeedPayload) => {
+      if (page < data.totalPages) {
+        fetchBookChapterCached(slug, chapterNo, page + 1).catch(() => {});
+      } else if (activeBook?.chapters) {
+        const nextIdx = activeBook.chapters.findIndex((c) => c.n === chapterNo) + 1;
+        const nextCh = activeBook.chapters[nextIdx];
+        if (nextCh) {
+          fetchBookChapterCached(slug, nextCh.n, 1).catch(() => {});
+        }
+      }
+    };
+
+    if (cached) {
+      setItems(cached.items);
+      setFeedTotal(cached.total);
+      setTotalPages(cached.totalPages);
+      setFeedError(null);
+      setFeedLoading(false);
+      prefetchNeighbors(cached);
+      return;
+    }
+
     setFeedLoading(true);
     setFeedError(null);
-    fetch(
-      `/api/hadith/book/${encodeURIComponent(activeBook.slug)}/chapter/${activeBookChapterMeta.n}?page=${page}&limit=30`
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed');
-        return res.json();
+    fetchBookChapterCached(slug, chapterNo, page)
+      .then((data) => {
+        if (!active) return;
+        setItems(data.items ?? []);
+        setFeedTotal(data.total ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+        prefetchNeighbors(data);
       })
-      .then(
-        (data: {
-          items: HadithRecord[];
-          total: number;
-          page: number;
-          totalPages: number;
-        }) => {
-          if (!active) return;
-          setItems(data.items ?? []);
-          setFeedTotal(data.total ?? 0);
-          setTotalPages(data.totalPages ?? 1);
-        }
-      )
       .catch(() => {
         if (!active) return;
         setFeedError(
@@ -293,34 +436,39 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     return () => {
       active = false;
     };
-  }, [mode, activeBook, activeBookChapterMeta, page, uiLang]);
+  }, [mode, activeBook, activeBookChapterMeta, selectedBookSlug, selectedBookChapter, page, uiLang]);
 
-  // Load subject chapter hadiths when a sub-chapter is selected
+  // Load subject chapter hadiths when a sub-chapter is selected (instant on cache hit)
   useEffect(() => {
     if (mode !== 'subjects' || !activeSubject || selectedSubjectChapter === null) return;
+    const key = subjectFeedKey(activeSubject.slug, selectedSubjectChapter, page);
+    const cached = feedMemoryCache.get(key);
     let active = true;
+
+    if (cached) {
+      setItems(cached.items);
+      setFeedTotal(cached.total);
+      setTotalPages(cached.totalPages);
+      setFeedError(null);
+      setFeedLoading(false);
+      if (page < cached.totalPages) {
+        fetchSubjectChapterCached(activeSubject.slug, selectedSubjectChapter, page + 1).catch(() => {});
+      }
+      return;
+    }
+
     setFeedLoading(true);
     setFeedError(null);
-    fetch(
-      `/api/hadith/subject/${encodeURIComponent(activeSubject.slug)}/chapter/${selectedSubjectChapter}?page=${page}&limit=30`
-    )
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed');
-        return res.json();
-      })
-      .then(
-        (data: {
-          items: HadithRecord[];
-          total: number;
-          page: number;
-          totalPages: number;
-        }) => {
-          if (!active) return;
-          setItems(data.items ?? []);
-          setFeedTotal(data.total ?? 0);
-          setTotalPages(data.totalPages ?? 1);
+    fetchSubjectChapterCached(activeSubject.slug, selectedSubjectChapter, page)
+      .then((data) => {
+        if (!active) return;
+        setItems(data.items ?? []);
+        setFeedTotal(data.total ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+        if (page < data.totalPages) {
+          fetchSubjectChapterCached(activeSubject.slug, selectedSubjectChapter, page + 1).catch(() => {});
         }
-      )
+      })
       .catch(() => {
         if (!active) return;
         setFeedError(
@@ -342,15 +490,25 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     if (!q) return;
     setSearchSubmitted(q);
     setMode('search');
+
+    const cacheKey = `${scope}:${q.toLowerCase()}`;
+    const cached = searchMemoryCache.get(cacheKey);
+    if (cached) {
+      setSearchResults(cached.items);
+      setSearchTotal(cached.total);
+      setSearchLoading(false);
+      return;
+    }
+
     setSearchLoading(true);
-    fetch(`/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Search failed');
-        return res.json();
-      })
-      .then((data: { items: HadithRecord[]; total: number }) => {
-        setSearchResults(data.items ?? []);
-        setSearchTotal(data.total ?? 0);
+    fetchJsonDedup<HadithSearchPayload>(
+      `/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`
+    )
+      .then((data) => {
+        const result = { items: data.items ?? [], total: data.total ?? 0 };
+        searchMemoryCache.set(cacheKey, result);
+        setSearchResults(result.items);
+        setSearchTotal(result.total);
       })
       .catch(() => {
         setSearchResults([]);
@@ -522,7 +680,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
           {/* Top bar: Book + Number on left | Grade badge + Bookmark + Copy on right */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-bengali">
-              <Sparkles className="w-4 h-4 text-[#22c55e]" />
+              <BookOpen className="w-4 h-4 text-[#22c55e]" />
               <span className="text-[15px] font-bold text-[#22c55e]">
                 {h.bookBn} · {toBnDigits(h.number)}
               </span>
@@ -1190,9 +1348,27 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               )}
 
               {feedLoading && (
-                <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
-                  <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
-                  <p className="text-sm font-bengali opacity-70">হাদিস লোড হচ্ছে...</p>
+                <div className="space-y-4" aria-busy="true">
+                  {[0, 1, 2].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`rounded-2xl border p-5 sm:p-6 space-y-4 animate-pulse ${cardBg}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-32 rounded bg-[#22c55e]/20" />
+                        <div className="h-6 w-20 rounded-lg bg-current/10" />
+                      </div>
+                      <div className="space-y-2.5">
+                        <div className="h-5 w-full rounded bg-current/10" />
+                        <div className="h-5 w-4/5 ml-auto rounded bg-current/10" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-4 w-44 rounded bg-[#22c55e]/15" />
+                        <div className="h-4 w-full rounded bg-current/8" />
+                        <div className="h-4 w-11/12 rounded bg-current/8" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -1347,9 +1523,26 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               </div>
 
               {feedLoading && (
-                <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
-                  <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
-                  <p className="text-sm font-bengali opacity-70">হাদিস লোড হচ্ছে...</p>
+                <div className="space-y-4" aria-busy="true">
+                  {[0, 1, 2].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`rounded-2xl border p-5 sm:p-6 space-y-4 animate-pulse ${cardBg}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-32 rounded bg-[#22c55e]/20" />
+                        <div className="h-6 w-20 rounded-lg bg-current/10" />
+                      </div>
+                      <div className="space-y-2.5">
+                        <div className="h-5 w-full rounded bg-current/10" />
+                        <div className="h-5 w-4/5 ml-auto rounded bg-current/10" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-4 w-44 rounded bg-[#22c55e]/15" />
+                        <div className="h-4 w-full rounded bg-current/8" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 

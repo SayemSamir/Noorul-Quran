@@ -534,16 +534,8 @@ export function PdfBookReader({
           </button>
           <div className="min-w-0">
             <h2 className="text-xs sm:text-sm font-bold text-[#f0d784] truncate">{book.title}</h2>
-            <p className="text-[10px] sm:text-[11px] text-emerald-100/80 flex items-center gap-1.5 truncate">
-              <span>
-                {book.source === 'dawateislami'
-                  ? bn
-                    ? 'দাওয়াতে ইসলামী'
-                    : 'Dawat-e-Islami'
-                  : bn
-                    ? 'আল-ইসলাম লাইব্রেরি'
-                    : 'Al Islam Library'}
-              </span>
+            <p className="text-[10px] sm:text-[11px] text-emerald-100/80 flex items-center gap-1.5 truncate font-bengali">
+              <span>{book.category || (bn ? 'ইসলামিক বই' : 'Islamic Book')}</span>
               <span>·</span>
               <span>{book.language}</span>
               {loadedFromOffline && (

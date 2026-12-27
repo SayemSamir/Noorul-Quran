@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
-  --font-bengali: "Hind Siliguri", "Noto Serif Bengali", serif;
-  --font-arabic: "Scheherazade New", "Amiri", "Traditional Arabic", serif;
+  --font-sans: "Inter", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Noto Serif Bengali", sans-serif;
+  --font-arabic: "Scheherazade New", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
   --color-emerald-deep: #063120;
   --color-emerald-rich: #0b4b33;
   --color-emerald-soft: #136144;
@@ -17,17 +17,38 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
 .font-arabic {
   font-family: var(--font-arabic);
-  line-height: 2.15;
+  line-height: 2.25;
+  word-spacing: 0.06em;
+  letter-spacing: 0;
+  font-feature-settings: "liga" 1, "calt" 1;
+  text-rendering: optimizeLegibility;
 }
 
 .font-bengali {
   font-family: var(--font-bengali);
-  line-height: 1.75;
+  line-height: 1.85;
+  letter-spacing: 0;
+  text-rendering: optimizeLegibility;
 }
 
 .tafhim-badge {
@@ -56,22 +77,28 @@
   transform: translateY(-0.08em) scale(0.95);
 }
 
-/* Subtle Islamic geometric header pattern */
+/* Soft clean emerald/gold ambient gradient (no geometric star/diamond grid) */
 .islamic-pattern {
-  background-image: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 80% 30%, rgba(212, 175, 55, 0.1) 0%, transparent 40%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(212, 175, 55, 0.04) 0px,
-      rgba(212, 175, 55, 0.04) 1px,
-      transparent 1px,
-      transparent 18px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(212, 175, 55, 0.04) 0px,
-      rgba(212, 175, 55, 0.04) 1px,
-      transparent 1px,
-      transparent 18px
-    );
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 82% 28%, rgba(212, 175, 55, 0.1) 0%, transparent 45%);
+}
+
+/* Smooth subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
 }

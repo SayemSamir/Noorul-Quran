@@ -1,0 +1,127 @@
+import React, { useState } from 'react';
+import { Download, Share, X } from 'lucide-react';
+import { usePWAInstall } from '../hooks/usePWAInstall';
+import type { UiLang } from '../types';
+
+interface PWAInstallButtonProps {
+  uiLang: UiLang;
+  variant?: 'header' | 'drawer';
+  dark?: boolean;
+}
+
+export function PWAInstallButton({
+  uiLang,
+  variant = 'header',
+  dark = false,
+}: PWAInstallButtonProps) {
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const bn = uiLang === 'bn';
+
+  if (isInstalled) return null;
+
+  if (!isInstallable && !isIOS) return null;
+
+  const handleClick = () => {
+    if (isInstallable) {
+      void install();
+    } else if (isIOS) {
+      setShowIOSGuide(true);
+    }
+  };
+
+  return (
+    <>
+      {variant === 'drawer' ? (
+        <button
+          type="button"
+          onClick={handleClick}
+          className={`w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 transition cursor-pointer shadow-xs ${
+            dark
+              ? 'bg-[#d4af37]/15 border-[#d4af37]/45 text-[#f0d784] hover:bg-[#d4af37]/25'
+              : 'bg-[#063120] border-[#d4af37]/45 text-[#f8f4ea] hover:bg-[#0b4b33]'
+          }`}
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[#d4af37] text-[#063120] flex items-center justify-center shrink-0">
+              <Download className="w-4 h-4" />
+            </span>
+            <span className="text-left min-w-0">
+              <span className="block text-sm font-bold truncate font-bengali">
+                {bn ? 'অ্যাপ ইনস্টল করুন' : 'Install App'}
+              </span>
+              <span className="block text-[11px] opacity-80 truncate font-bengali">
+                {bn ? 'অফলাইনে দ্রুত ব্যবহারের জন্য' : 'Fast offline home-screen access'}
+              </span>
+            </span>
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleClick}
+          title={bn ? 'অ্যাপ ইনস্টল করুন' : 'Install App'}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] text-[11px] sm:text-xs font-bold shadow cursor-pointer transition shrink-0"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline font-bengali">{bn ? 'ইনস্টল' : 'Install'}</span>
+        </button>
+      )}
+
+      {showIOSGuide && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <button
+            type="button"
+            aria-label="Close install guide"
+            onClick={() => setShowIOSGuide(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
+          />
+          <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#fffdf8] dark:bg-[#0c261c] text-[#142921] dark:text-[#f5efe2] border border-[#d4af37]/35 shadow-2xl overflow-hidden">
+            <div className="bg-[#063120] text-[#f0d784] px-5 py-3.5 flex items-center justify-between">
+              <h3 className="font-bold text-sm font-bengali">
+                {bn ? 'iPhone / iPad এ ইনস্টল করুন' : 'Install on iPhone / iPad'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowIOSGuide(false)}
+                className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-sm font-bengali leading-relaxed">
+              <p className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#063120] text-[#f0d784] text-xs font-bold flex items-center justify-center shrink-0">
+                  ১
+                </span>
+                <span>
+                  {bn ? 'Safari-এর নিচে ' : 'Tap the '}
+                  <Share className="inline w-4 h-4 text-[#0b4b33] mx-0.5" />
+                  <strong>{bn ? 'Share বাটনে' : 'Share button'}</strong>
+                  {bn ? ' ট্যাপ করুন।' : ' in Safari toolbar.'}
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-[#063120] text-[#f0d784] text-xs font-bold flex items-center justify-center shrink-0">
+                  ২
+                </span>
+                <span>
+                  {bn ? 'নিচে স্ক্রল করে ' : 'Scroll down and tap '}
+                  <strong>{bn ? '"Add to Home Screen"' : '"Add to Home Screen"'}</strong>
+                  {bn ? ' নির্বাচন করুন।' : '.'}
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowIOSGuide(false)}
+                className="mt-2 w-full py-2.5 rounded-xl bg-[#063120] text-[#f0d784] font-semibold cursor-pointer hover:bg-[#0b4b33] transition"
+              >
+                {bn ? 'ঠিক আছে' : 'Got it'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

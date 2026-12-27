@@ -9,6 +9,7 @@ import {
   X,
   ArrowLeftRight,
   Loader2,
+  HardDrive,
 } from 'lucide-react';
 import type { Reciter, SurahSummary, UiLang } from '../types';
 
@@ -38,6 +39,9 @@ interface AudioPlayerBarProps {
   onChangeRate: (rate: number) => void;
   onToggleRepeat: () => void;
   onClose: () => void;
+  playingFromOffline?: boolean;
+  offlineCount?: number;
+  onOpenOfflineManager?: () => void;
 }
 
 function formatTime(secs: number): string {
@@ -73,6 +77,9 @@ export function AudioPlayerBar({
   onChangeRate,
   onToggleRepeat,
   onClose,
+  playingFromOffline = false,
+  offlineCount = 0,
+  onOpenOfflineManager,
 }: AudioPlayerBarProps) {
   const activeReciter = activeSlot === 'primary' ? primaryReciter : secondaryReciter;
   const otherSlot = activeSlot === 'primary' ? 'secondary' : 'primary';
@@ -122,7 +129,14 @@ export function AudioPlayerBar({
                 </span>
               )}
             </div>
-            <p className="text-xs text-emerald-100/80 truncate">{activeReciter.name}</p>
+            <div className="flex items-center gap-2 text-xs text-emerald-100/80 min-w-0">
+              <span className="truncate">{activeReciter.name}</span>
+              {playingFromOffline && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 shrink-0 font-bengali">
+                  {uiLang === 'bn' ? 'অফলাইন' : 'Offline'}
+                </span>
+              )}
+            </div>
             {errorMsg && <p className="text-[11px] text-amber-300 truncate">{errorMsg}</p>}
           </div>
         </div>
@@ -168,8 +182,9 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onNext}
+            disabled={audioMode === 'surah' && (!surah || surah.number >= 114)}
             title={uiLang === 'bn' ? 'পরবর্তী' : 'Next'}
-            className="p-2 rounded-full text-emerald-50 hover:bg-white/10 cursor-pointer"
+            className="p-2 rounded-full text-emerald-50 hover:bg-white/10 disabled:opacity-40 cursor-pointer"
           >
             <SkipForward className="w-5 h-5" />
           </button>
@@ -232,6 +247,18 @@ export function AudioPlayerBar({
           >
             {playbackRate}x
           </button>
+
+          {onOpenOfflineManager && (
+            <button
+              type="button"
+              onClick={onOpenOfflineManager}
+              title={uiLang === 'bn' ? 'অফলাইন অডিও সংগ্রহ' : 'Offline Audio Library'}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-emerald-100 cursor-pointer"
+            >
+              <HardDrive className="w-3.5 h-3.5 text-[#d4af37]" />
+              {offlineCount > 0 && <span className="tabular-nums">{offlineCount}</span>}
+            </button>
+          )}
 
           <Volume2 className="hidden lg:block w-4 h-4 text-emerald-100/60" />
 

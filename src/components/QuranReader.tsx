@@ -1,16 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   BookmarkCheck,
   Check,
   Copy,
+  Download,
   Loader2,
   Pause,
   Play,
+  RotateCcw,
   Search,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -23,9 +26,21 @@ import {
   type TafhimDataset,
   type TafhimNoteStyle,
 } from '../lib/tafhimData';
+import {
+  DEFAULT_READING_PREFS,
+  getArabicFontStack,
+  getBanglaFontStack,
+  getLineHeightValue,
+  type ArabicFontOption,
+  type BanglaFontOption,
+  type LineSpacingOption,
+  type ReadingPrefs,
+} from '../lib/readingPrefs';
+import { fetchSurahWbw, type WbwSurahData } from '../lib/wordByWordApi';
 import type { AyahItem, Bookmark as BookmarkType, SurahSummary, UiLang } from '../types';
 import { TafhimArabicText } from './TafhimArabicText';
 import { TafhimCommentary } from './TafhimCommentary';
+import { WordDetailModal } from './WordDetailModal';
 
 interface QuranReaderProps {
   uiLang: UiLang;
@@ -44,6 +59,13 @@ interface QuranReaderProps {
   onToggleBookmark: (surah: SurahSummary, ayah: AyahItem) => void;
   arabicSize: number;
   onChangeArabicSize: (size: number) => void;
+  readingPrefs: ReadingPrefs;
+  onChangeReadingPrefs: (next: ReadingPrefs) => void;
+  isSurahOfflineSaved?: boolean;
+  offlineDownloading?: boolean;
+  offlineProgress?: { done: number; total: number } | null;
+  onDownloadSurahOffline?: () => void;
+  onRemoveSurahOffline?: () => void;
   onBackToDirectory?: () => void;
 }
 
@@ -64,6 +86,13 @@ export function QuranReader({
   onToggleBookmark,
   arabicSize,
   onChangeArabicSize,
+  readingPrefs,
+  onChangeReadingPrefs,
+  isSurahOfflineSaved = false,
+  offlineDownloading = false,
+  offlineProgress = null,
+  onDownloadSurahOffline,
+  onRemoveSurahOffline,
   onBackToDirectory,
 }: QuranReaderProps) {
   const [surahQuery, setSurahQuery] = useState('');
@@ -87,6 +116,24 @@ export function QuranReader({
     clauseText: string;
     html: string;
   } | null>(null);
+
+  // Word-by-word interactive learning state
+  const [wbwData, setWbwData] = useState<WbwSurahData | null>(null);
+  const [wbwLoading, setWbwLoading] = useState(false);
+  const [showInlineGloss, setShowInlineGloss] = useState(false);
+  const [selectedWordModal, setSelectedWordModal] = useState<{
+    ayahNumber: number;
+    wordIndex: number;
+  } | null>(null);
+
+  // Refs for Audio Follow Along smooth auto-scroll
+  const ayahRefs = useRef<Record<number, HTMLElement | null>>({});
+
+  const arabicFontStack = getArabicFontStack(readingPrefs.arabicFont);
+  const banglaFontStack = getBanglaFontStack(readingPrefs.banglaFont);
+  const bnLineHeight = getLineHeightValue(readingPrefs.lineSpacing, 'bn');
+  const enLineHeight = getLineHeightValue(readingPrefs.lineSpacing, 'en');
+  const arLineHeight = getLineHeightValue(readingPrefs.lineSpacing, 'ar');
 
   useEffect(() => {
     let active = true;
@@ -203,7 +250,39 @@ export function QuranReader({
   useEffect(() => {
     setActiveInlineNote({});
     setPopupNote(null);
+    setSelectedWordModal(null);
   }, [selectedSurah?.number]);
+
+  // Fetch genuine Word-by-Word data (Bangla/English meanings, Root Word/Lemma/POS, word audio)
+  useEffect(() => {
+    if (!selectedSurah || !readingPrefs.wordByWordMode) return;
+    let active = true;
+    setWbwLoading(true);
+    fetchSurahWbw(selectedSurah.number)
+      .then((data) => {
+        if (active) setWbwData(data);
+      })
+      .catch(() => {
+        if (active) setWbwData(null);
+      })
+      .finally(() => {
+        if (active) setWbwLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedSurah, readingPrefs.wordByWordMode]);
+
+  // Audio Follow Along: smoothly scroll to the currently active ayah while playing
+  useEffect(() => {
+    if (!readingPrefs.autoScrollFollow || !isPlaying || activeAyahNumber == null) return;
+    const node = ayahRefs.current[activeAyahNumber];
+    if (!node) return;
+    const timer = window.setTimeout(() => {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [activeAyahNumber, isPlaying, readingPrefs.autoScrollFollow, selectedSurah?.number]);
 
   const handleCopy = (ayah: AyahItem) => {
     if (!selectedSurah) return;
@@ -432,88 +511,323 @@ export function QuranReader({
                   <Play className="w-4 h-4 fill-current" />
                   {uiLang === 'bn' ? 'সম্পূর্ণ সূরা শুনুন' : 'Play Full Surah'}
                 </button>
+                {onDownloadSurahOffline && onRemoveSurahOffline && (
+                  <button
+                    type="button"
+                    disabled={offlineDownloading}
+                    onClick={() =>
+                      isSurahOfflineSaved ? onRemoveSurahOffline() : onDownloadSurahOffline()
+                    }
+                    title={
+                      isSurahOfflineSaved
+                        ? uiLang === 'bn'
+                          ? 'অফলাইন অডিও মুছে ফেলুন'
+                          : 'Remove offline audio'
+                        : uiLang === 'bn'
+                        ? 'অফলাইনে অডিও সেভ করুন'
+                        : 'Save surah audio offline'
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm font-medium transition cursor-pointer disabled:opacity-60 ${
+                      isSurahOfflineSaved
+                        ? 'bg-emerald-500/20 border-emerald-300/45 text-emerald-100 hover:bg-red-500/25 hover:border-red-300/40'
+                        : 'bg-white/10 hover:bg-white/15 border-white/15'
+                    }`}
+                  >
+                    {offlineDownloading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-[#f0d784]" />
+                    ) : isSurahOfflineSaved ? (
+                      <Trash2 className="w-4 h-4" />
+                    ) : (
+                      <Download className="w-4 h-4 text-[#f0d784]" />
+                    )}
+                    <span className="hidden sm:inline font-bengali text-xs font-semibold">
+                      {offlineDownloading
+                        ? offlineProgress
+                          ? `${Math.round((offlineProgress.done / Math.max(1, offlineProgress.total)) * 100)}%`
+                          : uiLang === 'bn'
+                          ? 'সেভ হচ্ছে...'
+                          : 'Saving...'
+                        : isSurahOfflineSaved
+                        ? uiLang === 'bn'
+                          ? 'অফলাইনে সেভ আছে'
+                          : 'Saved Offline'
+                        : uiLang === 'bn'
+                        ? 'অফলাইনে সেভ'
+                        : 'Save Offline'}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowControls((v) => !v)}
                   className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm cursor-pointer"
                 >
                   <SlidersHorizontal className="w-4 h-4" />
-                  <span className="hidden sm:inline">{uiLang === 'bn' ? 'দর্শন' : 'Display'}</span>
+                  <span className="hidden sm:inline font-bengali">
+                    {uiLang === 'bn' ? 'ফন্ট ও সেটিংস' : 'Fonts & Display'}
+                  </span>
                 </button>
               </div>
             </div>
 
             {showControls && (
-              <div className="px-6 py-3.5 bg-black/25 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showBangla}
-                    onChange={(e) => setShowBangla(e.target.checked)}
-                    className="accent-[#d4af37]"
-                  />
-                  <span>{uiLang === 'bn' ? 'বাংলা অনুবাদ' : 'Bangla Translation'}</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showEnglish}
-                    onChange={(e) => setShowEnglish(e.target.checked)}
-                    className="accent-[#d4af37]"
-                  />
-                  <span>{uiLang === 'bn' ? 'ইংরেজি অনুবাদ' : 'English Translation'}</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showTranslit}
-                    onChange={(e) => setShowTranslit(e.target.checked)}
-                    className="accent-[#d4af37]"
-                  />
-                  <span>{uiLang === 'bn' ? 'উচ্চারণ' : 'Transliteration'}</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={tajweed}
-                    onChange={(e) => handleToggleTajweed(e.target.checked)}
-                    className="accent-[#d4af37]"
-                  />
-                  <span>{uiLang === 'bn' ? 'কালার-কোডেড তাজবীদ' : 'Tajweed Colors'}</span>
-                </label>
-                <div className="inline-flex items-center gap-1 bg-black/25 p-0.5 rounded-lg">
-                  {(['inline', 'popup'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => handleSetNoteStyle(st)}
-                      className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer ${
-                        noteStyle === st
-                          ? 'bg-[#d4af37] text-[#063120]'
-                          : 'text-emerald-100/80 hover:text-white'
-                      }`}
-                    >
-                      {st === 'inline'
-                        ? uiLang === 'bn'
-                          ? 'টীকা: ইনলাইন'
-                          : 'Inline Notes'
-                        : uiLang === 'bn'
-                        ? 'টীকা: পপআপ'
-                        : 'Popup Notes'}
-                    </button>
-                  ))}
+              <div className="px-4 sm:px-6 py-4 bg-black/30 border-t border-white/10 space-y-4 text-xs">
+                {/* Toggles Row */}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={showBangla}
+                      onChange={(e) => setShowBangla(e.target.checked)}
+                      className="accent-[#d4af37]"
+                    />
+                    <span>{uiLang === 'bn' ? 'বাংলা অনুবাদ' : 'Bangla Translation'}</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={showEnglish}
+                      onChange={(e) => setShowEnglish(e.target.checked)}
+                      className="accent-[#d4af37]"
+                    />
+                    <span>{uiLang === 'bn' ? 'ইংরেজি অনুবাদ' : 'English Translation'}</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={showTranslit}
+                      onChange={(e) => setShowTranslit(e.target.checked)}
+                      className="accent-[#d4af37]"
+                    />
+                    <span>{uiLang === 'bn' ? 'উচ্চারণ' : 'Transliteration'}</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={tajweed}
+                      onChange={(e) => handleToggleTajweed(e.target.checked)}
+                      className="accent-[#d4af37]"
+                    />
+                    <span>{uiLang === 'bn' ? 'কালার তাজবীদ' : 'Tajweed Colors'}</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={readingPrefs.autoScrollFollow}
+                      onChange={(e) =>
+                        onChangeReadingPrefs({
+                          ...readingPrefs,
+                          autoScrollFollow: e.target.checked,
+                        })
+                      }
+                      className="accent-[#d4af37]"
+                    />
+                    <span>
+                      {uiLang === 'bn' ? 'অডিও ফলো-অ্যালং স্ক্রোল' : 'Auto-Scroll with Audio'}
+                    </span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                    <input
+                      type="checkbox"
+                      checked={readingPrefs.wordByWordMode}
+                      onChange={(e) =>
+                        onChangeReadingPrefs({
+                          ...readingPrefs,
+                          wordByWordMode: e.target.checked,
+                        })
+                      }
+                      className="accent-[#d4af37]"
+                    />
+                    <span>
+                      {uiLang === 'bn' ? 'শব্দভিত্তিক শেখা (ক্লিকেবল)' : 'Word Learning Mode'}
+                    </span>
+                  </label>
+                  {readingPrefs.wordByWordMode && (
+                    <label className="inline-flex items-center gap-2 cursor-pointer font-bengali">
+                      <input
+                        type="checkbox"
+                        checked={showInlineGloss}
+                        onChange={(e) => setShowInlineGloss(e.target.checked)}
+                        className="accent-[#d4af37]"
+                      />
+                      <span>
+                        {uiLang === 'bn' ? 'শব্দের নিচে অর্থ দেখান' : 'Show Word Meanings'}
+                      </span>
+                    </label>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 ml-auto">
-                  <span>{uiLang === 'bn' ? 'আরবি ফন্ট:' : 'Arabic Size:'}</span>
-                  <input
-                    type="range"
-                    min={22}
-                    max={44}
-                    value={arabicSize}
-                    onChange={(e) => onChangeArabicSize(Number(e.target.value))}
-                    className="w-24 accent-[#d4af37]"
-                  />
-                  <span className="tabular-nums w-8">{arabicSize}px</span>
+
+                {/* Font Customization Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-3 border-t border-white/10">
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                      {uiLang === 'bn' ? 'আরবি ফন্ট' : 'Arabic Font'}
+                    </label>
+                    <select
+                      value={readingPrefs.arabicFont}
+                      onChange={(e) =>
+                        onChangeReadingPrefs({
+                          ...readingPrefs,
+                          arabicFont: e.target.value as ArabicFontOption,
+                        })
+                      }
+                      className="w-full rounded-lg bg-[#063120] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d4af37]"
+                    >
+                      <option value="Scheherazade New">Scheherazade New (Classic)</option>
+                      <option value="Amiri">Amiri (Naskh)</option>
+                      <option value="Noto Naskh Arabic">Noto Naskh Arabic</option>
+                    </select>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="opacity-80 font-bengali">
+                        {uiLang === 'bn' ? 'সাইজ' : 'Size'}
+                      </span>
+                      <input
+                        type="range"
+                        min={20}
+                        max={48}
+                        value={arabicSize}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          onChangeArabicSize(v);
+                          onChangeReadingPrefs({ ...readingPrefs, arabicSize: v });
+                        }}
+                        className="flex-1 accent-[#d4af37]"
+                      />
+                      <span className="tabular-nums w-9 text-right">{arabicSize}px</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                      {uiLang === 'bn' ? 'বাংলা ফন্ট' : 'Bangla Font'}
+                    </label>
+                    <select
+                      value={readingPrefs.banglaFont}
+                      onChange={(e) =>
+                        onChangeReadingPrefs({
+                          ...readingPrefs,
+                          banglaFont: e.target.value as BanglaFontOption,
+                        })
+                      }
+                      className="w-full rounded-lg bg-[#063120] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d4af37]"
+                    >
+                      <option value="Hind Siliguri">Hind Siliguri (Clear)</option>
+                      <option value="Noto Sans Bengali">Noto Sans Bengali</option>
+                      <option value="Noto Serif Bengali">Noto Serif Bengali</option>
+                    </select>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="opacity-80 font-bengali">
+                        {uiLang === 'bn' ? 'সাইজ' : 'Size'}
+                      </span>
+                      <input
+                        type="range"
+                        min={13}
+                        max={28}
+                        value={readingPrefs.banglaSize}
+                        onChange={(e) =>
+                          onChangeReadingPrefs({
+                            ...readingPrefs,
+                            banglaSize: Number(e.target.value),
+                          })
+                        }
+                        className="flex-1 accent-[#d4af37]"
+                      />
+                      <span className="tabular-nums w-9 text-right">{readingPrefs.banglaSize}px</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                      {uiLang === 'bn' ? 'ইংরেজি ও লাইন ফাঁকা' : 'English & Spacing'}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="opacity-80 font-bengali">
+                        {uiLang === 'bn' ? 'ইংরেজি' : 'EN Size'}
+                      </span>
+                      <input
+                        type="range"
+                        min={12}
+                        max={24}
+                        value={readingPrefs.englishSize}
+                        onChange={(e) =>
+                          onChangeReadingPrefs({
+                            ...readingPrefs,
+                            englishSize: Number(e.target.value),
+                          })
+                        }
+                        className="flex-1 accent-[#d4af37]"
+                      />
+                      <span className="tabular-nums w-9 text-right">
+                        {readingPrefs.englishSize}px
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 bg-black/25 p-0.5 rounded-lg">
+                      {(['compact', 'normal', 'spacious'] as LineSpacingOption[]).map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          onClick={() =>
+                            onChangeReadingPrefs({ ...readingPrefs, lineSpacing: sp })
+                          }
+                          className={`flex-1 py-1 rounded-md font-semibold cursor-pointer font-bengali ${
+                            readingPrefs.lineSpacing === sp
+                              ? 'bg-[#d4af37] text-[#063120]'
+                              : 'text-emerald-100/80 hover:text-white'
+                          }`}
+                        >
+                          {sp === 'compact'
+                            ? uiLang === 'bn'
+                              ? 'কম'
+                              : 'Tight'
+                            : sp === 'normal'
+                            ? uiLang === 'bn'
+                              ? 'স্বাভাবিক'
+                              : 'Normal'
+                            : uiLang === 'bn'
+                            ? 'বেশি'
+                            : 'Wide'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Note style & Reset */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+                  <div className="inline-flex items-center gap-1 bg-black/25 p-0.5 rounded-lg">
+                    {(['inline', 'popup'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => handleSetNoteStyle(st)}
+                        className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer font-bengali ${
+                          noteStyle === st
+                            ? 'bg-[#d4af37] text-[#063120]'
+                            : 'text-emerald-100/80 hover:text-white'
+                        }`}
+                      >
+                        {st === 'inline'
+                          ? uiLang === 'bn'
+                            ? 'টীকা: ইনলাইন'
+                            : 'Inline Notes'
+                          : uiLang === 'bn'
+                          ? 'টীকা: পপআপ'
+                          : 'Popup Notes'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChangeReadingPrefs(DEFAULT_READING_PREFS);
+                      onChangeArabicSize(DEFAULT_READING_PREFS.arabicSize);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-semibold cursor-pointer font-bengali"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    {uiLang === 'bn' ? 'ডিফল্ট ফন্ট' : 'Reset Defaults'}
+                  </button>
                 </div>
               </div>
             )}
@@ -527,7 +841,7 @@ export function QuranReader({
               text={tafhimData?.bism[0] ?? 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'}
               tajweed={tajweed}
               isDark={dark}
-              fontFamily='"Scheherazade New", "Amiri", serif'
+              fontFamily={arabicFontStack}
               fontSize={Math.max(24, arabicSize)}
               color={dark ? '#f0d784' : '#0b291e'}
               align="center"
@@ -621,25 +935,42 @@ export function QuranReader({
               const isBookmarked = selectedSurah
                 ? bookmarkedKeys.has(`${selectedSurah.number}:${ayah.numberInSurah}`)
                 : false;
+              const verseWords = wbwData?.verses[ayah.numberInSurah];
 
               return (
                 <article
                   key={ayah.number}
-                  className={`rounded-2xl border p-5 sm:p-6 transition-all ${cardClass} ${
+                  ref={(el) => {
+                    ayahRefs.current[ayah.numberInSurah] = el;
+                  }}
+                  className={`rounded-2xl border p-5 sm:p-6 transition-all scroll-mt-24 ${cardClass} ${
                     isCurrent
-                      ? 'ring-2 ring-[#d4af37] shadow-md'
+                      ? dark
+                        ? 'ring-2 ring-[#d4af37] bg-[#103526] border-l-4 border-l-[#d4af37] shadow-lg'
+                        : 'ring-2 ring-[#d4af37] bg-[#f4efe0] border-l-4 border-l-[#0b4b33] shadow-lg'
                       : 'hover:border-[#d4af37]/45 shadow-sm'
                   }`}
                 >
                   {/* Top action row */}
                   <div className="flex items-center justify-between gap-2 pb-4 border-b border-current/8">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       <span className="inline-flex items-center justify-center min-w-[2.2rem] h-8 px-2 rounded-lg bg-[#063120] text-[#f0d784] text-xs font-bold tabular-nums">
                         {selectedSurah?.number}:{ayah.numberInSurah}
                       </span>
                       <span className="text-[11px] opacity-55">
                         {uiLang === 'bn' ? `পারা ${ayah.juz} · পৃষ্ঠা ${ayah.page}` : `Juz ${ayah.juz} · Page ${ayah.page}`}
                       </span>
+                      {isCurrent && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4af37] text-[#063120] font-bengali">
+                          {isPlaying
+                            ? uiLang === 'bn'
+                              ? 'চলছে'
+                              : 'Playing'
+                            : uiLang === 'bn'
+                            ? 'বিরত'
+                            : 'Paused'}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -700,21 +1031,96 @@ export function QuranReader({
                     </div>
                   </div>
 
-                  {/* Arabic Text (Exact Tafhimul Quran Uthmani text when available) */}
-                  <TafhimArabicText
-                    text={getTafhimEntryForAyah(ayah.numberInSurah)?.arabic || ayah.arabic}
-                    tajweed={tajweed}
-                    isDark={dark}
-                    fontFamily='"Scheherazade New", "Amiri", serif'
-                    fontSize={arabicSize}
-                    color={dark ? '#f8f3e6' : '#0b291e'}
-                    align="right"
-                    className="pt-5 pb-4"
-                  />
+                  {/* Arabic Text: Clickable Word-by-Word Learning or Full Tajweed Line */}
+                  {readingPrefs.wordByWordMode && verseWords && verseWords.length > 0 ? (
+                    <div className="pt-5 pb-4 space-y-2">
+                      <div
+                        dir="rtl"
+                        className="flex flex-wrap gap-x-2.5 gap-y-3 items-start justify-start"
+                      >
+                        {verseWords.map((word, wIdx) => {
+                          const isWordSelected =
+                            selectedWordModal?.ayahNumber === ayah.numberInSurah &&
+                            selectedWordModal?.wordIndex === wIdx;
+                          return (
+                            <button
+                              key={`${ayah.numberInSurah}-w-${word.position}`}
+                              type="button"
+                              onClick={() =>
+                                setSelectedWordModal({
+                                  ayahNumber: ayah.numberInSurah,
+                                  wordIndex: wIdx,
+                                })
+                              }
+                              title={
+                                uiLang === 'bn'
+                                  ? `${word.meaningBn || word.meaningEn} — বিস্তারিত দেখতে ক্লিক করুন`
+                                  : `${word.meaningEn || word.meaningBn} — tap for details`
+                              }
+                              className={`group flex flex-col items-center rounded-xl px-2 py-1 transition cursor-pointer border ${
+                                isWordSelected
+                                  ? 'bg-[#d4af37]/25 border-[#d4af37] shadow-xs'
+                                  : dark
+                                  ? 'border-transparent hover:bg-white/10 hover:border-[#d4af37]/35'
+                                  : 'border-transparent hover:bg-[#063120]/6 hover:border-[#0b4b33]/25'
+                              }`}
+                            >
+                              <span
+                                style={{
+                                  fontFamily: arabicFontStack,
+                                  fontSize: `${arabicSize}px`,
+                                  lineHeight: arLineHeight * 0.78,
+                                }}
+                                className={
+                                  dark
+                                    ? 'text-[#f8f3e6] group-hover:text-[#f0d784]'
+                                    : 'text-[#0b291e] group-hover:text-[#063120]'
+                                }
+                              >
+                                {word.arabic}
+                              </span>
+                              {showInlineGloss && (
+                                <span
+                                  dir="ltr"
+                                  style={{ fontFamily: banglaFontStack }}
+                                  className="text-[11px] leading-tight opacity-75 mt-1 max-w-[110px] text-center"
+                                >
+                                  {uiLang === 'bn' ? word.meaningBn : word.meaningEn}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {!wbwLoading && (
+                        <p className="text-[11px] opacity-50 font-bengali text-right">
+                          {uiLang === 'bn'
+                            ? 'যেকোনো আরবি শব্দে ক্লিক করুন — অর্থ, উচ্চারণ, মূল শব্দ ও অডিও'
+                            : 'Tap any Arabic word for meaning, transliteration, root word & audio'}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <TafhimArabicText
+                      text={getTafhimEntryForAyah(ayah.numberInSurah)?.arabic || ayah.arabic}
+                      tajweed={tajweed}
+                      isDark={dark}
+                      fontFamily={arabicFontStack}
+                      fontSize={arabicSize}
+                      color={dark ? '#f8f3e6' : '#0b291e'}
+                      align="right"
+                      className="pt-5 pb-4"
+                    />
+                  )}
 
                   {/* Transliteration */}
                   {showTranslit && ayah.transliteration && (
-                    <p className="text-sm italic opacity-75 pb-3">{ayah.transliteration}</p>
+                    <p
+                      style={{ lineHeight: enLineHeight }}
+                      className="text-sm italic opacity-75 pb-3"
+                    >
+                      {ayah.transliteration}
+                    </p>
                   )}
 
                   {/* Bangla translation (অর্থ) with exact inline clickable footnote circles */}
@@ -725,9 +1131,12 @@ export function QuranReader({
                       return (
                         <div className="pb-3">
                           <div
-                            className={`font-bengali text-[17px] sm:text-[18px] leading-[1.95] ${
-                              dark ? 'text-emerald-50/92' : 'text-[#142921]'
-                            }`}
+                            style={{
+                              fontFamily: banglaFontStack,
+                              fontSize: `${readingPrefs.banglaSize}px`,
+                              lineHeight: bnLineHeight,
+                            }}
+                            className={dark ? 'text-emerald-50/92' : 'text-[#142921]'}
                           >
                             {tv.segments.map((seg, idx) => {
                               const txt = cleanTranslationSegment(seg[1]);
@@ -810,9 +1219,12 @@ export function QuranReader({
                     }
                     return ayah.bangla ? (
                       <p
-                        className={`font-bengali text-[17px] sm:text-[18px] pb-3 ${
-                          dark ? 'text-emerald-50/90' : 'text-[#142921]'
-                        }`}
+                        style={{
+                          fontFamily: banglaFontStack,
+                          fontSize: `${readingPrefs.banglaSize}px`,
+                          lineHeight: bnLineHeight,
+                        }}
+                        className={`pb-3 ${dark ? 'text-emerald-50/90' : 'text-[#142921]'}`}
                       >
                         {ayah.bangla}
                       </p>
@@ -822,9 +1234,11 @@ export function QuranReader({
                   {/* English translation */}
                   {showEnglish && ayah.english && (
                     <p
-                      className={`text-[15px] leading-relaxed ${
-                        dark ? 'text-emerald-100/70' : 'text-[#314a3f]'
-                      }`}
+                      style={{
+                        fontSize: `${readingPrefs.englishSize}px`,
+                        lineHeight: enLineHeight,
+                      }}
+                      className={dark ? 'text-emerald-100/70' : 'text-[#314a3f]'}
                     >
                       {ayah.english}
                     </p>
@@ -861,13 +1275,17 @@ export function QuranReader({
 
       {/* Popup Tafhim Note Modal when noteStyle = 'popup' */}
       {popupNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4"
+        >
           <div
             className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
             onClick={() => setPopupNote(null)}
           />
           <div
-            className={`relative z-10 w-full max-w-xl max-h-[82vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${cardClass}`}
+            className={`relative z-10 w-full max-w-xl max-h-[86dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${cardClass}`}
           >
             <div className="bg-[#063120] text-[#f0d784] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
               <h3 className="font-bold text-base font-bengali">
@@ -903,6 +1321,28 @@ export function QuranReader({
           </div>
         </div>
       )}
+      {/* Word-by-Word Learning Detail Modal */}
+      {selectedWordModal &&
+        selectedSurah &&
+        wbwData?.verses[selectedWordModal.ayahNumber] && (
+          <WordDetailModal
+            uiLang={uiLang}
+            dark={dark}
+            surahNumber={selectedSurah.number}
+            surahName={selectedSurah.englishName}
+            ayahNumber={selectedWordModal.ayahNumber}
+            words={wbwData.verses[selectedWordModal.ayahNumber]}
+            selectedIndex={selectedWordModal.wordIndex}
+            arabicFontStack={arabicFontStack}
+            banglaFontStack={banglaFontStack}
+            onSelectIndex={(idx) =>
+              setSelectedWordModal((prev) =>
+                prev ? { ...prev, wordIndex: idx } : prev
+              )
+            }
+            onClose={() => setSelectedWordModal(null)}
+          />
+        )}
     </div>
   );
 }

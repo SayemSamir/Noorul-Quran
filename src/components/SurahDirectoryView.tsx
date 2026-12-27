@@ -13,10 +13,9 @@ interface SurahDirectoryViewProps {
 }
 
 /**
- * 8-pointed Islamic star emblem (Rub al-Hizb style) matching the user's
- * Surah directory reference screenshot.
+ * Clean minimalist circular number badge for the 114 Surah directory.
  */
-function StarNumberBadge({
+function CleanNumberBadge({
   number,
   bn,
   dark,
@@ -27,52 +26,17 @@ function StarNumberBadge({
   dark: boolean;
   active: boolean;
 }) {
-  const strokeColor = active ? '#d4af37' : dark ? '#d4af37' : '#c9a227';
-  const fillColor = active
-    ? dark
-      ? 'rgba(212,175,55,0.22)'
-      : '#fdf5d8'
-    : dark
-      ? 'rgba(212,175,55,0.08)'
-      : '#fffdf7';
-
   return (
-    <div className="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
-      <svg
-        viewBox="0 0 48 48"
-        className="absolute inset-0 w-full h-full"
-        aria-hidden="true"
-      >
-        {/* Two rotated overlapping squares = classic 8-pointed Islamic star */}
-        <rect
-          x="10"
-          y="10"
-          width="28"
-          height="28"
-          rx="2"
-          fill={fillColor}
-          stroke={strokeColor}
-          strokeWidth="2"
-        />
-        <rect
-          x="10"
-          y="10"
-          width="28"
-          height="28"
-          rx="2"
-          fill={fillColor}
-          stroke={strokeColor}
-          strokeWidth="2"
-          transform="rotate(45 24 24)"
-        />
-        {/* Inner crisp circle to keep digits sharp */}
-        <circle cx="24" cy="24" r="11.5" fill={fillColor} />
-      </svg>
-      <span
-        className={`relative z-10 text-xs sm:text-[13px] font-bold leading-none tabular-nums ${
-          dark ? 'text-[#f5df8e]' : 'text-[#3d310a]'
-        }`}
-      >
+    <div
+      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors ${
+        active
+          ? 'bg-[#d4af37] border-[#d4af37] text-[#063120] shadow-sm'
+          : dark
+            ? 'bg-[#123828] border-[#d4af37]/50 text-[#f5df8e]'
+            : 'bg-[#f4efe0] border-[#0b4b33]/25 text-[#063120]'
+      }`}
+    >
+      <span className="text-xs sm:text-[13px] font-bold leading-none tabular-nums font-bengali">
         {bn ? toBnDigits(number) : number}
       </span>
     </div>
@@ -250,7 +214,7 @@ export function SurahDirectoryView({
       {lastReadSurah && (
         <div className="hidden md:flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 bg-gradient-to-r from-[#063120]/95 to-[#0d4a33]/90 text-[#f8f4ea] border-[#d4af37]/30 shadow-sm">
           <div className="flex items-center gap-3 min-w-0">
-            <StarNumberBadge number={lastReadSurah.number} bn={bn} dark={true} active={true} />
+            <CleanNumberBadge number={lastReadSurah.number} bn={bn} dark={true} active={true} />
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-[#f0d784] font-semibold">
                 {bn ? 'সর্বশেষ পঠিত সূরা' : 'Continue Reading'}
@@ -304,9 +268,9 @@ export function SurahDirectoryView({
                     : 'bg-white border-[#e5dfd1] text-[#182922] hover:border-[#c9a227]/70 hover:bg-[#fffdf8]'
               }`}
             >
-              {/* Left: Golden 8-pointed star + Surah Name */}
+              {/* Left: Clean circular number badge + Surah Name */}
               <div className="flex items-center gap-3.5 min-w-0">
-                <StarNumberBadge number={s.number} bn={bn} dark={dark} active={isLast} />
+                <CleanNumberBadge number={s.number} bn={bn} dark={dark} active={isLast} />
                 <div className="min-w-0">
                   <p className="font-bold text-[15px] sm:text-base leading-snug truncate font-bengali">
                     {bn ? bnName : s.englishName}

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -77,11 +78,18 @@ export interface HydratedHadith {
   };
 }
 
+export interface CachedPayload {
+  json: Buffer;
+  gzip: Buffer;
+}
+
 interface IndexedStore {
   raw: HadithFullData;
   bookCounts: Map<string, number>;
   bookHadiths: Map<string, HadithTuple[]>;
   byKey: Map<string, HadithTuple>;
+  prefaceCache: Map<number, { prefaceArabic: string; prefaceBangla: string }>;
+  responseCache: Map<string, CachedPayload>;
   metaPayload: {
     books: Array<{
       slug: string;
@@ -100,17 +108,30 @@ interface IndexedStore {
     }>;
     totalHadiths: number;
   };
+  metaJsonBuffer: Buffer;
+  metaGzipBuffer: Buffer;
+  metaEtag: string;
 }
+
+const MAX_RESPONSE_CACHE = 220;
 
 let storePromise: Promise<IndexedStore> | null = null;
 let loadedStore: IndexedStore | null = null;
 
+function gzipAsync(buf: Buffer): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    zlib.gzip(buf, { level: 6 }, (err, res) => (err ? reject(err) : resolve(res)));
+  });
+}
+
 function splitPreface(rawPref: string): { prefaceArabic: string; prefaceBangla: string } {
   const normalized = String(rawPref || '').replace(/\\n/g, '\n').trim();
   if (!normalized) return { prefaceArabic: '', prefaceBangla: '' };
-  const parts = normalized.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const parts = normalized
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   if (parts.length >= 2) {
-    // Check if first chunk contains Arabic characters
     if (/[\u0600-\u06FF]/.test(parts[0])) {
       return { prefaceArabic: parts[0], prefaceBangla: parts.slice(1).join('\n\n') };
     }
@@ -130,11 +151,45 @@ function bnDigitsToAscii(s: string): string {
   return s.replace(/[০-৯]/g, (c) => map[c] ?? c);
 }
 
+/** Binary search lower bound (first index where arr[i][1] >= target) */
+function lowerBound(arr: HadithTuple[], target: number): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid][1] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Binary search upper bound (first index where arr[i][1] > target) */
+function upperBound(arr: HadithTuple[], target: number): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid][1] <= target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function setBoundedCache(cache: Map<string, CachedPayload>, key: string, value: CachedPayload) {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  if (cache.size > MAX_RESPONSE_CACHE) {
+    const firstKey = cache.keys().next().value;
+    if (firstKey !== undefined) cache.delete(firstKey);
+  }
+}
+
 export async function getHadithStore(rootDir: string): Promise<IndexedStore> {
   if (loadedStore) return loadedStore;
   if (storePromise) return storePromise;
 
   storePromise = (async () => {
+    const t0 = Date.now();
     const filePath = path.join(rootDir, 'data', 'hadithfull.json.gz');
     const gzBuf = await fs.promises.readFile(filePath);
     const jsonBuf = await new Promise<Buffer>((resolve, reject) => {
@@ -149,10 +204,18 @@ export async function getHadithStore(rootDir: string): Promise<IndexedStore> {
     for (const h of raw.hadiths) {
       const slug = h[0];
       bookCounts.set(slug, (bookCounts.get(slug) ?? 0) + 1);
-      const list = bookHadiths.get(slug);
-      if (list) list.push(h);
-      else bookHadiths.set(slug, [h]);
+      let list = bookHadiths.get(slug);
+      if (!list) {
+        list = [];
+        bookHadiths.set(slug, list);
+      }
+      list.push(h);
       byKey.set(`${slug}:${h[1]}`, h);
+    }
+
+    // Sort each book's array by hadith number so chapter lookups are O(log N) binary searches
+    for (const list of bookHadiths.values()) {
+      list.sort((a, b) => a[1] - b[1]);
     }
 
     const books = Object.entries(raw.books).map(([slug, b]) => ({
@@ -176,18 +239,41 @@ export async function getHadithStore(rootDir: string): Promise<IndexedStore> {
       })),
     }));
 
+    const metaPayload = {
+      books,
+      subjects,
+      totalHadiths: raw.hadiths.length,
+    };
+    const metaJsonBuffer = Buffer.from(JSON.stringify(metaPayload), 'utf8');
+    const metaGzipBuffer = await gzipAsync(metaJsonBuffer);
+    const metaEtag = `"hadith-meta-${crypto
+      .createHash('sha1')
+      .update(metaJsonBuffer)
+      .digest('hex')
+      .slice(0, 12)}"`;
+
     const store: IndexedStore = {
       raw,
       bookCounts,
       bookHadiths,
       byKey,
-      metaPayload: {
-        books,
-        subjects,
-        totalHadiths: raw.hadiths.length,
-      },
+      prefaceCache: new Map(),
+      responseCache: new Map(),
+      metaPayload,
+      metaJsonBuffer,
+      metaGzipBuffer,
+      metaEtag,
     };
+
+    // Pre-cache Bukhari chapter 1 page 1 so the default Hadith view responds in <0.5ms
+    await getCachedJsonResponse(store, 'book:bukhari:1:1:30', () =>
+      getBookChapterHadiths(store, 'bukhari', 1, 1, 30)
+    );
+
     loadedStore = store;
+    console.log(
+      `Hadith store warmed in ${Date.now() - t0}ms (${raw.hadiths.length} hadiths, ${books.length} books)`
+    );
     return store;
   })().catch((err) => {
     storePromise = null;
@@ -195,6 +281,39 @@ export async function getHadithStore(rootDir: string): Promise<IndexedStore> {
   });
 
   return storePromise;
+}
+
+export async function getCachedJsonResponse(
+  store: IndexedStore,
+  cacheKey: string,
+  compute: () => unknown | null
+): Promise<CachedPayload | null> {
+  const existing = store.responseCache.get(cacheKey);
+  if (existing) {
+    // Refresh LRU position
+    store.responseCache.delete(cacheKey);
+    store.responseCache.set(cacheKey, existing);
+    return existing;
+  }
+  const data = compute();
+  if (data === null || data === undefined) return null;
+  const json = Buffer.from(JSON.stringify(data), 'utf8');
+  const gzip = await gzipAsync(json);
+  const payload = { json, gzip };
+  setBoundedCache(store.responseCache, cacheKey, payload);
+  return payload;
+}
+
+function getParsedPreface(
+  store: IndexedStore,
+  prefIdx: number
+): { prefaceArabic: string; prefaceBangla: string } {
+  if (prefIdx < 0) return { prefaceArabic: '', prefaceBangla: '' };
+  const cached = store.prefaceCache.get(prefIdx);
+  if (cached) return cached;
+  const parsed = splitPreface(store.raw.prefs[prefIdx] ?? '');
+  store.prefaceCache.set(prefIdx, parsed);
+  return parsed;
 }
 
 function hydrate(store: IndexedStore, h: HadithTuple, includeSection: boolean): HydratedHadith {
@@ -217,8 +336,7 @@ function hydrate(store: IndexedStore, h: HadithTuple, includeSection: boolean): 
   if (includeSection && sectionKey) {
     const sec = store.raw.sections[slug]?.[String(sectionKey)];
     if (sec) {
-      const prefText = sec[2] >= 0 ? store.raw.prefs[sec[2]] ?? '' : '';
-      const { prefaceArabic, prefaceBangla } = splitPreface(prefText);
+      const { prefaceArabic, prefaceBangla } = getParsedPreface(store, sec[2]);
       item.section = {
         label: sec[0] || '',
         title: sec[1] || '',
@@ -243,12 +361,18 @@ export function getBookChapterHadiths(
   if (!chapter) return null;
 
   const list = store.bookHadiths.get(slug) ?? [];
-  const filtered = list.filter((h) => h[1] >= chapter.first && h[1] <= chapter.last);
-  const total = filtered.length;
+  const lo = lowerBound(list, chapter.first);
+  const hi = upperBound(list, chapter.last);
+  const total = Math.max(0, hi - lo);
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const safePage = Math.min(Math.max(1, page), totalPages);
-  const start = (safePage - 1) * limit;
-  const slice = filtered.slice(start, start + limit);
+  const start = lo + (safePage - 1) * limit;
+  const end = Math.min(hi, start + limit);
+
+  const items: HydratedHadith[] = [];
+  for (let i = start; i < end; i++) {
+    items.push(hydrate(store, list[i], true));
+  }
 
   return {
     book: { slug, bn: book.bn, en: book.en, intro: book.intro || '' },
@@ -257,7 +381,7 @@ export function getBookChapterHadiths(
     page: safePage,
     limit,
     totalPages,
-    items: slice.map((h) => hydrate(store, h, true)),
+    items,
   };
 }
 
@@ -273,8 +397,10 @@ export function getSubjectChapterHadiths(
   const chapter = subject.chapters.find((c) => c.n === chapterNo);
   if (!chapter) return null;
 
+  const refs = chapter.refs || [];
   const resolved: HadithTuple[] = [];
-  for (const [bSlug, hNum] of chapter.refs) {
+  for (let i = 0; i < refs.length; i++) {
+    const [bSlug, hNum] = refs[i];
     const found = store.byKey.get(`${bSlug}:${hNum}`);
     if (found) resolved.push(found);
   }
@@ -283,7 +409,12 @@ export function getSubjectChapterHadiths(
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const safePage = Math.min(Math.max(1, page), totalPages);
   const start = (safePage - 1) * limit;
-  const slice = resolved.slice(start, start + limit);
+  const end = Math.min(total, start + limit);
+
+  const items: HydratedHadith[] = [];
+  for (let i = start; i < end; i++) {
+    items.push(hydrate(store, resolved[i], false));
+  }
 
   return {
     subject: { slug: subject.slug, bn: subject.bn, en: subject.en, total: subject.total },
@@ -292,7 +423,7 @@ export function getSubjectChapterHadiths(
     page: safePage,
     limit,
     totalPages,
-    items: slice.map((h) => hydrate(store, h, false)),
+    items,
   };
 }
 
@@ -304,7 +435,8 @@ export function searchAllHadiths(
 ) {
   const trimmed = queryRaw.trim();
   if (!trimmed) return { items: [], total: 0, query: '' };
-  const qLower = trimmed.toLowerCase();
+  const hasAsciiLetter = /[a-zA-Z]/.test(trimmed);
+  const qLower = hasAsciiLetter ? trimmed.toLowerCase() : trimmed;
   const qAsciiNum = bnDigitsToAscii(trimmed);
   const isPureNumber = /^\d+$/.test(qAsciiNum);
   const targetNum = isPureNumber ? Number(qAsciiNum) : -1;
@@ -319,11 +451,21 @@ export function searchAllHadiths(
 
   for (let i = 0; i < sourceList.length; i++) {
     const h = sourceList[i];
-    const hit = isPureNumber
-      ? h[1] === targetNum
-      : (h[4] && h[4].toLowerCase().includes(qLower)) ||
-        (h[3] && h[3].toLowerCase().includes(qLower)) ||
-        (h[2] && h[2].includes(trimmed));
+    let hit = false;
+    if (isPureNumber) {
+      hit = h[1] === targetNum;
+    } else if (hasAsciiLetter) {
+      hit =
+        (Boolean(h[4]) && h[4].toLowerCase().includes(qLower)) ||
+        (Boolean(h[3]) && h[3].toLowerCase().includes(qLower)) ||
+        (Boolean(h[2]) && h[2].includes(trimmed));
+    } else {
+      // Bangla & Arabic are caseless — skip expensive toLowerCase() allocations
+      hit =
+        (Boolean(h[4]) && h[4].includes(trimmed)) ||
+        (Boolean(h[3]) && h[3].includes(trimmed)) ||
+        (Boolean(h[2]) && h[2].includes(trimmed));
+    }
     if (hit) {
       total++;
       if (matches.length < limit) {
