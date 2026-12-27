@@ -1,0 +1,357 @@
+import React, { useEffect } from 'react';
+import {
+  Bookmark,
+  BookOpen,
+  ChevronRight,
+  Headphones,
+  Languages,
+  Library,
+  Minus,
+  Moon,
+  Plus,
+  ScrollText,
+  Sparkles,
+  Sun,
+  Type,
+  Volume2,
+  X,
+} from 'lucide-react';
+import type { AppTab, ReadingTheme, UiLang } from '../types';
+
+interface AppDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  tab: AppTab;
+  onSelectTab: (tab: AppTab) => void;
+  uiLang: UiLang;
+  onChangeLang: (lang: UiLang) => void;
+  theme: ReadingTheme;
+  onToggleTheme: () => void;
+  playerVisible: boolean;
+  onTogglePlayer: () => void;
+  arabicSize: number;
+  onChangeArabicSize: (size: number) => void;
+  bookmarksCount: number;
+}
+
+/**
+ * Slide-over navigation drawer inspired by mobile & tablet reading apps:
+ * - On phones (< 640px): ~82vw (max 320px) leaving a peek of the dimmed page.
+ * - On tablets (640px–1023px): comfortable 352px width leaving a wide backdrop.
+ */
+export function AppDrawer({
+  open,
+  onClose,
+  tab,
+  onSelectTab,
+  uiLang,
+  onChangeLang,
+  theme,
+  onToggleTheme,
+  playerVisible,
+  onTogglePlayer,
+  arabicSize,
+  onChangeArabicSize,
+  bookmarksCount,
+}: AppDrawerProps) {
+  const bn = uiLang === 'bn';
+  const dark = theme === 'dark';
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const navRows: Array<{
+    id: AppTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: string;
+  }> = [
+    {
+      id: 'quran',
+      label: bn ? 'আল-কুরআন (১১৪ সূরা)' : 'Holy Quran (114 Surahs)',
+      icon: <BookOpen className="w-4 h-4" />,
+    },
+    {
+      id: 'reciters',
+      label: bn ? 'কারীগণ (৭১ জন)' : 'Reciters (71)',
+      icon: <Headphones className="w-4 h-4" />,
+    },
+    {
+      id: 'hadith',
+      label: bn ? 'হাদীস শরীফ' : 'Hadith Collection',
+      icon: <ScrollText className="w-4 h-4" />,
+    },
+    {
+      id: 'library',
+      label: bn ? 'ইসলামিক লাইব্রেরি' : 'Islamic Library',
+      icon: <Library className="w-4 h-4" />,
+    },
+    {
+      id: 'more',
+      label: bn ? '৯৯ নাম ও ডাউনলোড' : '99 Names & Downloads',
+      icon: <Sparkles className="w-4 h-4" />,
+    },
+    {
+      id: 'bookmarks',
+      label: bn ? 'বুকমার্কের তালিকা' : 'Saved Bookmarks',
+      icon: <Bookmark className="w-4 h-4" />,
+      badge: String(bookmarksCount),
+    },
+  ];
+
+  const rowClass = dark
+    ? 'bg-[#0e2a1f] border-[#d4af37]/20 text-[#f5efe2] hover:border-[#d4af37]/45'
+    : 'bg-white border-[#063120]/10 text-[#142921] hover:border-[#063120]/25';
+
+  const iconBoxClass = dark
+    ? 'bg-[#173f30] text-[#f0d784]'
+    : 'bg-[#e8f1ed] text-[#0b4b33]';
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden flex">
+      {/* Dimmed Backdrop */}
+      <button
+        type="button"
+        aria-label="Close menu"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px] cursor-pointer"
+      />
+
+      {/* Drawer Panel: Mobile (~82vw) & Tablet (352px) */}
+      <aside
+        className={`relative z-10 h-full w-[82vw] max-w-[320px] sm:w-[352px] sm:max-w-[46vw] flex flex-col shadow-2xl overflow-hidden ${
+          dark ? 'bg-[#071b13] text-[#f5efe2]' : 'bg-[#f4efe3] text-[#142921]'
+        }`}
+      >
+        {/* Emerald Emblem Header (matches mobile & tablet app reference) */}
+        <div className="relative shrink-0 bg-[#123c2d] text-[#f8f4ea] px-5 pt-7 pb-6 flex flex-col items-center justify-center border-b border-[#d4af37]/30">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close drawer"
+            className="absolute top-3.5 right-3.5 p-2 rounded-full text-emerald-100/80 hover:text-white hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 border-2 border-[#d4af37] shadow-lg bg-[#0a2b1f] flex items-center justify-center">
+            <img
+              src="/icons/mipmap-xxxhdpi/ic_launcher.png"
+              alt="Noorul Quran"
+              className="w-full h-full rounded-full object-cover"
+            />
+          </div>
+          <p className="font-arabic text-lg text-[#f0d784] mt-3 leading-none">
+            نُورُ الْقُرْآنِ
+          </p>
+          <h2 className="text-base font-bold text-[#f8f4ea] mt-1 font-bengali">
+            {bn ? 'নূরুল কুরআন' : 'Noorul Quran'}
+          </h2>
+        </div>
+
+        {/* Scrollable Card Rows */}
+        <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-2.5">
+          {navRows.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onSelectTab(item.id);
+                  onClose();
+                }}
+                className={`w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 transition cursor-pointer shadow-xs ${
+                  active
+                    ? 'bg-[#0b4b33] border-[#d4af37]/60 text-[#f8f4ea]'
+                    : rowClass
+                }`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      active ? 'bg-[#d4af37] text-[#063120]' : iconBoxClass
+                    }`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="text-sm font-semibold truncate font-bengali">
+                    {item.label}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {item.badge && (
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                        active
+                          ? 'bg-white/15 text-[#f0d784]'
+                          : dark
+                            ? 'bg-white/10 text-[#f0d784]'
+                            : 'bg-[#063120]/8 text-[#063120]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  <ChevronRight className="w-4 h-4 opacity-50" />
+                </span>
+              </button>
+            );
+          })}
+
+          <div className="pt-2 space-y-2.5">
+            {/* Language Segmented Switch Row */}
+            <div
+              className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs ${rowClass}`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                  <Languages className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-semibold font-bengali truncate">
+                  {bn ? 'ভাষা' : 'Language'}
+                </span>
+              </span>
+              <div
+                className={`flex items-center rounded-xl p-1 text-xs font-bold shrink-0 ${
+                  dark ? 'bg-[#061811]' : 'bg-[#ede8dc]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeLang('bn')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    uiLang === 'bn'
+                      ? 'bg-[#0b4b33] text-[#f8f4ea] shadow'
+                      : 'opacity-65'
+                  }`}
+                >
+                  বাংলা
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeLang('en')}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    uiLang === 'en'
+                      ? 'bg-[#0b4b33] text-[#f8f4ea] shadow'
+                      : 'opacity-65'
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+            </div>
+
+            {/* Dark Mode Toggle Row */}
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xs cursor-pointer ${rowClass}`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                  {dark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                </span>
+                <span className="text-sm font-semibold font-bengali">
+                  {bn ? 'ডার্ক মোড' : 'Dark Mode'}
+                </span>
+              </span>
+              <span
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+                  dark ? 'bg-[#d4af37] justify-end' : 'bg-slate-300 justify-start'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow" />
+              </span>
+            </button>
+
+            {/* Audio Player Visibility Toggle Row */}
+            <button
+              type="button"
+              onClick={onTogglePlayer}
+              className={`w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xs cursor-pointer ${rowClass}`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                  <Volume2 className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-semibold font-bengali">
+                  {bn ? 'অডিও প্লেয়ার' : 'Audio Player'}
+                </span>
+              </span>
+              <span
+                className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+                  playerVisible ? 'bg-[#0b4b33] justify-end' : 'bg-slate-300 justify-start'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow" />
+              </span>
+            </button>
+
+            {/* Arabic Font Size Row */}
+            <div
+              className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xs ${rowClass}`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBoxClass}`}>
+                  <Type className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-semibold font-bengali truncate">
+                  {bn ? 'আরবি ফন্ট' : 'Arabic Size'}
+                </span>
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onChangeArabicSize(Math.max(20, arabicSize - 2))}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+                    dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
+                  }`}
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-xs font-bold w-8 text-center tabular-nums">
+                  {arabicSize}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onChangeArabicSize(Math.min(48, arabicSize + 2))}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+                    dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
+                  }`}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Subtle App Version Footer (matches tablet screenshot) */}
+        <footer
+          className={`shrink-0 px-4 py-3 text-center text-[11px] font-medium border-t font-bengali ${
+            dark
+              ? 'bg-[#0b271c] border-[#d4af37]/20 text-emerald-100/70'
+              : 'bg-[#d9e7e0] border-[#063120]/10 text-[#123c2d]'
+          }`}
+        >
+          {bn
+            ? 'নূরুল কুরআন · মোবাইল, ট্যাবলেট ও ডেস্কটপ সংস্করণ'
+            : 'Noorul Quran · Mobile, Tablet & Desktop'}
+        </footer>
+      </aside>
+    </div>
+  );
+}

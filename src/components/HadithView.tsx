@@ -1,0 +1,1496 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Bookmark,
+  BookmarkCheck,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Home,
+  Info,
+  Layers,
+  Loader2,
+  Menu,
+  MessageSquareText,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { toBnDigits } from '../lib/tafhimData';
+import type { UiLang } from '../types';
+
+interface HadithViewProps {
+  uiLang: UiLang;
+  dark: boolean;
+}
+
+interface BookChapterMeta {
+  n: number;
+  name: string;
+  first: number;
+  last: number;
+}
+
+interface BookMeta {
+  slug: string;
+  bn: string;
+  en: string;
+  intro: string;
+  total: number;
+  chapters: BookChapterMeta[];
+}
+
+interface SubjectChapterMeta {
+  n: number;
+  name: string;
+  count: number;
+}
+
+interface SubjectMeta {
+  slug: string;
+  bn: string;
+  en: string;
+  total: number;
+  chapters: SubjectChapterMeta[];
+}
+
+interface HadithRecord {
+  bookSlug: string;
+  bookBn: string;
+  bookEn: string;
+  number: number;
+  arabic: string;
+  narrator: string;
+  bangla: string;
+  grade: string;
+  reference: string;
+  explanation: string;
+  sectionKey: string;
+  section?: {
+    label: string;
+    title: string;
+    prefaceArabic: string;
+    prefaceBangla: string;
+  };
+}
+
+interface SavedHadithBookmark {
+  key: string; // `${bookSlug}:${number}`
+  bookSlug: string;
+  bookBn: string;
+  number: number;
+  grade: string;
+  narrator: string;
+  bangla: string;
+  arabic: string;
+  reference: string;
+}
+
+type TopMode = 'books' | 'subjects' | 'bookmarks' | 'search';
+type SidebarTab = 'primary' | 'chapters';
+
+const STORAGE_HADITH_BM = 'noorul_hadith_bookmarks_v1';
+
+function pad2Bn(n: number): string {
+  return toBnDigits(n < 10 ? `0${n}` : String(n));
+}
+
+function formatBnNum(n: number): string {
+  return toBnDigits(n.toLocaleString('en-US'));
+}
+
+function loadBookmarks(): SavedHadithBookmark[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_HADITH_BM);
+    return raw ? (JSON.parse(raw) as SavedHadithBookmark[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBookmarks(list: SavedHadithBookmark[]): void {
+  try {
+    localStorage.setItem(STORAGE_HADITH_BM, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+}
+
+function getGradeBadgeClass(grade: string, dark: boolean): string {
+  const g = grade || '';
+  if (g.includes('সহিহ') || g.includes('সহীহ')) {
+    return dark
+      ? 'bg-[#6ee7b7] text-[#052e16] border-[#34d399]/60'
+      : 'bg-[#15803d] text-white border-[#15803d]';
+  }
+  if (g.includes('হাসান')) {
+    return dark
+      ? 'bg-[#5eead4] text-[#042f2e] border-[#2dd4bf]/60'
+      : 'bg-[#0f766e] text-white border-[#0f766e]';
+  }
+  if (g.includes('জাল') || g.includes('বাতিল')) {
+    return dark
+      ? 'bg-[#fca5a5] text-[#450a0a] border-[#f87171]/60'
+      : 'bg-[#b91c1c] text-white border-[#b91c1c]';
+  }
+  if (g.includes('দুর্বল') || g.includes('মুনকার')) {
+    return dark
+      ? 'bg-[#fde68a] text-[#451a03] border-[#fbbf24]/60'
+      : 'bg-[#b45309] text-white border-[#b45309]';
+  }
+  return dark
+    ? 'bg-white/10 text-emerald-100 border-white/15'
+    : 'bg-[#e7e5e4] text-[#292524] border-[#d6d3d1]';
+}
+
+export function HadithView({ uiLang, dark }: HadithViewProps) {
+  const [books, setBooks] = useState<BookMeta[]>([]);
+  const [subjects, setSubjects] = useState<SubjectMeta[]>([]);
+  const [totalHadiths, setTotalHadiths] = useState(0);
+  const [metaLoading, setMetaLoading] = useState(true);
+  const [metaError, setMetaError] = useState<string | null>(null);
+
+  const [mode, setMode] = useState<TopMode>('books');
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('chapters');
+  const [sidebarOpenMobile, setSidebarOpenMobile] = useState(false);
+  const [sidebarQuery, setSidebarQuery] = useState('');
+  const [chapterTableQuery, setChapterTableQuery] = useState('');
+
+  // Book reading state
+  const [selectedBookSlug, setSelectedBookSlug] = useState<string>('bukhari');
+  const [selectedBookChapter, setSelectedBookChapter] = useState<number>(1);
+  const [showBookIntro, setShowBookIntro] = useState(false);
+
+  // Subject reading state
+  const [selectedSubjectSlug, setSelectedSubjectSlug] = useState<string>('salah');
+  const [selectedSubjectChapter, setSelectedSubjectChapter] = useState<number | null>(null);
+
+  // Active feed
+  const [items, setItems] = useState<HadithRecord[]>([]);
+  const [feedTotal, setFeedTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [feedLoading, setFeedLoading] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
+
+  // Search state
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [searchBookScope, setSearchBookScope] = useState<string>('all');
+  const [searchSubmitted, setSearchSubmitted] = useState('');
+  const [searchResults, setSearchResults] = useState<HadithRecord[]>([]);
+  const [searchTotal, setSearchTotal] = useState(0);
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  // Display state
+  const [arabicSize, setArabicSize] = useState(26);
+  const [expandedExpl, setExpandedExpl] = useState<Record<string, boolean>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [bookmarks, setBookmarks] = useState<SavedHadithBookmark[]>(() => loadBookmarks());
+
+  const activeBook = useMemo(
+    () => books.find((b) => b.slug === selectedBookSlug) ?? books[0] ?? null,
+    [books, selectedBookSlug]
+  );
+  const activeBookChapterMeta = useMemo(
+    () =>
+      activeBook?.chapters.find((c) => c.n === selectedBookChapter) ??
+      activeBook?.chapters[0] ??
+      null,
+    [activeBook, selectedBookChapter]
+  );
+
+  const activeSubject = useMemo(
+    () => subjects.find((s) => s.slug === selectedSubjectSlug) ?? subjects[0] ?? null,
+    [subjects, selectedSubjectSlug]
+  );
+  const activeSubjectChapterMeta = useMemo(
+    () =>
+      selectedSubjectChapter !== null
+        ? activeSubject?.chapters.find((c) => c.n === selectedSubjectChapter) ?? null
+        : null,
+    [activeSubject, selectedSubjectChapter]
+  );
+
+  const bookmarkKeys = useMemo(() => new Set(bookmarks.map((b) => b.key)), [bookmarks]);
+
+  // Load metadata (15 books + 42 subjects)
+  useEffect(() => {
+    let active = true;
+    setMetaLoading(true);
+    setMetaError(null);
+    fetch('/api/hadith/meta')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed');
+        return res.json();
+      })
+      .then((data: { books: BookMeta[]; subjects: SubjectMeta[]; totalHadiths: number }) => {
+        if (!active) return;
+        setBooks(data.books ?? []);
+        setSubjects(data.subjects ?? []);
+        setTotalHadiths(data.totalHadiths ?? 0);
+        if (data.books?.length && !data.books.some((b) => b.slug === selectedBookSlug)) {
+          setSelectedBookSlug(data.books[0].slug);
+        }
+        if (data.subjects?.length && !data.subjects.some((s) => s.slug === selectedSubjectSlug)) {
+          setSelectedSubjectSlug(data.subjects[0].slug);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setMetaError(
+          uiLang === 'bn'
+            ? 'হাদিস ডেটাবেস লোড করা যায়নি। অনুগ্রহ করে পৃষ্ঠাটি রিলোড করুন।'
+            : 'Could not load Hadith database. Please reload.'
+        );
+      })
+      .finally(() => {
+        if (active) setMetaLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Load book chapter hadiths
+  useEffect(() => {
+    if (mode !== 'books' || !activeBook || !activeBookChapterMeta) return;
+    let active = true;
+    setFeedLoading(true);
+    setFeedError(null);
+    fetch(
+      `/api/hadith/book/${encodeURIComponent(activeBook.slug)}/chapter/${activeBookChapterMeta.n}?page=${page}&limit=30`
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed');
+        return res.json();
+      })
+      .then(
+        (data: {
+          items: HadithRecord[];
+          total: number;
+          page: number;
+          totalPages: number;
+        }) => {
+          if (!active) return;
+          setItems(data.items ?? []);
+          setFeedTotal(data.total ?? 0);
+          setTotalPages(data.totalPages ?? 1);
+        }
+      )
+      .catch(() => {
+        if (!active) return;
+        setFeedError(
+          uiLang === 'bn' ? 'এই অধ্যায়ের হাদিস লোড করা যায়নি।' : 'Failed to load chapter hadiths.'
+        );
+        setItems([]);
+      })
+      .finally(() => {
+        if (active) setFeedLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, activeBook, activeBookChapterMeta, page, uiLang]);
+
+  // Load subject chapter hadiths when a sub-chapter is selected
+  useEffect(() => {
+    if (mode !== 'subjects' || !activeSubject || selectedSubjectChapter === null) return;
+    let active = true;
+    setFeedLoading(true);
+    setFeedError(null);
+    fetch(
+      `/api/hadith/subject/${encodeURIComponent(activeSubject.slug)}/chapter/${selectedSubjectChapter}?page=${page}&limit=30`
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed');
+        return res.json();
+      })
+      .then(
+        (data: {
+          items: HadithRecord[];
+          total: number;
+          page: number;
+          totalPages: number;
+        }) => {
+          if (!active) return;
+          setItems(data.items ?? []);
+          setFeedTotal(data.total ?? 0);
+          setTotalPages(data.totalPages ?? 1);
+        }
+      )
+      .catch(() => {
+        if (!active) return;
+        setFeedError(
+          uiLang === 'bn' ? 'এই বিষয়ের হাদিস লোড করা যায়নি।' : 'Failed to load subject hadiths.'
+        );
+        setItems([]);
+      })
+      .finally(() => {
+        if (active) setFeedLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, activeSubject, selectedSubjectChapter, page, uiLang]);
+
+  const runSearch = (qRaw?: string, scopeRaw?: string) => {
+    const q = (qRaw ?? globalQuery).trim();
+    const scope = scopeRaw ?? searchBookScope;
+    if (!q) return;
+    setSearchSubmitted(q);
+    setMode('search');
+    setSearchLoading(true);
+    fetch(`/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Search failed');
+        return res.json();
+      })
+      .then((data: { items: HadithRecord[]; total: number }) => {
+        setSearchResults(data.items ?? []);
+        setSearchTotal(data.total ?? 0);
+      })
+      .catch(() => {
+        setSearchResults([]);
+        setSearchTotal(0);
+      })
+      .finally(() => setSearchLoading(false));
+  };
+
+  const toggleBookmark = (h: HadithRecord) => {
+    const key = `${h.bookSlug}:${h.number}`;
+    setBookmarks((prev) => {
+      const next = prev.some((b) => b.key === key)
+        ? prev.filter((b) => b.key !== key)
+        : [
+            {
+              key,
+              bookSlug: h.bookSlug,
+              bookBn: h.bookBn,
+              number: h.number,
+              grade: h.grade,
+              narrator: h.narrator,
+              bangla: h.bangla,
+              arabic: h.arabic,
+              reference: h.reference,
+            },
+            ...prev,
+          ];
+      saveBookmarks(next);
+      return next;
+    });
+  };
+
+  const copyHadith = (h: HadithRecord) => {
+    const key = `${h.bookSlug}:${h.number}`;
+    const txt = [
+      `${h.bookBn} · হাদিস ${toBnDigits(h.number)}${h.grade ? ` [${h.grade}]` : ''}`,
+      h.arabic,
+      h.narrator,
+      h.bangla,
+      h.reference,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey(null), 1500);
+  };
+
+  const filteredBooks = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return books;
+    return books.filter(
+      (b) =>
+        b.bn.toLowerCase().includes(q) ||
+        b.en.toLowerCase().includes(q) ||
+        b.slug.includes(q)
+    );
+  }, [books, sidebarQuery]);
+
+  const filteredBookChapters = useMemo(() => {
+    const list = activeBook?.chapters ?? [];
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        String(c.n).includes(q) ||
+        toBnDigits(c.n).includes(q)
+    );
+  }, [activeBook, sidebarQuery]);
+
+  const filteredSubjects = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return subjects;
+    return subjects.filter(
+      (s) => s.bn.toLowerCase().includes(q) || s.en.toLowerCase().includes(q)
+    );
+  }, [subjects, sidebarQuery]);
+
+  const filteredSubjectChapters = useMemo(() => {
+    const list = activeSubject?.chapters ?? [];
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        String(c.n).includes(q) ||
+        toBnDigits(c.n).includes(q)
+    );
+  }, [activeSubject, sidebarQuery]);
+
+  const filteredSubjectTableChapters = useMemo(() => {
+    const list = activeSubject?.chapters ?? [];
+    const q = chapterTableQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        String(c.n).includes(q) ||
+        toBnDigits(c.n).includes(q)
+    );
+  }, [activeSubject, chapterTableQuery]);
+
+  // Colors matching iHadis dark screenshots & clean Noorul Quran light theme
+  const shellBg = dark ? 'bg-[#0b0e0b] text-[#e5e7eb]' : 'bg-[#f4f3ee] text-[#18241d]';
+  const sideBg = dark ? 'bg-[#0e120e] border-white/10' : 'bg-white border-[#063120]/10';
+  const cardBg = dark ? 'bg-[#121612] border-white/10' : 'bg-white border-[#063120]/10';
+  const subtleBox = dark ? 'bg-[#191f19] border-white/8 text-[#c9d1c9]' : 'bg-[#f3f2ec] border-[#063120]/10 text-[#3c4a42]';
+  const activeItemBg = dark
+    ? 'bg-[#172617] border-[#2f7d3a]/40 text-white'
+    : 'bg-[#ebf5ee] border-[#15803d]/30 text-[#0c3520]';
+
+  const renderHadithCard = (h: HadithRecord, prevSectionKey?: string) => {
+    const key = `${h.bookSlug}:${h.number}`;
+    const isBm = bookmarkKeys.has(key);
+    const isExplOpen = !!expandedExpl[key];
+    const showSectionHeader =
+      mode === 'books' && h.section && h.sectionKey && h.sectionKey !== prevSectionKey;
+
+    return (
+      <React.Fragment key={`${key}-${h.sectionKey}`}>
+        {/* Bab / Section Header (Matches screenshot 1!) */}
+        {showSectionHeader && h.section && (
+          <div className="pt-4 pb-2 space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0 mt-0.5">
+                <BookOpen className="w-4.5 h-4.5" />
+              </div>
+              <div className="space-y-0.5 font-bengali">
+                {h.section.label && (
+                  <p className={`text-sm font-medium ${dark ? 'text-[#c9d3c9]' : 'text-[#314438]'}`}>
+                    {h.section.label}
+                  </p>
+                )}
+                {h.section.title && (
+                  <h3 className={`text-[16px] sm:text-[17px] font-bold ${dark ? 'text-white' : 'text-[#0d2b1d]'}`}>
+                    {h.section.title}
+                  </h3>
+                )}
+              </div>
+            </div>
+
+            {h.section.prefaceArabic && (
+              <p
+                dir="rtl"
+                style={{ fontFamily: '"Scheherazade New", "Amiri", serif' }}
+                className={`text-right text-[23px] sm:text-[26px] leading-[2.1] px-1 ${
+                  dark ? 'text-[#b7c0b7]' : 'text-[#2c3b32]'
+                }`}
+              >
+                {h.section.prefaceArabic}
+              </p>
+            )}
+
+            {h.section.prefaceBangla && (
+              <p
+                className={`font-bengali text-[14.5px] sm:text-[15px] leading-relaxed px-1 ${
+                  dark ? 'text-[#9aa59a]' : 'text-[#44544a]'
+                }`}
+              >
+                {h.section.prefaceBangla}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Hadith Card (Matches screenshot 1!) */}
+        <article className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs ${cardBg}`}>
+          {/* Top bar: Book + Number on left | Grade badge + Bookmark + Copy on right */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bengali">
+              <Sparkles className="w-4 h-4 text-[#22c55e]" />
+              <span className="text-[15px] font-bold text-[#22c55e]">
+                {h.bookBn} · {toBnDigits(h.number)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {h.grade && (
+                <span
+                  className={`px-3 py-1 rounded-lg border text-xs font-bold font-bengali ${getGradeBadgeClass(
+                    h.grade,
+                    dark
+                  )}`}
+                >
+                  {h.grade}
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => toggleBookmark(h)}
+                title={isBm ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন'}
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  isBm
+                    ? 'text-[#22c55e]'
+                    : dark
+                    ? 'text-white/55 hover:text-white hover:bg-white/10'
+                    : 'text-[#4b5e53] hover:bg-black/5'
+                }`}
+              >
+                {isBm ? (
+                  <BookmarkCheck className="w-4 h-4 fill-current" />
+                ) : (
+                  <Bookmark className="w-4 h-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => copyHadith(h)}
+                title="হাদিস কপি করুন"
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  dark
+                    ? 'text-white/55 hover:text-white hover:bg-white/10'
+                    : 'text-[#4b5e53] hover:bg-black/5'
+                }`}
+              >
+                {copiedKey === key ? (
+                  <Check className="w-4 h-4 text-[#22c55e]" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Full vowelled Arabic text */}
+          {h.arabic && (
+            <p
+              dir="rtl"
+              style={{
+                fontFamily: '"Scheherazade New", "Amiri", serif',
+                fontSize: `${arabicSize}px`,
+                lineHeight: 2.15,
+              }}
+              className={`text-right select-text ${dark ? 'text-[#f3f4f6]' : 'text-[#0c2117]'}`}
+            >
+              {h.arabic}
+            </p>
+          )}
+
+          {/* Narrator line in emerald green + Bangla translation */}
+          <div className="space-y-2.5 font-bengali">
+            {h.narrator && (
+              <p className="text-[15.5px] sm:text-[16px] font-bold text-[#22c55e]">
+                {h.narrator}
+              </p>
+            )}
+            <p
+              className={`text-[16px] sm:text-[17px] leading-[1.9] whitespace-pre-line ${
+                dark ? 'text-[#e5e7eb]' : 'text-[#1c2b22]'
+              }`}
+            >
+              {h.bangla}
+            </p>
+          </div>
+
+          {/* Reference / Takhrīj footer box (Matches screenshot 1!) */}
+          {(h.reference || h.explanation) && (
+            <div className="space-y-2.5">
+              {h.reference && (
+                <div
+                  className={`rounded-xl border px-4 py-3 text-sm font-bengali leading-relaxed ${subtleBox}`}
+                >
+                  {h.reference}
+                </div>
+              )}
+
+              {h.explanation && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedExpl((prev) => ({ ...prev, [key]: !prev[key] }))
+                    }
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold font-bengali px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                      isExplOpen
+                        ? 'bg-[#16a34a] text-white border-[#16a34a]'
+                        : dark
+                        ? 'bg-white/5 text-emerald-300 border-white/10 hover:bg-white/10'
+                        : 'bg-[#ebf5ee] text-[#15803d] border-[#15803d]/20 hover:bg-[#dcfce7]'
+                    }`}
+                  >
+                    <MessageSquareText className="w-3.5 h-3.5" />
+                    {isExplOpen ? 'ব্যাখ্যা বন্ধ করুন' : 'হাদিসের ব্যাখ্যা দেখুন'}
+                  </button>
+
+                  {isExplOpen && (
+                    <div
+                      className={`mt-2.5 rounded-xl border p-4 font-bengali text-[15px] leading-[1.85] whitespace-pre-line ${subtleBox}`}
+                    >
+                      {h.explanation}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </article>
+      </React.Fragment>
+    );
+  };
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Top pill toggle inside sidebar (বই/অধ্যায় OR বিষয়/অধ্যায় — matches both screenshots!) */}
+      <div className="p-3.5 space-y-3 border-b border-current/8">
+        <div
+          className={`grid grid-cols-2 p-1 rounded-full border ${
+            dark ? 'bg-[#090c09] border-white/10' : 'bg-[#f1f2ee] border-[#063120]/10'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarTab('primary');
+              setSidebarQuery('');
+            }}
+            className={`py-1.5 rounded-full text-sm font-semibold font-bengali transition cursor-pointer ${
+              sidebarTab === 'primary'
+                ? dark
+                  ? 'bg-[#1d221d] text-white shadow'
+                  : 'bg-[#0f5132] text-white shadow'
+                : 'opacity-65 hover:opacity-100'
+            }`}
+          >
+            {mode === 'subjects' ? 'বিষয়' : 'বই'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSidebarTab('chapters');
+              setSidebarQuery('');
+            }}
+            className={`py-1.5 rounded-full text-sm font-semibold font-bengali transition cursor-pointer ${
+              sidebarTab === 'chapters'
+                ? dark
+                  ? 'bg-[#1d221d] text-white shadow'
+                  : 'bg-[#0f5132] text-white shadow'
+                : 'opacity-65 hover:opacity-100'
+            }`}
+          >
+            অধ্যায়
+          </button>
+        </div>
+
+        {/* Search input */}
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+          <input
+            type="text"
+            value={sidebarQuery}
+            onChange={(e) => setSidebarQuery(e.target.value)}
+            placeholder={
+              sidebarTab === 'primary'
+                ? mode === 'subjects'
+                  ? 'বিষয় সার্চ করুন'
+                  : 'বই সার্চ করুন'
+                : 'অধ্যায় সার্চ করুন'
+            }
+            className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm font-bengali outline-none transition ${
+              dark
+                ? 'bg-[#090c09] border-white/10 focus:border-[#22c55e] text-white placeholder:text-white/40'
+                : 'bg-[#f6f6f2] border-[#063120]/12 focus:border-[#15803d] placeholder:text-[#4b5e53]/60'
+            }`}
+          />
+        </div>
+      </div>
+
+      {/* Scrollable Directory List */}
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 font-bengali">
+        {mode !== 'subjects' && sidebarTab === 'primary' &&
+          filteredBooks.map((b, idx) => {
+            const active = b.slug === selectedBookSlug && mode === 'books';
+            return (
+              <button
+                key={b.slug}
+                type="button"
+                onClick={() => {
+                  setSelectedBookSlug(b.slug);
+                  setSelectedBookChapter(1);
+                  setPage(1);
+                  setMode('books');
+                  setSidebarTab('chapters');
+                  setSidebarQuery('');
+                  setShowBookIntro(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? activeItemBg
+                    : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    active
+                      ? 'bg-[#22c55e] text-[#052e16]'
+                      : dark
+                      ? 'bg-white/10 text-white/75'
+                      : 'bg-[#e7efe9] text-[#155d37]'
+                  }`}
+                >
+                  {pad2Bn(idx + 1)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{b.bn}</p>
+                  <p className="text-[11px] opacity-60">
+                    মোট হাদিস {formatBnNum(b.total)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+
+        {mode !== 'subjects' && sidebarTab === 'chapters' &&
+          filteredBookChapters.map((c) => {
+            const active = c.n === selectedBookChapter && mode === 'books';
+            return (
+              <button
+                key={c.n}
+                type="button"
+                onClick={() => {
+                  setSelectedBookChapter(c.n);
+                  setPage(1);
+                  setMode('books');
+                  setSidebarOpenMobile(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? activeItemBg
+                    : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    active
+                      ? 'bg-[#22c55e] text-[#052e16]'
+                      : dark
+                      ? 'bg-white/10 text-white/75'
+                      : 'bg-[#e7efe9] text-[#155d37]'
+                  }`}
+                >
+                  {toBnDigits(c.n)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{c.name}</p>
+                  <p className="text-[11px] opacity-60">
+                    হাদিস রেঞ্জ: {toBnDigits(c.first)} - {toBnDigits(c.last)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+
+        {mode === 'subjects' && sidebarTab === 'primary' &&
+          filteredSubjects.map((s, idx) => {
+            const active = s.slug === selectedSubjectSlug;
+            return (
+              <button
+                key={s.slug}
+                type="button"
+                onClick={() => {
+                  setSelectedSubjectSlug(s.slug);
+                  setSelectedSubjectChapter(null);
+                  setChapterTableQuery('');
+                  setPage(1);
+                  setSidebarOpenMobile(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? activeItemBg
+                    : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    active
+                      ? 'bg-[#22c55e] text-[#052e16]'
+                      : dark
+                      ? 'bg-white/10 text-white/75'
+                      : 'bg-[#e7efe9] text-[#155d37]'
+                  }`}
+                >
+                  {pad2Bn(idx + 1)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{s.bn}</p>
+                  <p className="text-[11px] opacity-60">
+                    মোট হাদিস {formatBnNum(s.total)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+
+        {mode === 'subjects' && sidebarTab === 'chapters' &&
+          filteredSubjectChapters.map((c) => {
+            const active = c.n === selectedSubjectChapter;
+            return (
+              <button
+                key={c.n}
+                type="button"
+                onClick={() => {
+                  setSelectedSubjectChapter(c.n);
+                  setPage(1);
+                  setSidebarOpenMobile(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? activeItemBg
+                    : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                <span
+                  className={`w-9 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    active
+                      ? 'bg-[#22c55e] text-[#052e16]'
+                      : dark
+                      ? 'bg-white/10 text-white/75'
+                      : 'bg-[#e7efe9] text-[#155d37]'
+                  }`}
+                >
+                  {pad2Bn(c.n)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{c.name}</p>
+                  <p className="text-[11px] opacity-60">
+                    মোট হাদিস {toBnDigits(c.count)}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+      </div>
+    </div>
+  );
+
+  if (metaLoading) {
+    return (
+      <div className={`rounded-2xl border p-14 flex flex-col items-center gap-3 ${cardBg}`}>
+        <Loader2 className="w-8 h-8 animate-spin text-[#22c55e]" />
+        <p className="text-sm font-bengali opacity-75">
+          {uiLang === 'bn' ? 'হাদিস লাইব্রেরি লোড হচ্ছে...' : 'Loading Hadith library...'}
+        </p>
+      </div>
+    );
+  }
+
+  if (metaError) {
+    return (
+      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm font-bengali">
+        {metaError}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`-mx-3 sm:-mx-6 -my-6 min-h-[calc(100vh-4rem)] ${shellBg}`}>
+      {/* Top Mode & Search Bar */}
+      <div
+        className={`sticky top-16 z-20 border-b backdrop-blur-md ${
+          dark ? 'bg-[#0b0e0b]/95 border-white/10' : 'bg-white/95 border-[#063120]/10'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap font-bengali">
+            <button
+              type="button"
+              onClick={() => setSidebarOpenMobile(true)}
+              className={`lg:hidden p-2 rounded-lg border cursor-pointer ${
+                dark ? 'border-white/15 bg-white/5' : 'border-[#063120]/15 bg-[#f4f3ee]'
+              }`}
+              aria-label="Open directory"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode('books');
+                setSidebarTab('chapters');
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                mode === 'books'
+                  ? 'bg-[#16a34a] text-white'
+                  : dark
+                  ? 'bg-white/6 hover:bg-white/10 text-white/85'
+                  : 'bg-[#eff3f0] hover:bg-[#e1ebe3] text-[#173a27]'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              হাদিস গ্রন্থ ({toBnDigits(books.length)})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMode('subjects');
+                setSidebarTab('primary');
+                setSelectedSubjectChapter(null);
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                mode === 'subjects'
+                  ? 'bg-[#16a34a] text-white'
+                  : dark
+                  ? 'bg-white/6 hover:bg-white/10 text-white/85'
+                  : 'bg-[#eff3f0] hover:bg-[#e1ebe3] text-[#173a27]'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              বিষয়ভিত্তিক ({toBnDigits(subjects.length)})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMode('bookmarks')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                mode === 'bookmarks'
+                  ? 'bg-[#16a34a] text-white'
+                  : dark
+                  ? 'bg-white/6 hover:bg-white/10 text-white/85'
+                  : 'bg-[#eff3f0] hover:bg-[#e1ebe3] text-[#173a27]'
+              }`}
+            >
+              <Bookmark className="w-4 h-4" />
+              বুকমার্ক ({toBnDigits(bookmarks.length)})
+            </button>
+          </div>
+
+          {/* Search across all 49,334 hadiths */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runSearch();
+            }}
+            className="flex items-center gap-1.5 w-full sm:w-auto"
+          >
+            <select
+              value={searchBookScope}
+              onChange={(e) => setSearchBookScope(e.target.value)}
+              className={`hidden sm:block rounded-lg border px-2 py-1.5 text-xs font-bengali outline-none ${
+                dark
+                  ? 'bg-[#141914] border-white/12 text-white'
+                  : 'bg-[#f4f3ee] border-[#063120]/15 text-[#1a2e22]'
+              }`}
+            >
+              <option value="all">সব গ্রন্থ</option>
+              {books.map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.bn}
+                </option>
+              ))}
+            </select>
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-45" />
+              <input
+                type="text"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder={`সার্চ (${formatBnNum(totalHadiths)} হাদিস)...`}
+                className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bengali outline-none ${
+                  dark
+                    ? 'bg-[#141914] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
+                    : 'bg-[#f4f3ee] border-[#063120]/15 focus:border-[#15803d]'
+                }`}
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold font-bengali cursor-pointer shrink-0"
+            >
+              খুঁজুন
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Main Split Layout */}
+      <div className="max-w-7xl mx-auto flex items-start">
+        {/* Desktop Sticky Sidebar */}
+        <aside
+          className={`hidden lg:block w-[300px] xl:w-[320px] shrink-0 sticky top-[7.75rem] h-[calc(100vh-8rem)] border-r ${sideBg}`}
+        >
+          {renderSidebarContent()}
+        </aside>
+
+        {/* Mobile Drawer Sidebar */}
+        {sidebarOpenMobile && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-black/60"
+              onClick={() => setSidebarOpenMobile(false)}
+            />
+            <aside className={`relative z-10 w-[85%] max-w-[320px] h-full border-r ${sideBg}`}>
+              <button
+                type="button"
+                onClick={() => setSidebarOpenMobile(false)}
+                className="absolute right-2 top-2 p-1.5 rounded-lg opacity-70 hover:opacity-100 cursor-pointer z-20"
+                aria-label="Close directory"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              {renderSidebarContent()}
+            </aside>
+          </div>
+        )}
+
+        {/* Right Main Content Column */}
+        <main className="flex-1 min-w-0 px-3 sm:px-6 py-5 pb-28 space-y-4">
+          {/* Breadcrumbs (Matches both screenshots!) */}
+          <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-bengali opacity-75 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('books');
+                setSelectedBookSlug('bukhari');
+                setSelectedBookChapter(1);
+                setPage(1);
+              }}
+              className="inline-flex items-center gap-1 text-[#22c55e] hover:underline cursor-pointer"
+            >
+              <Home className="w-3.5 h-3.5" />
+              হোম
+            </button>
+            <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+            {mode === 'books' && activeBook && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSidebarTab('primary')}
+                  className="hover:underline cursor-pointer"
+                >
+                  {activeBook.bn}
+                </button>
+                {activeBookChapterMeta && (
+                  <>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+                    <span className="font-semibold opacity-100">{activeBookChapterMeta.name}</span>
+                  </>
+                )}
+              </>
+            )}
+            {mode === 'subjects' && activeSubject && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSubjectChapter(null)}
+                  className="hover:underline cursor-pointer"
+                >
+                  বিষয়ভিত্তিক
+                </button>
+                <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+                <button
+                  type="button"
+                  onClick={() => setSelectedSubjectChapter(null)}
+                  className="hover:underline cursor-pointer"
+                >
+                  {activeSubject.bn}
+                </button>
+                {activeSubjectChapterMeta && (
+                  <>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+                    <span className="font-semibold opacity-100">
+                      {activeSubjectChapterMeta.name}
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+            {mode === 'bookmarks' && <span>সংরক্ষিত হাদিস</span>}
+            {mode === 'search' && <span>অনুসন্ধান: “{searchSubmitted}”</span>}
+          </nav>
+
+          {/* ========== MODE: BOOKS READER (Screenshot 1!) ========== */}
+          {mode === 'books' && activeBook && activeBookChapterMeta && (
+            <>
+              {/* Chapter Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <div className="font-bengali">
+                    <h2 className="text-lg sm:text-xl font-bold leading-snug">
+                      {activeBookChapterMeta.name}
+                    </h2>
+                    <p className="text-xs opacity-65">
+                      {activeBook.bn} · হাদিস {toBnDigits(activeBookChapterMeta.first)} -{' '}
+                      {toBnDigits(activeBookChapterMeta.last)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {activeBook.intro && (
+                    <button
+                      type="button"
+                      onClick={() => setShowBookIntro((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bengali font-medium cursor-pointer ${subtleBox}`}
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                      {showBookIntro ? 'পরিচিতি বন্ধ' : 'গ্রন্থ পরিচিতি'}
+                    </button>
+                  )}
+                  <div
+                    className={`hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg border text-xs ${subtleBox}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setArabicSize((s) => Math.max(20, s - 2))}
+                      className="px-1.5 font-bold cursor-pointer"
+                    >
+                      A-
+                    </button>
+                    <span className="tabular-nums">{arabicSize}</span>
+                    <button
+                      type="button"
+                      onClick={() => setArabicSize((s) => Math.min(40, s + 2))}
+                      className="px-1.5 font-bold cursor-pointer"
+                    >
+                      A+
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {showBookIntro && activeBook.intro && (
+                <div className={`rounded-2xl border p-4 sm:p-5 text-sm font-bengali leading-relaxed ${cardBg}`}>
+                  {activeBook.intro}
+                </div>
+              )}
+
+              {feedLoading && (
+                <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
+                  <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
+                  <p className="text-sm font-bengali opacity-70">হাদিস লোড হচ্ছে...</p>
+                </div>
+              )}
+
+              {feedError && !feedLoading && (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm font-bengali">
+                  {feedError}
+                </div>
+              )}
+
+              {!feedLoading && !feedError && (
+                <div className="space-y-4">
+                  {items.map((h, idx) =>
+                    renderHadithCard(h, idx > 0 ? items[idx - 1].sectionKey : undefined)
+                  )}
+                </div>
+              )}
+
+              {/* Pagination */}
+              {!feedLoading && totalPages > 1 && (
+                <div className="flex items-center justify-between gap-3 pt-2 font-bengali">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => {
+                      setPage((p) => Math.max(1, p - 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    পূর্ববর্তী পাতা
+                  </button>
+                  <span className="text-xs opacity-70">
+                    পাতা {toBnDigits(page)} / {toBnDigits(totalPages)} ({formatBnNum(feedTotal)} হাদিস)
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => {
+                      setPage((p) => Math.min(totalPages, p + 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
+                  >
+                    পরবর্তী পাতা
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ========== MODE: SUBJECT-WISE TABLE VIEW (Screenshot 2!) ========== */}
+          {mode === 'subjects' && activeSubject && selectedSubjectChapter === null && (
+            <div className="space-y-4 font-bengali">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold">
+                    {activeSubject.bn} - সব অধ্যায়
+                  </h2>
+                  <p className="text-xs opacity-65 mt-0.5">
+                    মোট হাদিস {formatBnNum(activeSubject.total)} · অধ্যায়{' '}
+                    {toBnDigits(activeSubject.chapters.length)}টি
+                  </p>
+                </div>
+
+                <div className="relative sm:w-64">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+                  <input
+                    type="text"
+                    value={chapterTableQuery}
+                    onChange={(e) => setChapterTableQuery(e.target.value)}
+                    placeholder="অধ্যায় সার্চ করুন"
+                    className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
+                      dark
+                        ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
+                        : 'bg-white border-[#063120]/15 focus:border-[#15803d]'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div className={`rounded-2xl border overflow-hidden shadow-xs ${cardBg}`}>
+                <div
+                  className={`grid grid-cols-12 px-5 py-3.5 text-sm font-bold ${
+                    dark
+                      ? 'bg-[#112412] text-[#4ade80]'
+                      : 'bg-[#ebf5ee] text-[#15803d]'
+                  }`}
+                >
+                  <span className="col-span-2 sm:col-span-2">ক্রমিক নং</span>
+                  <span className="col-span-7 sm:col-span-8">অধ্যায়ের নাম</span>
+                  <span className="col-span-3 sm:col-span-2 text-right">মোট হাদিস</span>
+                </div>
+
+                <div className={`divide-y ${dark ? 'divide-white/8' : 'divide-[#063120]/8'}`}>
+                  {filteredSubjectTableChapters.map((c) => (
+                    <button
+                      key={c.n}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSubjectChapter(c.n);
+                        setPage(1);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`w-full grid grid-cols-12 items-center px-5 py-4 text-left transition cursor-pointer ${
+                        dark ? 'hover:bg-white/5' : 'hover:bg-[#f4faf5]'
+                      }`}
+                    >
+                      <span className="col-span-2 sm:col-span-2 text-sm opacity-75">
+                        {pad2Bn(c.n)}
+                      </span>
+                      <span
+                        className={`col-span-7 sm:col-span-8 text-[15px] font-semibold pr-2 ${
+                          dark ? 'text-[#86efac]' : 'text-[#155d37]'
+                        }`}
+                      >
+                        {c.name}
+                      </span>
+                      <span className="col-span-3 sm:col-span-2 text-right text-sm font-medium opacity-80">
+                        {pad2Bn(c.count)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========== MODE: SUBJECT-WISE CHAPTER HADITHS ========== */}
+          {mode === 'subjects' && activeSubject && selectedSubjectChapter !== null && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 font-bengali">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubjectChapter(null)}
+                    className={`p-2 rounded-lg border cursor-pointer ${cardBg}`}
+                    title="সব অধ্যায়ে ফিরে যান"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold">
+                      {activeSubjectChapterMeta?.name ?? ''}
+                    </h2>
+                    <p className="text-xs opacity-65">
+                      {activeSubject.bn} · মোট {toBnDigits(feedTotal)}টি হাদিস
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {feedLoading && (
+                <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
+                  <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
+                  <p className="text-sm font-bengali opacity-70">হাদিস লোড হচ্ছে...</p>
+                </div>
+              )}
+
+              {!feedLoading && !feedError && (
+                <div className="space-y-4">{items.map((h) => renderHadithCard(h))}</div>
+              )}
+
+              {!feedLoading && totalPages > 1 && (
+                <div className="flex items-center justify-between gap-3 pt-2 font-bengali">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => {
+                      setPage((p) => Math.max(1, p - 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    পূর্ববর্তী পাতা
+                  </button>
+                  <span className="text-xs opacity-70">
+                    পাতা {toBnDigits(page)} / {toBnDigits(totalPages)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => {
+                      setPage((p) => Math.min(totalPages, p + 1));
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
+                  >
+                    পরবর্তী পাতা
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========== MODE: SEARCH RESULTS ========== */}
+          {mode === 'search' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between font-bengali">
+                <h2 className="text-lg font-bold">
+                  “{searchSubmitted}” এর ফলাফল ({formatBnNum(searchTotal)}টি মিল)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setMode('books')}
+                  className="text-xs text-[#22c55e] hover:underline cursor-pointer"
+                >
+                  পাঠ্য পাতায় ফিরুন
+                </button>
+              </div>
+              {searchLoading ? (
+                <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
+                  <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
+                  <p className="text-sm font-bengali opacity-70">অনুসন্ধান করা হচ্ছে...</p>
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className={`rounded-2xl border p-10 text-center font-bengali opacity-70 ${cardBg}`}>
+                  কোনো হাদিস পাওয়া যায়নি। ভিন্ন শব্দ বা হাদিস নম্বর দিয়ে চেষ্টা করুন।
+                </div>
+              ) : (
+                <div className="space-y-4">{searchResults.map((h) => renderHadithCard(h))}</div>
+              )}
+            </div>
+          )}
+
+          {/* ========== MODE: BOOKMARKS ========== */}
+          {mode === 'bookmarks' && (
+            <div className="space-y-4 font-bengali">
+              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                <Bookmark className="w-5 h-5 text-[#22c55e]" />
+                সংরক্ষিত হাদিস ({toBnDigits(bookmarks.length)})
+              </h2>
+              {bookmarks.length === 0 ? (
+                <div className={`rounded-2xl border p-12 text-center opacity-70 ${cardBg}`}>
+                  এখনও কোনো হাদিস বুকমার্ক করা হয়নি।
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {bookmarks.map((b) => (
+                    <article key={b.key} className={`rounded-2xl border p-5 space-y-3 ${cardBg}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-[#22c55e]">
+                          {b.bookBn} · {toBnDigits(b.number)}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {b.grade && (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${getGradeBadgeClass(
+                                b.grade,
+                                dark
+                              )}`}
+                            >
+                              {b.grade}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = bookmarks.filter((x) => x.key !== b.key);
+                              setBookmarks(next);
+                              saveBookmarks(next);
+                            }}
+                            className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:text-red-500 cursor-pointer"
+                            aria-label="Remove bookmark"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                      {b.arabic && (
+                        <p
+                          dir="rtl"
+                          style={{ fontFamily: '"Scheherazade New", "Amiri", serif' }}
+                          className="text-2xl text-right leading-[2.1]"
+                        >
+                          {b.arabic}
+                        </p>
+                      )}
+                      {b.narrator && (
+                        <p className="text-sm font-bold text-[#22c55e]">{b.narrator}</p>
+                      )}
+                      <p className="text-[15px] leading-relaxed">{b.bangla}</p>
+                      {b.reference && (
+                        <div className={`rounded-lg border px-3 py-2 text-xs ${subtleBox}`}>
+                          {b.reference}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

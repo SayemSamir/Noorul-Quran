@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-bengali: "Hind Siliguri", "Noto Serif Bengali", serif;
+  --font-arabic: "Scheherazade New", "Amiri", "Traditional Arabic", serif;
+  --color-emerald-deep: #063120;
+  --color-emerald-rich: #0b4b33;
+  --color-emerald-soft: #136144;
+  --color-gold: #d4af37;
+  --color-gold-light: #f0d784;
+  --color-parchment: #f6f2e8;
+  --color-parchment-card: #fffdf8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+  line-height: 2.15;
+}
+
+.font-bengali {
+  font-family: var(--font-bengali);
+  line-height: 1.75;
+}
+
+.tafhim-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+  margin: 0 0.22rem;
+  transform: translateY(-0.08em);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.tafhim-badge:hover {
+  transform: translateY(-0.08em) scale(1.08);
+}
+
+.tafhim-badge:active {
+  transform: translateY(-0.08em) scale(0.95);
+}
+
+/* Subtle Islamic geometric header pattern */
+.islamic-pattern {
+  background-image: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(212, 175, 55, 0.1) 0%, transparent 40%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(212, 175, 55, 0.04) 0px,
+      rgba(212, 175, 55, 0.04) 1px,
+      transparent 1px,
+      transparent 18px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(212, 175, 55, 0.04) 0px,
+      rgba(212, 175, 55, 0.04) 1px,
+      transparent 1px,
+      transparent 18px
+    );
+}

@@ -1,0 +1,887 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  HardDrive,
+  Library,
+  Loader2,
+  Search,
+  Trash2,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { FEATURED_ALISLAM_BOOKS } from '../data/featuredLibraryBooks';
+import {
+  buildCoverProxyUrl,
+  downloadBookPdf,
+  formatBytes,
+  getBookLastPage,
+  listOfflineBooks,
+  removeOfflineBook,
+  saveBookOffline,
+} from '../lib/offlineLibrary';
+import type { LibraryBook, OfflineBookMeta, UiLang } from '../types';
+import { PdfBookReader } from './PdfBookReader';
+
+type SourceTab = 'all' | 'dawateislami' | 'alislam' | 'offline';
+type LangFilter = 'all' | 'bn' | 'en' | 'ur' | 'ar';
+
+interface LibraryViewProps {
+  uiLang: UiLang;
+  dark: boolean;
+}
+
+// Verified numeric category IDs directly from dawateislami.net/bookslibrary
+const DI_CATEGORIES = [
+  { id: '', labelBn: 'সব বিষয়', labelEn: 'All' },
+  { id: '3', labelBn: 'কুরআন ও তাফসীর', labelEn: 'Quran & Tafseer' },
+  { id: '4', labelBn: 'হাদীস', labelEn: 'Hadith' },
+  { id: '6', labelBn: 'সীরাত', labelEn: 'Seerat' },
+  { id: '5', labelBn: 'ফিকহ', labelEn: 'Fiqh' },
+  { id: '2', labelBn: 'আকাইদ', labelEn: 'Aqaid' },
+  { id: '7', labelBn: 'তাসাওউফ', labelEn: 'Tasawwuf' },
+  { id: '10', labelBn: 'আখলাক', labelEn: 'Ethics' },
+  { id: '19', labelBn: 'ফাযায়েল', labelEn: 'Virtues' },
+  { id: '45', labelBn: 'সাপ্তাহিক রিসালা', labelEn: 'Weekly Booklets' },
+  { id: '24', labelBn: 'মাসিক ফয়যানে মদীনা', labelEn: 'Monthly Magazine' },
+];
+
+export function LibraryView({ uiLang, dark }: LibraryViewProps) {
+  const bn = uiLang === 'bn';
+
+  const [sourceTab, setSourceTab] = useState<SourceTab>('all');
+  const [langFilter, setLangFilter] = useState<LangFilter>('bn');
+  const [category, setCategory] = useState<string>('');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+
+  const [diBooks, setDiBooks] = useState<LibraryBook[]>([]);
+  const [diTotal, setDiTotal] = useState(0);
+  const [diLoading, setDiLoading] = useState(false);
+  const [diError, setDiError] = useState<string | null>(null);
+
+  const [alislamBooks, setAlislamBooks] = useState<LibraryBook[]>(FEATURED_ALISLAM_BOOKS);
+  const [alislamTotal, setAlislamTotal] = useState(1580);
+  const [alislamLoading, setAlislamLoading] = useState(false);
+
+  const [offlineMap, setOfflineMap] = useState<Record<string, OfflineBookMeta>>({});
+  const [saveProgress, setSaveProgress] = useState<Record<string, number>>({});
+  const [downloadingIds, setDownloadingIds] = useState<Record<string, boolean>>({});
+  const [actionFeedback, setActionFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(
+    null
+  );
+  const [activeBook, setActiveBook] = useState<LibraryBook | null>(null);
+
+  // Load saved offline books from IndexedDB
+  useEffect(() => {
+    listOfflineBooks().then((list) => {
+      const next: Record<string, OfflineBookMeta> = {};
+      for (const item of list) next[item.book.id] = item;
+      setOfflineMap(next);
+    });
+  }, []);
+
+  const offlineList = useMemo(() => {
+    return Object.values(offlineMap).sort((a, b) =>
+      (b.savedAt || '').localeCompare(a.savedAt || '')
+    );
+  }, [offlineMap]);
+
+  const totalOfflineBytes = useMemo(
+    () => offlineList.reduce((sum, x) => sum + (x.sizeBytes || 0), 0),
+    [offlineList]
+  );
+
+  // Fetch Dawat-e-Islami live books (supports ALL languages = 7,576 books!)
+  const fetchDiBooks = useCallback(async () => {
+    setDiLoading(true);
+    setDiError(null);
+    try {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        lang: langFilter,
+        category,
+        page: String(page),
+        ps: sourceTab === 'all' ? '18' : '24',
+      });
+      const r = await fetch(`/api/library/di/search?${params.toString()}`);
+      if (!r.ok) throw new Error('API error');
+      const data = (await r.json()) as { total: number; books: LibraryBook[] };
+      setDiBooks(data.books || []);
+      setDiTotal(data.total || 0);
+    } catch {
+      setDiError(
+        bn
+          ? 'অনলাইন লাইব্রেরির সাথে সংযোগ করা যায়নি। অফলাইন ট্যাবে সংরক্ষিত বই পড়তে পারবেন।'
+          : 'Could not reach the online library. Saved books remain available offline.'
+      );
+      setDiBooks([]);
+    } finally {
+      setDiLoading(false);
+    }
+  }, [searchQuery, langFilter, category, page, sourceTab, bn]);
+
+  useEffect(() => {
+    if (sourceTab === 'dawateislami' || sourceTab === 'all') {
+      fetchDiBooks();
+    }
+  }, [sourceTab, fetchDiBooks]);
+
+  // Fetch Al Islam Digital Library (full 1,580+ catalog with real pagination!)
+  const fetchAlislamBooks = useCallback(async () => {
+    setAlislamLoading(true);
+    try {
+      const params = new URLSearchParams({
+        q: searchQuery,
+        lang: sourceTab === 'alislam' ? langFilter : 'all',
+        page: String(page),
+        ps: sourceTab === 'all' ? '6' : '18',
+      });
+      const r = await fetch(`/api/library/alislam/search?${params.toString()}`);
+      if (!r.ok) throw new Error('API error');
+      const data = (await r.json()) as { total: number; books: LibraryBook[] };
+      const fetched = data.books || [];
+
+      if (sourceTab === 'alislam' && !searchQuery && page === 1 && langFilter === 'all') {
+        const seen = new Set<string>();
+        const merged: LibraryBook[] = [];
+        for (const b of [...FEATURED_ALISLAM_BOOKS, ...fetched]) {
+          if (!seen.has(b.id)) {
+            seen.add(b.id);
+            merged.push(b);
+          }
+        }
+        setAlislamBooks(merged);
+      } else {
+        setAlislamBooks(fetched);
+      }
+      setAlislamTotal(data.total || fetched.length);
+    } catch {
+      const q = searchQuery.toLowerCase();
+      const fallback = FEATURED_ALISLAM_BOOKS.filter(
+        (b) =>
+          (langFilter === 'all' || b.languageCode === langFilter) &&
+          (!q || b.title.toLowerCase().includes(q) || b.description.toLowerCase().includes(q))
+      );
+      setAlislamBooks(fallback);
+      setAlislamTotal(fallback.length);
+    } finally {
+      setAlislamLoading(false);
+    }
+  }, [searchQuery, page, langFilter, sourceTab]);
+
+  useEffect(() => {
+    if (sourceTab === 'alislam' || sourceTab === 'all') {
+      fetchAlislamBooks();
+    }
+  }, [sourceTab, fetchAlislamBooks]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPage(1);
+    setSearchQuery(searchInput.trim());
+  };
+
+  const handleSaveOffline = async (book: LibraryBook) => {
+    if (saveProgress[book.id] !== undefined) return;
+    setActionFeedback(null);
+    setSaveProgress((prev) => ({ ...prev, [book.id]: 5 }));
+    try {
+      const meta = await saveBookOffline(book, (pct) => {
+        setSaveProgress((prev) => ({ ...prev, [book.id]: pct }));
+      });
+      setOfflineMap((prev) => ({ ...prev, [book.id]: meta }));
+      setActionFeedback({
+        type: 'ok',
+        msg: bn
+          ? `"${book.title}" অফলাইনে সংরক্ষিত হয়েছে (${formatBytes(meta.sizeBytes)})`
+          : `"${book.title}" saved offline (${formatBytes(meta.sizeBytes)})`,
+      });
+    } catch {
+      setActionFeedback({
+        type: 'err',
+        msg: bn
+          ? `"${book.title}" অফলাইনে সংরক্ষণ করা যায়নি। পুনরায় চেষ্টা করুন।`
+          : `Could not save "${book.title}" offline.`,
+      });
+    } finally {
+      setSaveProgress((prev) => {
+        const next = { ...prev };
+        delete next[book.id];
+        return next;
+      });
+    }
+  };
+
+  const handleDownloadBook = async (book: LibraryBook) => {
+    if (downloadingIds[book.id]) return;
+    setActionFeedback(null);
+    setDownloadingIds((prev) => ({ ...prev, [book.id]: true }));
+    try {
+      await downloadBookPdf(book);
+      setActionFeedback({
+        type: 'ok',
+        msg: bn
+          ? `"${book.title}" ডাউনলোড সম্পন্ন হয়েছে।`
+          : `"${book.title}" downloaded successfully.`,
+      });
+    } catch {
+      setActionFeedback({
+        type: 'err',
+        msg: bn
+          ? `"${book.title}" ডাউনলোড করা যায়নি — পুনরায় চেষ্টা করুন।`
+          : `Could not download "${book.title}".`,
+      });
+    } finally {
+      setDownloadingIds((prev) => {
+        const next = { ...prev };
+        delete next[book.id];
+        return next;
+      });
+    }
+  };
+
+  const handleRemoveOffline = async (bookId: string) => {
+    try {
+      await removeOfflineBook(bookId);
+      setOfflineMap((prev) => {
+        const next = { ...prev };
+        delete next[bookId];
+        return next;
+      });
+    } catch {
+      // ignore
+    }
+  };
+
+  const visibleBooks = useMemo(() => {
+    if (sourceTab === 'offline') {
+      const q = searchQuery.toLowerCase();
+      return offlineList
+        .map((x) => x.book)
+        .filter(
+          (b) =>
+            !q ||
+            b.title.toLowerCase().includes(q) ||
+            b.description.toLowerCase().includes(q)
+        );
+    }
+    if (sourceTab === 'dawateislami') return diBooks;
+    if (sourceTab === 'alislam') return alislamBooks;
+    // 'all': show FULL current page from both sources (18 DI + 6 Al Islam = 24 per page!)
+    const seen = new Set<string>();
+    const combined: LibraryBook[] = [];
+    for (const b of [...diBooks, ...alislamBooks]) {
+      if (!seen.has(b.id)) {
+        seen.add(b.id);
+        combined.push(b);
+      }
+    }
+    return combined;
+  }, [sourceTab, diBooks, alislamBooks, offlineList, searchQuery]);
+
+  const currentTotal =
+    sourceTab === 'dawateislami'
+      ? diTotal
+      : sourceTab === 'alislam'
+        ? alislamTotal
+        : sourceTab === 'offline'
+          ? offlineList.length
+          : diTotal + alislamTotal;
+
+  const pageSize = sourceTab === 'dawateislami' ? 24 : sourceTab === 'alislam' ? 18 : 24;
+  const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
+  const isLoading =
+    (sourceTab === 'dawateislami' && diLoading) ||
+    (sourceTab === 'alislam' && alislamLoading) ||
+    (sourceTab === 'all' && diLoading && alislamLoading);
+
+  return (
+    <div className="space-y-5">
+      {/* Header Banner */}
+      <section
+        className={`rounded-2xl border p-5 sm:p-6 ${
+          dark
+            ? 'bg-gradient-to-br from-[#0c261c] to-[#063120] border-[#d4af37]/30'
+            : 'bg-gradient-to-br from-[#063120] to-[#0b4b33] border-[#d4af37]/40 text-[#f8f4ea]'
+        }`}
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2 text-[#f0d784]">
+              <Library className="w-6 h-6" />
+              {bn ? 'ইসলামিক বইয়ের লাইব্রেরি' : 'Islamic Books Library'}
+            </h2>
+            <p className="text-xs sm:text-sm text-emerald-100/85 font-bengali max-w-2xl">
+              {bn
+                ? 'দাওয়াতে ইসলামী (৭,৫০০+ বই) ও আল-ইসলাম ডিজিটাল লাইব্রেরি (১,৫৮০+ বই)-এর আসল পৃষ্ঠাগুলো স্ক্রল করে অ্যাপের ভেতরেই পড়ুন, সঠিক PDF ডাউনলোড করুন অথবা অফলাইনে সংরক্ষণ করে ইন্টারনেট ছাড়াই পড়ুন।'
+                : 'Read real pages from Dawat-e-Islami (7,500+ books) and Al Islam Digital Library (1,580+ books) with continuous vertical scrolling, verified PDF downloads, and offline reading.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceTab('offline');
+                setPage(1);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d4af37]/40 text-xs font-semibold text-[#f8f4ea] cursor-pointer"
+            >
+              <WifiOff className="w-4 h-4 text-[#f0d784]" />
+              <span>
+                {bn
+                  ? `অফলাইন (${offlineList.length}) · ${formatBytes(totalOfflineBytes)}`
+                  : `Offline (${offlineList.length}) · ${formatBytes(totalOfflineBytes)}`}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Search Bar */}
+        <form onSubmit={handleSearchSubmit} className="mt-4 flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-200/70" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={
+                bn
+                  ? 'বইয়ের নাম বা বিষয় লিখে খুঁজুন (যেমন: নামায, কুরআন, bukhari, seerat)...'
+                  : 'Search books by title or topic (e.g. wudu, quran, bukhari, seerat)...'
+              }
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-emerald-100/60 focus:outline-none focus:border-[#d4af37]"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearchQuery('');
+                  setPage(1);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-100/70 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="px-5 py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] font-bold text-sm cursor-pointer shrink-0"
+          >
+            {bn ? 'খুঁজুন' : 'Search'}
+          </button>
+        </form>
+      </section>
+
+      {/* Source Tabs + Language Filter */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {(
+            [
+              {
+                id: 'all',
+                bn: `সব বই`,
+                en: 'All Sources',
+              },
+              {
+                id: 'dawateislami',
+                bn: `দাওয়াতে ইসলামী`,
+                en: 'Dawat-e-Islami',
+              },
+              {
+                id: 'alislam',
+                bn: `আল-ইসলাম লাইব্রেরি`,
+                en: 'Al Islam Library',
+              },
+              {
+                id: 'offline',
+                bn: `অফলাইন (${offlineList.length})`,
+                en: `Saved Offline (${offlineList.length})`,
+              },
+            ] as Array<{ id: SourceTab; bn: string; en: string }>
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setSourceTab(t.id);
+                setPage(1);
+              }}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                sourceTab === t.id
+                  ? 'bg-[#063120] text-[#f0d784] border border-[#d4af37]/50 shadow'
+                  : dark
+                    ? 'bg-[#0c261c] text-emerald-100/80 border border-[#d4af37]/15 hover:border-[#d4af37]/40'
+                    : 'bg-[#fffdf8] text-[#142921] border border-[#063120]/10 hover:border-[#063120]/30'
+              }`}
+            >
+              {bn ? t.bn : t.en}
+            </button>
+          ))}
+        </div>
+
+        {sourceTab !== 'offline' && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { code: 'all', label: bn ? 'সব ভাষা' : 'All Languages' },
+                { code: 'bn', label: 'বাংলা' },
+                { code: 'en', label: 'English' },
+                { code: 'ur', label: 'اردو' },
+                { code: 'ar', label: 'العربية' },
+              ] as Array<{ code: LangFilter; label: string }>
+            ).map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => {
+                  setLangFilter(l.code);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  langFilter === l.code
+                    ? 'bg-[#d4af37] text-[#063120]'
+                    : dark
+                      ? 'bg-[#0c261c] text-emerald-100/75 border border-white/10'
+                      : 'bg-white text-[#142921] border border-[#063120]/15'
+                }`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Category Pills for Dawat-e-Islami */}
+      {(sourceTab === 'dawateislami' || sourceTab === 'all') && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {DI_CATEGORIES.map((c) => (
+            <button
+              key={c.id || 'all'}
+              type="button"
+              onClick={() => {
+                setCategory(c.id);
+                setPage(1);
+              }}
+              className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
+                category === c.id
+                  ? dark
+                    ? 'bg-emerald-700 text-[#f0d784]'
+                    : 'bg-[#0b4b33] text-[#f8f4ea]'
+                  : dark
+                    ? 'bg-white/5 text-emerald-100/75 hover:bg-white/10'
+                    : 'bg-[#ede8da] text-[#142921]/80 hover:bg-[#e3dcc9]'
+              }`}
+            >
+              {bn ? c.labelBn : c.labelEn}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {actionFeedback && (
+        <div
+          className={`rounded-xl border px-4 py-2.5 text-xs flex items-center justify-between gap-2 ${
+            actionFeedback.type === 'ok'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+              : 'border-red-500/30 bg-red-500/10 text-red-500'
+          }`}
+        >
+          <span>{actionFeedback.msg}</span>
+          <button type="button" onClick={() => setActionFeedback(null)} className="cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {diError && sourceTab !== 'alislam' && sourceTab !== 'offline' && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-300">
+          {diError}
+        </div>
+      )}
+
+      {/* Results Count */}
+      {sourceTab === 'offline' ? (
+        <div
+          className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
+            dark ? 'bg-[#0c261c] border-[#d4af37]/20' : 'bg-[#fffdf8] border-[#063120]/10'
+          }`}
+        >
+          <span className="font-semibold flex items-center gap-1.5">
+            <HardDrive className="w-4 h-4 text-[#d4af37]" />
+            {bn
+              ? `মোট ${offlineList.length}টি বই অফলাইনে সংরক্ষিত (${formatBytes(totalOfflineBytes)})`
+              : `${offlineList.length} books saved offline (${formatBytes(totalOfflineBytes)})`}
+          </span>
+          <span className="opacity-70">
+            {bn ? 'ইন্টারনেট ছাড়াই যেকোনো সময় পড়ুন' : 'Available anytime without internet'}
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-75 px-0.5">
+          <span>
+            {bn
+              ? `পাতা ${page}/${totalPages} · প্রদর্শিত ${visibleBooks.length}টি বই`
+              : `Page ${page}/${totalPages} · Showing ${visibleBooks.length} books`}
+            {currentTotal > 0 &&
+              (bn
+                ? ` (মোট ${currentTotal.toLocaleString()}টি)`
+                : ` (of ${currentTotal.toLocaleString()})`)}
+          </span>
+          <div className="flex items-center gap-3">
+            {(sourceTab === 'dawateislami' || sourceTab === 'all') && (
+              <a
+                href="https://www.dawateislami.net/bookslibrary/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:underline text-[#d4af37]"
+              >
+                dawateislami.net
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {(sourceTab === 'alislam' || sourceTab === 'all') && (
+              <a
+                href="https://new.alislam.org/library"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:underline text-[#d4af37]"
+              >
+                new.alislam.org
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Book Grid */}
+      {isLoading ? (
+        <div className="py-16 flex flex-col items-center justify-center gap-3 opacity-75">
+          <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+          <p className="text-sm font-medium">{bn ? 'বই লোড হচ্ছে...' : 'Loading books...'}</p>
+        </div>
+      ) : visibleBooks.length === 0 ? (
+        <div
+          className={`rounded-2xl border p-12 text-center space-y-2 ${
+            dark ? 'bg-[#0c261c] border-[#d4af37]/20' : 'bg-[#fffdf8] border-[#063120]/10'
+          }`}
+        >
+          <BookOpen className="w-10 h-10 mx-auto text-[#d4af37] opacity-70" />
+          <p className="font-bold text-sm">
+            {sourceTab === 'offline'
+              ? bn
+                ? 'এখনও কোনো বই অফলাইনে সংরক্ষণ করা হয়নি।'
+                : 'No books saved offline yet.'
+              : bn
+                ? 'কোনো বই পাওয়া যায়নি। অন্য শব্দ বা ভাষা দিয়ে খুঁজুন।'
+                : 'No books found. Try a different keyword or language.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {visibleBooks.map((book) => {
+            const offlineMeta = offlineMap[book.id];
+            const isSaved = Boolean(offlineMeta);
+            const pct = saveProgress[book.id];
+            const isSaving = pct !== undefined;
+            const isDownloading = Boolean(downloadingIds[book.id]);
+            const lastPage = getBookLastPage(book.id);
+
+            return (
+              <BookCard
+                key={book.id}
+                book={book}
+                bn={bn}
+                dark={dark}
+                isSaved={isSaved}
+                offlineSize={offlineMeta?.sizeBytes}
+                isSaving={isSaving}
+                savePct={pct ?? 0}
+                isDownloading={isDownloading}
+                lastPage={lastPage}
+                onRead={() => setActiveBook(book)}
+                onSaveOffline={() => handleSaveOffline(book)}
+                onRemoveOffline={() => handleRemoveOffline(book.id)}
+                onDownload={() => handleDownloadBook(book)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination across ALL tabs */}
+      {sourceTab !== 'offline' && totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => {
+              setPage((p) => Math.max(1, p - 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
+              dark
+                ? 'bg-[#0c261c] border-[#d4af37]/30 text-[#f8f4ea]'
+                : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+            }`}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            {bn ? 'আগের পাতা' : 'Previous'}
+          </button>
+          <span className="text-xs font-semibold opacity-80">
+            {bn ? `পাতা ${page} / ${totalPages}` : `Page ${page} / ${totalPages}`}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => {
+              setPage((p) => Math.min(totalPages, p + 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
+              dark
+                ? 'bg-[#0c261c] border-[#d4af37]/30 text-[#f8f4ea]'
+                : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+            }`}
+          >
+            {bn ? 'পরের পাতা' : 'Next'}
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Fullscreen Continuous-Scroll Real-Page PDF Reader */}
+      {activeBook && (
+        <PdfBookReader
+          book={activeBook}
+          uiLang={uiLang}
+          dark={dark}
+          isOfflineSaved={Boolean(offlineMap[activeBook.id])}
+          offlineMeta={offlineMap[activeBook.id]}
+          onClose={() => setActiveBook(null)}
+          onOfflineChanged={(meta, bookId) => {
+            setOfflineMap((prev) => {
+              const next = { ...prev };
+              if (meta) next[bookId] = meta;
+              else delete next[bookId];
+              return next;
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+interface BookCardProps {
+  book: LibraryBook;
+  bn: boolean;
+  dark: boolean;
+  isSaved: boolean;
+  offlineSize?: number;
+  isSaving: boolean;
+  savePct: number;
+  isDownloading: boolean;
+  lastPage: number;
+  onRead: () => void;
+  onSaveOffline: () => void;
+  onRemoveOffline: () => void;
+  onDownload: () => void;
+}
+
+function BookCard({
+  book,
+  bn,
+  dark,
+  isSaved,
+  offlineSize,
+  isSaving,
+  savePct,
+  isDownloading,
+  lastPage,
+  onRead,
+  onSaveOffline,
+  onRemoveOffline,
+  onDownload,
+}: BookCardProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const coverSrc = buildCoverProxyUrl(book.coverUrl);
+
+  return (
+    <article
+      className={`rounded-2xl border overflow-hidden flex flex-col transition hover:shadow-lg ${
+        dark
+          ? 'bg-[#0c261c] border-[#d4af37]/20 hover:border-[#d4af37]/50'
+          : 'bg-[#fffdf8] border-[#063120]/10 hover:border-[#063120]/30'
+      }`}
+    >
+      {/* Cover + Badges */}
+      <button
+        type="button"
+        onClick={onRead}
+        className="relative aspect-[4/3] w-full overflow-hidden bg-[#063120] group cursor-pointer text-left"
+      >
+        {!imgFailed && coverSrc ? (
+          <img
+            src={coverSrc}
+            alt={book.title}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b3e2b] to-[#062418]"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#063120] to-[#0e5237] text-[#f0d784]">
+            <BookOpen className="w-10 h-10 mb-2 opacity-80" />
+            <span className="text-xs font-bold line-clamp-3 font-bengali">{book.title}</span>
+          </div>
+        )}
+
+        <div className="absolute top-2 left-2 flex items-center gap-1">
+          <span
+            className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow ${
+              book.source === 'dawateislami'
+                ? 'bg-[#063120]/90 text-[#f0d784] border border-[#d4af37]/40'
+                : 'bg-[#173f5f]/90 text-white border border-sky-300/30'
+            }`}
+          >
+            {book.source === 'dawateislami'
+              ? bn
+                ? 'দাওয়াতে ইসলামী'
+                : 'Dawat-e-Islami'
+              : bn
+                ? 'আল-ইসলাম'
+                : 'Al Islam'}
+          </span>
+        </div>
+
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold">
+            {book.language}
+          </span>
+        </div>
+
+        {isSaved && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600/95 text-white text-[10px] font-bold shadow">
+            <CheckCircle2 className="w-3 h-3" />
+            {bn ? 'অফলাইন' : 'Offline'} {offlineSize ? `· ${formatBytes(offlineSize)}` : ''}
+          </span>
+        )}
+      </button>
+
+      {/* Details */}
+      <div className="p-3.5 flex-1 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 text-[10px] opacity-70">
+          <span className="truncate font-medium">{book.category}</span>
+          {book.totalPages > 0 && (
+            <span className="shrink-0">
+              {book.totalPages} {bn ? 'পৃষ্ঠা' : 'pages'}
+            </span>
+          )}
+        </div>
+
+        <h3 className="font-bold text-sm leading-snug line-clamp-2 font-bengali min-h-[2.4rem]">
+          {book.title}
+        </h3>
+
+        {book.description && (
+          <p className="text-[11px] opacity-75 line-clamp-2 font-bengali leading-relaxed">
+            {book.description}
+          </p>
+        )}
+
+        {lastPage > 1 && (
+          <p className="text-[10px] font-semibold text-[#d4af37]">
+            {bn ? `সর্বশেষ পঠিত: পৃষ্ঠা ${lastPage}` : `Last read: page ${lastPage}`}
+          </p>
+        )}
+
+        {/* Offline Download Progress */}
+        {isSaving && (
+          <div className="space-y-1">
+            <div className="h-1.5 rounded-full bg-black/15 overflow-hidden">
+              <div
+                className="h-full bg-[#d4af37] transition-all duration-150"
+                style={{ width: `${Math.max(8, savePct)}%` }}
+              />
+            </div>
+            <p className="text-[10px] opacity-75 text-right">{savePct}%</p>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="mt-auto pt-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onRead}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#063120] hover:bg-[#0b4b33] text-[#f0d784] text-xs font-bold cursor-pointer transition"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            {lastPage > 1
+              ? bn
+                ? 'পড়া চালিয়ে যান'
+                : 'Continue'
+              : bn
+                ? 'অ্যাপে পড়ুন'
+                : 'Read'}
+          </button>
+
+          {isSaved ? (
+            <button
+              type="button"
+              onClick={onRemoveOffline}
+              title={bn ? 'অফলাইন কপি মুছুন' : 'Remove offline copy'}
+              className="p-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-red-500/15 hover:border-red-500/40 text-emerald-500 hover:text-red-500 cursor-pointer transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onSaveOffline}
+              disabled={isSaving}
+              title={bn ? 'অফলাইনে সংরক্ষণ করুন' : 'Save for offline reading'}
+              className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
+                dark
+                  ? 'border-[#d4af37]/30 bg-white/5 hover:bg-[#d4af37]/20 text-[#f0d784]'
+                  : 'border-[#063120]/15 bg-[#f4efe2] hover:bg-[#e8dfc8] text-[#063120]'
+              }`}
+            >
+              {isSaving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <HardDrive className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onDownload}
+            disabled={isDownloading}
+            title={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
+            className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
+              dark
+                ? 'border-[#d4af37]/30 bg-white/5 hover:bg-[#d4af37]/20 text-[#f0d784]'
+                : 'border-[#063120]/15 bg-[#f4efe2] hover:bg-[#e8dfc8] text-[#063120]'
+            }`}
+          >
+            {isDownloading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
