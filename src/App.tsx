@@ -7,6 +7,7 @@ import {
   Library,
   Menu,
   Moon,
+  MoonStar,
   ScrollText,
   Sun,
   Trash2,
@@ -15,6 +16,7 @@ import {
 import { AppDrawer } from './components/AppDrawer';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { HadithView, prefetchHadithData } from './components/HadithView';
+import { IslamicLifestyleView } from './features/islamic-lifestyle/IslamicLifestyleView';
 import { LibraryView } from './components/LibraryView';
 import { OfflineAudioManagerModal } from './components/OfflineAudioManagerModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -688,6 +690,7 @@ export default function App() {
     { id: 'reciters', labelBn: 'কারীগণ', labelEn: 'Reciters', icon: <Headphones className="w-4 h-4" /> },
     { id: 'hadith', labelBn: 'হাদীস', labelEn: 'Hadith', icon: <ScrollText className="w-4 h-4" /> },
     { id: 'library', labelBn: 'লাইব্রেরি', labelEn: 'Library', icon: <Library className="w-4 h-4" /> },
+    { id: 'lifestyle', labelBn: 'ইসলামিক লাইফস্টাইল', labelEn: 'Islamic Lifestyle', icon: <MoonStar className="w-4 h-4" /> },
     {
       id: 'bookmarks',
       labelBn: `বুকমার্ক (${bookmarks.length})`,
@@ -1016,6 +1019,8 @@ export default function App() {
 
         {tab === 'library' && <LibraryView uiLang={uiLang} dark={dark} />}
 
+        {tab === 'lifestyle' && <IslamicLifestyleView uiLang={uiLang} dark={dark} />}
+
         {tab === 'bookmarks' && (
           <div className="space-y-4">
             <h2 className="text-xl font-bold flex items-center gap-2">
@@ -1149,12 +1154,13 @@ export default function App() {
             { id: 'quran', bn: 'কুরআন', en: 'Quran', icon: <BookOpen className="w-5 h-5" /> },
             { id: 'reciters', bn: 'কারীগণ', en: 'Reciters', icon: <Headphones className="w-5 h-5" /> },
             { id: 'hadith', bn: 'হাদীস', en: 'Hadith', icon: <ScrollText className="w-5 h-5" /> },
-            { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-5 h-5" /> },
+            { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-4.5 h-4.5" /> },
+            { id: 'lifestyle', bn: 'লাইফস্টাইল', en: 'Lifestyle', icon: <MoonStar className="w-4.5 h-4.5" /> },
             {
               id: 'bookmarks',
               bn: 'বুকমার্ক',
               en: 'Saved',
-              icon: <Bookmark className="w-5 h-5" />,
+              icon: <Bookmark className="w-4.5 h-4.5" />,
             },
           ] as Array<{ id: AppTab; bn: string; en: string; icon: React.ReactNode }>
         ).map((item) => {
@@ -1164,18 +1170,18 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer ${
+              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer min-w-0 ${
                 active ? 'text-[#f0d784]' : 'text-emerald-100/70'
               }`}
             >
               <span
-                className={`px-3 py-0.5 rounded-full transition ${
+                className={`px-2 py-0.5 rounded-full transition ${
                   active ? 'bg-[#d4af37]/20' : ''
                 }`}
               >
                 {item.icon}
               </span>
-              <span className="text-[10px] font-semibold font-bengali leading-none">
+              <span className="text-[9.5px] font-semibold font-bengali leading-none truncate max-w-full">
                 {uiLang === 'bn' ? item.bn : item.en}
               </span>
             </button>

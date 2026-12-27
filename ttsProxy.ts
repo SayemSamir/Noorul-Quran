@@ -1,0 +1,166 @@
+import type { Request, Response } from 'express';
+
+const MAX_TEXT_LENGTH = 900;
+const CHUNK_MAX = 165;
+const CACHE_LIMIT = 180;
+
+const ttsCache = new Map<string, Buffer>();
+
+function getCache(key: string): Buffer | null {
+  const hit = ttsCache.get(key);
+  if (!hit) return null;
+  // Refresh LRU order
+  ttsCache.delete(key);
+  ttsCache.set(key, hit);
+  return hit;
+}
+
+function setCache(key: string, buf: Buffer): void {
+  if (ttsCache.size >= CACHE_LIMIT) {
+    const oldest = ttsCache.keys().next().value;
+    if (oldest) ttsCache.delete(oldest);
+  }
+  ttsCache.set(key, buf);
+}
+
+/**
+ * Splits long Arabic text into TTS-friendly chunks on punctuation/spaces
+ * so long Duas and Talbiyah play completely without upstream truncation.
+ */
+function splitArabicChunks(raw: string): string[] {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (clean.length <= CHUNK_MAX) return [clean];
+
+  const segments = clean
+    .split(/([،؛:.!؟ۚۗۖۘۙ])\s*/u)
+    .reduce<string[]>((acc, part, idx) => {
+      if (idx % 2 === 1 && acc.length > 0) {
+        acc[acc.length - 1] += part;
+      } else if (part.trim()) {
+        acc.push(part.trim());
+      }
+      return acc;
+    }, []);
+
+  const chunks: string[] = [];
+  let current = '';
+
+  for (const seg of segments) {
+    if (!current) {
+      if (seg.length <= CHUNK_MAX) {
+        current = seg;
+      } else {
+        // Hard wrap by words
+        for (const word of seg.split(' ')) {
+          if ((current + ' ' + word).trim().length > CHUNK_MAX && current) {
+            chunks.push(current);
+            current = word;
+          } else {
+            current = (current ? current + ' ' : '') + word;
+          }
+        }
+      }
+    } else if ((current + ' ' + seg).length <= CHUNK_MAX) {
+      current = `${current} ${seg}`;
+    } else {
+      chunks.push(current);
+      if (seg.length <= CHUNK_MAX) {
+        current = seg;
+      } else {
+        current = '';
+        for (const word of seg.split(' ')) {
+          if ((current + ' ' + word).trim().length > CHUNK_MAX && current) {
+            chunks.push(current);
+            current = word;
+          } else {
+            current = (current ? current + ' ' : '') + word;
+          }
+        }
+      }
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.slice(0, 8);
+}
+
+async function fetchTtsChunk(chunk: string): Promise<Buffer> {
+  const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=gtx&q=${encodeURIComponent(
+    chunk
+  )}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36',
+        Accept: 'audio/mpeg,*/*',
+      },
+    });
+    if (!res.ok) throw new Error(`Upstream TTS HTTP ${res.status}`);
+    const arr = await res.arrayBuffer();
+    const buf = Buffer.from(arr);
+    if (buf.length < 128) throw new Error('Invalid short audio payload');
+    return buf;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function handleArabicTtsProxy(req: Request, res: Response): Promise<void> {
+  const rawText = String(req.query.text ?? '').trim();
+  if (!rawText) {
+    res.status(400).json({ error: 'Missing text parameter' });
+    return;
+  }
+  const text = rawText.slice(0, MAX_TEXT_LENGTH).replace(/\s+/g, ' ').trim();
+  const cacheKey = text;
+
+  const cached = getCache(cacheKey);
+  if (cached) {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=2592000');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(cached.length));
+    res.send(cached);
+    return;
+  }
+
+  try {
+    // Special authentic recitation for Ayat al-Kursi (2:255)
+    let mp3: Buffer | null = null;
+    if (text.includes('اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ') && text.length > 100) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 8000);
+        const r = await fetch('https://cdn.islamic.network/quran/audio/64/ar.alafasy/262.mp3', {
+          signal: ctrl.signal,
+        });
+        clearTimeout(t);
+        if (r.ok) {
+          mp3 = Buffer.from(await r.arrayBuffer());
+        }
+      } catch {
+        mp3 = null;
+      }
+    }
+
+    if (!mp3) {
+      const chunks = splitArabicChunks(text);
+      const parts: Buffer[] = [];
+      for (const ch of chunks) {
+        parts.push(await fetchTtsChunk(ch));
+      }
+      mp3 = Buffer.concat(parts);
+    }
+
+    setCache(cacheKey, mp3);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=2592000');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(mp3.length));
+    res.send(mp3);
+  } catch (err) {
+    res.status(502).json({ error: 'Arabic TTS unavailable', detail: String(err) });
+  }
+}

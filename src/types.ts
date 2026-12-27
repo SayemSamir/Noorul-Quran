@@ -1,4 +1,4 @@
-export type AppTab = 'quran' | 'reciters' | 'hadith' | 'library' | 'bookmarks';
+export type AppTab = 'quran' | 'reciters' | 'hadith' | 'library' | 'lifestyle' | 'bookmarks';
 export type UiLang = 'bn' | 'en';
 export type ReadingTheme = 'light' | 'dark';
 

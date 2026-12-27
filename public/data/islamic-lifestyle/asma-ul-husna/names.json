@@ -1,0 +1,997 @@
+{
+  "version": "1.0.0",
+  "sourceNoteBn": "আরবি ও ইংরেজি তালিকা AlAdhan ওপেন এপিআই (তিরমিযী বর্ণিত প্রসিদ্ধ ৯৯ নামের ক্রম) থেকে সংগৃহীত এবং বাংলা অর্থ, উচ্চারণ ও কুরআন-হাদীসের রেফারেন্স সংযোজিত। আলেমদের মধ্যে আসমাউল হুসনার নির্দিষ্ট গণনা ও ক্রমে সামান্য ভিন্নতা রয়েছে।",
+  "sourceNoteEn": "Arabic and English base list aligned with the AlAdhan public API (traditional 99-name sequence narrated in Tirmidhi), paired with Bangla transliteration, meanings, and Quran/Hadith source notes. Scholars note minor variations in the exact enumeration of Allah's names.",
+  "names": [
+    {
+      "number": 1,
+      "arabic": "الرَّحْمَنُ",
+      "transliterationEn": "Ar Rahmaan",
+      "meaningEn": "The Beneficent",
+      "transliterationBn": "আর-রাহমান",
+      "meaningBn": "পরম করুণাময়",
+      "explanationBn": "সকল সৃষ্টির প্রতি তাঁর অসীম করুণা পরিব্যাপ্ত।",
+      "reference": "কুরআন (সূরা আল-ফাতিহা ১:১; ৫৫:১)"
+    },
+    {
+      "number": 2,
+      "arabic": "الرَّحِيمُ",
+      "transliterationEn": "Ar Raheem",
+      "meaningEn": "The Merciful",
+      "transliterationBn": "আর-রাহীম",
+      "meaningBn": "অতি দয়ালু",
+      "explanationBn": "বিশেষত মুমিনদের প্রতি তিনি চিরন্তন দয়ালু।",
+      "reference": "কুরআন (সূরা আল-ফাতিহা ১:১; ৩৩:৪৩)"
+    },
+    {
+      "number": 3,
+      "arabic": "الْمَلِكُ",
+      "transliterationEn": "Al Malik",
+      "meaningEn": "The King / Eternal Lord",
+      "transliterationBn": "আল-মালিক",
+      "meaningBn": "সার্বভৌম অধিপতি",
+      "explanationBn": "সমগ্র আসমান ও জমিনের প্রকৃত মালিক ও শাসক।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 4,
+      "arabic": "الْقُدُّوسُ",
+      "transliterationEn": "Al Quddus",
+      "meaningEn": "The Purest",
+      "transliterationBn": "আল-কুদ্দুস",
+      "meaningBn": "মহাপবিত্র",
+      "explanationBn": "সকল প্রকার ত্রুটি, দুর্বলতা ও অপূর্ণতা থেকে সম্পূর্ণ মুক্ত।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 5,
+      "arabic": "السَّلاَمُ",
+      "transliterationEn": "As Salaam",
+      "meaningEn": "The Source of Peace",
+      "transliterationBn": "আস-সালাম",
+      "meaningBn": "শান্তির উৎস",
+      "explanationBn": "সকল শান্তি ও নিরাপত্তার মূল উৎস ও দাতা।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 6,
+      "arabic": "الْمُؤْمِنُ",
+      "transliterationEn": "Al Mu'min",
+      "meaningEn": "The inspirer of faith",
+      "transliterationBn": "আল-মুমিন",
+      "meaningBn": "নিরাপত্তাদানকারী",
+      "explanationBn": "বান্দাদের ইমান ও নিরাপত্তা দানকারী এবং নিজের প্রতিশ্রুতিতে সত্য।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 7,
+      "arabic": "الْمُهَيْمِنُ",
+      "transliterationEn": "Al Muhaymin",
+      "meaningEn": "The Guardian",
+      "transliterationBn": "আল-মুহাইমিন",
+      "meaningBn": "মহারক্ষক",
+      "explanationBn": "সকল সৃষ্টির ওপর সর্বদা তদারকি ও সংরক্ষণকারী।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 8,
+      "arabic": "الْعَزِيزُ",
+      "transliterationEn": "Al Azeez",
+      "meaningEn": "The Precious / The Most Mighty",
+      "transliterationBn": "আল-আযীয",
+      "meaningBn": "মহা পরাক্রমশালী",
+      "explanationBn": "অপ্রতিরোধ্য শক্তি ও সম্মানের অধিকারী।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 9,
+      "arabic": "الْجَبَّارُ",
+      "transliterationEn": "Al Jabbaar",
+      "meaningEn": "The Compeller",
+      "transliterationBn": "আল-জাব্বার",
+      "meaningBn": "মহাপ্রতাপশালী",
+      "explanationBn": "যাঁর ইচ্ছা অটুট এবং যিনি ভগ্নহৃদয় ও দুর্বলদের সান্ত্বনাদাতা।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 10,
+      "arabic": "الْمُتَكَبِّرُ",
+      "transliterationEn": "Al Mutakabbir",
+      "meaningEn": "The Greatest",
+      "transliterationBn": "আল-মুতাকাব্বির",
+      "meaningBn": "সর্বশ্রেষ্ঠ ও মর্যাদাবান",
+      "explanationBn": "সকল গৌরব ও মহত্ত্ব কেবল তাঁরই জন্য শোভনীয়।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৩)"
+    },
+    {
+      "number": 11,
+      "arabic": "الْخَالِقُ",
+      "transliterationEn": "Al Khaaliq",
+      "meaningEn": "The Creator",
+      "transliterationBn": "আল-খালিক",
+      "meaningBn": "সৃষ্টিকর্তা",
+      "explanationBn": "শূন্য থেকে সকল কিছু সৃষ্টি করেন।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৪)"
+    },
+    {
+      "number": 12,
+      "arabic": "الْبَارِئُ",
+      "transliterationEn": "Al Baari",
+      "meaningEn": "The Maker of Order",
+      "transliterationBn": "আল-বারী",
+      "meaningBn": "উদ্ভাবনকারী",
+      "explanationBn": "সকল সৃষ্টিকে সুষম ও নিখুঁতভাবে অস্তিত্বে আনয়নকারী।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৪)"
+    },
+    {
+      "number": 13,
+      "arabic": "الْمُصَوِّرُ",
+      "transliterationEn": "Al Musawwir",
+      "meaningEn": "The Shaper of Beauty",
+      "transliterationBn": "আল-মুসাওয়ির",
+      "meaningBn": "আকৃতিদানকারী",
+      "explanationBn": "প্রতিটি সৃষ্টিকে অনন্য রূপ ও বৈশিষ্ট্য দানকারী।",
+      "reference": "কুরআন (সূরা আল-হাশর ৫৯:২৪)"
+    },
+    {
+      "number": 14,
+      "arabic": "الْغَفَّارُ",
+      "transliterationEn": "Al Ghaffaar",
+      "meaningEn": "The Forgiving",
+      "transliterationBn": "আল-গাফফার",
+      "meaningBn": "মহাক্ষমাশীল",
+      "explanationBn": "বারবার তাওবাকারী বান্দার গুনাহ ক্ষমা করেন।",
+      "reference": "কুরআন (সূরা তা-হা ২০:৮২; ৭১:১০)"
+    },
+    {
+      "number": 15,
+      "arabic": "الْقَهَّارُ",
+      "transliterationEn": "Al Qahhaar",
+      "meaningEn": "The Subduer",
+      "transliterationBn": "আল-কাহহার",
+      "meaningBn": "মহা দমনকারী",
+      "explanationBn": "সকল কিছুর ওপর তাঁর একচ্ছত্র কর্তৃত্ব ও পরাভূত করার ক্ষমতা।",
+      "reference": "কুরআন (সূরা ইউসুফ ১২:৩৯)"
+    },
+    {
+      "number": 16,
+      "arabic": "الْوَهَّابُ",
+      "transliterationEn": "Al Wahhaab",
+      "meaningEn": "The Giver of All",
+      "transliterationBn": "আল-ওয়াহহাব",
+      "meaningBn": "মহাদাতা",
+      "explanationBn": "কোনো প্রতিদান ছাড়াই অগণিত নিয়ামত দান করেন।",
+      "reference": "কুরআন (সূরা আলে-ইমরান ৩:৮)"
+    },
+    {
+      "number": 17,
+      "arabic": "الرَّزَّاقُ",
+      "transliterationEn": "Ar Razzaaq",
+      "meaningEn": "The Sustainer",
+      "transliterationBn": "আর-রাযযাক",
+      "meaningBn": "রিযিকদাতা",
+      "explanationBn": "সকল জীবের খাদ্য ও জীবিকার একমাত্র জোগানদাতা।",
+      "reference": "কুরআন (সূরা আয-যারিয়াত ৫১:৫৮)"
+    },
+    {
+      "number": 18,
+      "arabic": "الْفَتَّاحُ",
+      "transliterationEn": "Al Fattaah",
+      "meaningEn": "The Opener",
+      "transliterationBn": "আল-ফাত্তাহ",
+      "meaningBn": "বিজয় ও দ্বার উন্মুক্তকারী",
+      "explanationBn": "কল্যাণ, রিযিক ও ন্যায়বিচারের দ্বার খুলে দেন।",
+      "reference": "কুরআন (সূরা সাবা ৩৪:২৬)"
+    },
+    {
+      "number": 19,
+      "arabic": "اَلْعَلِيْمُ",
+      "transliterationEn": "Al 'Aleem",
+      "meaningEn": "The Knower of all",
+      "transliterationBn": "আল-আলীম",
+      "meaningBn": "সর্বজ্ঞ",
+      "explanationBn": "প্রকাশ্য ও অপ্রকাশ্য সকল বিষয় সম্পর্কে পূর্ণ জ্ঞাত।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৯)"
+    },
+    {
+      "number": 20,
+      "arabic": "الْقَابِضُ",
+      "transliterationEn": "Al Qaabid",
+      "meaningEn": "The Constrictor",
+      "transliterationBn": "আল-কাবিদ",
+      "meaningBn": "সংকোচনকারী",
+      "explanationBn": "প্রজ্ঞা অনুযায়ী রিযিক বা প্রাণ সংকুচিত করেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 21,
+      "arabic": "الْبَاسِطُ",
+      "transliterationEn": "Al Baasit",
+      "meaningEn": "The Reliever",
+      "transliterationBn": "আল-বাসিত",
+      "meaningBn": "প্রসারণকারী",
+      "explanationBn": "প্রজ্ঞা অনুযায়ী রিযিক, প্রশান্তি ও অনুগ্রহ প্রসারিত করেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 22,
+      "arabic": "الْخَافِضُ",
+      "transliterationEn": "Al Khaafid",
+      "meaningEn": "The Abaser",
+      "transliterationBn": "আল-খাফিদ",
+      "meaningBn": "অবনতকারী",
+      "explanationBn": "অহংকারী ও অবাধ্যদের মর্যাদা অবনত করেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 23,
+      "arabic": "الرَّافِعُ",
+      "transliterationEn": "Ar Raafi'",
+      "meaningEn": "The Exalter",
+      "transliterationBn": "আর-রাফি",
+      "meaningBn": "উন্নীতকারী",
+      "explanationBn": "মুমিন ও বিনয়ীদের মর্যাদা সমুন্নত করেন।",
+      "reference": "কুরআন/হাদীস (সূরা আল-আনআম ৬:৮৩; তিরমিযী)"
+    },
+    {
+      "number": 24,
+      "arabic": "الْمُعِزُّ",
+      "transliterationEn": "Al Mu'iz",
+      "meaningEn": "The Bestower of Honour",
+      "transliterationBn": "আল-মুইয",
+      "meaningBn": "সম্মানদাতা",
+      "explanationBn": "যাকে ইচ্ছা সম্মান ও মর্যাদায় ভূষিত করেন।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা আলে-ইমরান ৩:২৬)"
+    },
+    {
+      "number": 25,
+      "arabic": "المُذِلُّ",
+      "transliterationEn": "Al Mudhil",
+      "meaningEn": "The Humiliator",
+      "transliterationBn": "আল-মুযিল",
+      "meaningBn": "অসম্মানকারী",
+      "explanationBn": "যাকে ইচ্ছা অপমানিত ও লাঞ্ছিত করেন।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা আলে-ইমরান ৩:২৬)"
+    },
+    {
+      "number": 26,
+      "arabic": "السَّمِيعُ",
+      "transliterationEn": "As Samee'",
+      "meaningEn": "The Hearer of all",
+      "transliterationBn": "আস-সামী",
+      "meaningBn": "সর্বশ্রোতা",
+      "explanationBn": "ছোট-বড় ও গোপন-প্রকাশ্য সকল শব্দ ও দোয়া শোনেন।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১২৭)"
+    },
+    {
+      "number": 27,
+      "arabic": "الْبَصِيرُ",
+      "transliterationEn": "Al Baseer",
+      "meaningEn": "The Seer of all",
+      "transliterationBn": "আল-বাসীর",
+      "meaningBn": "সর্বদ্রষ্টা",
+      "explanationBn": "সৃষ্টির প্রতিটি কাজ ও অবস্থা সুস্পষ্টভাবে দেখেন।",
+      "reference": "কুরআন (সূরা আশ-শুরা ৪২:১১)"
+    },
+    {
+      "number": 28,
+      "arabic": "الْحَكَمُ",
+      "transliterationEn": "Al Hakam",
+      "meaningEn": "The Judge",
+      "transliterationBn": "আল-হাকাম",
+      "meaningBn": "চূড়ান্ত বিচারক",
+      "explanationBn": "সকল বিষয়ের ন্যায়সংগত ও চূড়ান্ত ফয়সালাকারী।",
+      "reference": "কুরআন/হাদীস (সূরা আল-আনআম ৬:১১৪)"
+    },
+    {
+      "number": 29,
+      "arabic": "الْعَدْلُ",
+      "transliterationEn": "Al 'Adl",
+      "meaningEn": "The Just",
+      "transliterationBn": "আল-আদল",
+      "meaningBn": "পরম ন্যায়পরায়ণ",
+      "explanationBn": "তাঁর ফয়সালায় বিন্দুমাত্র জুলুম বা পক্ষপাত নেই।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 30,
+      "arabic": "اللَّطِيفُ",
+      "transliterationEn": "Al Lateef",
+      "meaningEn": "The Subtle One",
+      "transliterationBn": "আল-লাতীফ",
+      "meaningBn": "সূক্ষ্মদর্শী ও স্নেহশীল",
+      "explanationBn": "অতি সূক্ষ্ম বিষয়েও জ্ঞাত এবং বান্দাদের প্রতি কোমল অনুগ্রহশীল।",
+      "reference": "কুরআন (সূরা আল-আনআম ৬:১০৩)"
+    },
+    {
+      "number": 31,
+      "arabic": "الْخَبِيرُ",
+      "transliterationEn": "Al Khabeer",
+      "meaningEn": "The All Aware",
+      "transliterationBn": "আল-খাবীর",
+      "meaningBn": "সর্ববিষয়ে অবহিত",
+      "explanationBn": "প্রতিটি কাজের অন্তর্নিহিত বাস্তবতা সম্পর্কে অবগত।",
+      "reference": "কুরআন (সূরা আল-মুলক ৬৭:১৪)"
+    },
+    {
+      "number": 32,
+      "arabic": "الْحَلِيمُ",
+      "transliterationEn": "Al Haleem",
+      "meaningEn": "The Forebearing",
+      "transliterationBn": "আল-হালীম",
+      "meaningBn": "মহাসহিষ্ণু",
+      "explanationBn": "বান্দার ভুল দেখেও তৎক্ষণাৎ শাস্তি না দিয়ে তাওবার সুযোগ দেন।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৩৫)"
+    },
+    {
+      "number": 33,
+      "arabic": "الْعَظِيمُ",
+      "transliterationEn": "Al 'Azeem",
+      "meaningEn": "The Maginificent",
+      "transliterationBn": "আল-আযীম",
+      "meaningBn": "মহামহান",
+      "explanationBn": "মর্যাদা, ক্ষমতা ও গৌরবে অতুলনীয়।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৫৫)"
+    },
+    {
+      "number": 34,
+      "arabic": "الْغَفُورُ",
+      "transliterationEn": "Al Ghafoor",
+      "meaningEn": "The Great Forgiver",
+      "transliterationBn": "আল-গাফূর",
+      "meaningBn": "অতি ক্ষমাশীল",
+      "explanationBn": "বান্দার গুনাহ আবৃত করে দয়ার সাথে ক্ষমা করেন।",
+      "reference": "কুরআন (সূরা আয-যুমার ৩৯:৫৩)"
+    },
+    {
+      "number": 35,
+      "arabic": "الشَّكُورُ",
+      "transliterationEn": "Ash Shakoor",
+      "meaningEn": "The Rewarder of Thankfulness",
+      "transliterationBn": "আশ-শাকূর",
+      "meaningBn": "গুণগ্রাহী ও প্রতিদানদাতা",
+      "explanationBn": "সামান্য নেক আমলেরও বহুগুণ প্রতিদান দেন।",
+      "reference": "কুরআন (সূরা ফাতির ৩৫:৩০)"
+    },
+    {
+      "number": 36,
+      "arabic": "الْعَلِيُّ",
+      "transliterationEn": "Al 'Aliyy",
+      "meaningEn": "The Highest",
+      "transliterationBn": "আল-আলী",
+      "meaningBn": "সর্বোচ্চ",
+      "explanationBn": "মর্যাদা ও সত্তায় সকল কিছুর ঊর্ধ্বে।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৫৫)"
+    },
+    {
+      "number": 37,
+      "arabic": "الْكَبِيرُ",
+      "transliterationEn": "Al Kabeer",
+      "meaningEn": "The Greatest",
+      "transliterationBn": "আল-কাবীর",
+      "meaningBn": "সর্ববৃহৎ",
+      "explanationBn": "সকল সৃষ্টি ও শক্তির তুলনায় মহামহান।",
+      "reference": "কুরআন (সূরা আর-রাদ ১৩:৯)"
+    },
+    {
+      "number": 38,
+      "arabic": "الْحَفِيظُ",
+      "transliterationEn": "Al Hafeez",
+      "meaningEn": "The Preserver",
+      "transliterationBn": "আল-হাফীয",
+      "meaningBn": "মহাসংরক্ষক",
+      "explanationBn": "সমগ্র বিশ্বজগৎ ও আমলসমূহ যথাযথভাবে সংরক্ষণ করেন।",
+      "reference": "কুরআন (সূরা হুদ ১১:৫৭)"
+    },
+    {
+      "number": 39,
+      "arabic": "المُقيِت",
+      "transliterationEn": "Al Muqeet",
+      "meaningEn": "The Nourisher",
+      "transliterationBn": "আল-মুকীত",
+      "meaningBn": "সর্বশক্তিমান ও পুষ্টিদাতা",
+      "explanationBn": "সকল সৃষ্টির জীবনধারণের উপকরণ সরবরাহ করেন।",
+      "reference": "কুরআন (সূরা আন-নিসা ৪:৮৫)"
+    },
+    {
+      "number": 40,
+      "arabic": "الْحسِيبُ",
+      "transliterationEn": "Al Haseeb",
+      "meaningEn": "The Reckoner",
+      "transliterationBn": "আল-হাসীব",
+      "meaningBn": "হিসাবগ্রহণকারী ও যথেষ্ট",
+      "explanationBn": "সকল আমলের সূক্ষ্ম হিসাব নেন এবং মুমিনদের জন্য যথেষ্ট।",
+      "reference": "কুরআন (সূরা আন-নিসা ৪:৬)"
+    },
+    {
+      "number": 41,
+      "arabic": "الْجَلِيلُ",
+      "transliterationEn": "Al Jaleel",
+      "meaningEn": "The Majestic",
+      "transliterationBn": "আল-জালীল",
+      "meaningBn": "মহাগৌরবময়",
+      "explanationBn": "অসীম মহিমা ও মর্যাদার অধিকারী।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 42,
+      "arabic": "الْكَرِيمُ",
+      "transliterationEn": "Al Kareem",
+      "meaningEn": "The Generous",
+      "transliterationBn": "আল-কারীম",
+      "meaningBn": "মহাউদার ও দয়ালু",
+      "explanationBn": "তাঁর দান ও উদারতার কোনো সীমা নেই।",
+      "reference": "কুরআন (সূরা আল-ইনফিতার ৮২:৬)"
+    },
+    {
+      "number": 43,
+      "arabic": "الرَّقِيبُ",
+      "transliterationEn": "Ar Raqeeb",
+      "meaningEn": "The Watchful One",
+      "transliterationBn": "আর-রাকীব",
+      "meaningBn": "সতর্ক পর্যবেক্ষক",
+      "explanationBn": "সকল মুহূর্তে বান্দার অবস্থা পর্যবেক্ষণ করেন।",
+      "reference": "কুরআন (সূরা আন-নিসা ৪:১)"
+    },
+    {
+      "number": 44,
+      "arabic": "الْمُجِيبُ",
+      "transliterationEn": "Al Mujeeb",
+      "meaningEn": "The Responder to Prayer",
+      "transliterationBn": "আল-মুজীব",
+      "meaningBn": "দোয়া কবুলকারী",
+      "explanationBn": "বান্দার ডাকে ও প্রার্থনায় সাড়া দেন।",
+      "reference": "কুরআন (সূরা হুদ ১১:৬১)"
+    },
+    {
+      "number": 45,
+      "arabic": "الْوَاسِعُ",
+      "transliterationEn": "Al Waasi'",
+      "meaningEn": "The All Comprehending",
+      "transliterationBn": "আল-ওয়াসি",
+      "meaningBn": "সর্বব্যাপী ও প্রাচুর্যময়",
+      "explanationBn": "তাঁর জ্ঞান, করুণা ও দান সীমাহীনভাবে বিস্তৃত।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১১৫)"
+    },
+    {
+      "number": 46,
+      "arabic": "الْحَكِيمُ",
+      "transliterationEn": "Al Hakeem",
+      "meaningEn": "The Perfectly Wise",
+      "transliterationBn": "আল-হাকীম",
+      "meaningBn": "মহাপ্রজ্ঞাময়",
+      "explanationBn": "তাঁর প্রতিটি সৃষ্টি ও বিধান নিখুঁত প্রজ্ঞায় পরিপূর্ণ।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১২৯)"
+    },
+    {
+      "number": 47,
+      "arabic": "الْوَدُودُ",
+      "transliterationEn": "Al Wudood",
+      "meaningEn": "The Loving One",
+      "transliterationBn": "আল-ওয়াদূদ",
+      "meaningBn": "পরম প্রেমময়",
+      "explanationBn": "নেক বান্দাদের ভালোবাসেন এবং তাঁদের ভালোবাসা লাভ করেন।",
+      "reference": "কুরআন (সূরা আল-বুরুজ ৮৫:১৪)"
+    },
+    {
+      "number": 48,
+      "arabic": "الْمَجِيدُ",
+      "transliterationEn": "Al Majeed",
+      "meaningEn": "The Most Glorious One",
+      "transliterationBn": "আল-মাজীদ",
+      "meaningBn": "মহামহিমান্বিত",
+      "explanationBn": "সর্বোচ্চ সম্মান, গৌরব ও প্রশংসার অধিকারী।",
+      "reference": "কুরআন (সূরা হুদ ১১:৭৩)"
+    },
+    {
+      "number": 49,
+      "arabic": "الْبَاعِثُ",
+      "transliterationEn": "Al Baa'ith",
+      "meaningEn": "The Resurrector",
+      "transliterationBn": "আল-বাইস",
+      "meaningBn": "পুনরুত্থানকারী",
+      "explanationBn": "কিয়ামতের দিন সকল মৃতকে পুনরুজ্জীবিত করবেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 50,
+      "arabic": "الشَّهِيدُ",
+      "transliterationEn": "Ash Shaheed",
+      "meaningEn": "The Witness",
+      "transliterationBn": "আশ-শাহীদ",
+      "meaningBn": "সর্বসাক্ষী",
+      "explanationBn": "সকল ঘটনা ও কাজের প্রত্যক্ষ সাক্ষী।",
+      "reference": "কুরআন (সূরা আল-বুরুজ ৮৫:৯)"
+    },
+    {
+      "number": 51,
+      "arabic": "الْحَقُّ",
+      "transliterationEn": "Al Haqq",
+      "meaningEn": "The Truth",
+      "transliterationBn": "আল-হাক্ক",
+      "meaningBn": "পরম সত্য",
+      "explanationBn": "তাঁর সত্তা, বাণী ও প্রতিশ্রুতি চিরন্তন সত্য।",
+      "reference": "কুরআন (সূরা আল-হজ ২২:৬২)"
+    },
+    {
+      "number": 52,
+      "arabic": "الْوَكِيلُ",
+      "transliterationEn": "Al Wakeel",
+      "meaningEn": "The Trustee",
+      "transliterationBn": "আল-ওয়াকীল",
+      "meaningBn": "পরম নির্ভরযোগ্য তত্ত্বাবধায়ক",
+      "explanationBn": "যাঁর ওপর পূর্ণ আস্থা ও ভরসা রাখা যায়।",
+      "reference": "কুরআন (সূরা আলে-ইমরান ৩:১৭৩)"
+    },
+    {
+      "number": 53,
+      "arabic": "الْقَوِيُّ",
+      "transliterationEn": "Al Qawiyy",
+      "meaningEn": "The Possessor of all strength",
+      "transliterationBn": "আল-কাউইয়্যু",
+      "meaningBn": "মহাশক্তিমান",
+      "explanationBn": "অসীম ও অক্ষয় শক্তির অধিকারী।",
+      "reference": "কুরআন (সূরা আল-হজ ২২:৭৪)"
+    },
+    {
+      "number": 54,
+      "arabic": "الْمَتِينُ",
+      "transliterationEn": "Al Mateen",
+      "meaningEn": "The Forceful",
+      "transliterationBn": "আল-মাতীন",
+      "meaningBn": "অটল ও দৃঢ়",
+      "explanationBn": "যাঁর শক্তি ও দৃঢ়তা কখনো দুর্বল হয় না।",
+      "reference": "কুরআন (সূরা আয-যারিয়াত ৫১:৫৮)"
+    },
+    {
+      "number": 55,
+      "arabic": "الْوَلِيُّ",
+      "transliterationEn": "Al Waliyy",
+      "meaningEn": "The Protector",
+      "transliterationBn": "আল-ওয়ালী",
+      "meaningBn": "পরম অভিভাবক ও বন্ধু",
+      "explanationBn": "মুমিনদের সাহায্যকারী ও রক্ষাকর্তা।",
+      "reference": "কুরআন (সূরা আশ-শুরা ৪২:২৮)"
+    },
+    {
+      "number": 56,
+      "arabic": "الْحَمِيدُ",
+      "transliterationEn": "Al Hameed",
+      "meaningEn": "The Praised",
+      "transliterationBn": "আল-হামীদ",
+      "meaningBn": "সর্বপ্রশংসিত",
+      "explanationBn": "সকল অবস্থায় ও সকল সৃষ্টি থেকে প্রশংসার যোগ্য।",
+      "reference": "কুরআন (সূরা ইবরাহীম ১৪:১)"
+    },
+    {
+      "number": 57,
+      "arabic": "الْمُحْصِي",
+      "transliterationEn": "Al Muhsi",
+      "meaningEn": "The Appraiser",
+      "transliterationBn": "আল-মুহসী",
+      "meaningBn": "সর্বগণনাকারী",
+      "explanationBn": "সৃষ্টির প্রতিটি অণু ও আমল তাঁর গণনায় সুনির্দিষ্ট।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা জিন ৭২:২৮)"
+    },
+    {
+      "number": 58,
+      "arabic": "الْمُبْدِئُ",
+      "transliterationEn": "Al Mubdi",
+      "meaningEn": "The Originator",
+      "transliterationBn": "আল-মুবদী",
+      "meaningBn": "আদি স্রষ্টা",
+      "explanationBn": "কোনো পূর্ব নমুনা ছাড়াই সৃষ্টির সূচনাকারী।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 59,
+      "arabic": "الْمُعِيدُ",
+      "transliterationEn": "Al Mu'eed",
+      "meaningEn": "The Restorer",
+      "transliterationBn": "আল-মুঈদ",
+      "meaningBn": "পুনঃসৃষ্টিকারী",
+      "explanationBn": "মৃত্যুর পর সকল সৃষ্টিকে পুনরায় সৃষ্টি করবেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 60,
+      "arabic": "الْمُحْيِي",
+      "transliterationEn": "Al Muhiy",
+      "meaningEn": "The Giver of life",
+      "transliterationBn": "আল-মুহয়ী",
+      "meaningBn": "জীবনদানকারী",
+      "explanationBn": "সকল জীব ও মৃত হৃদয়ে জীবন সঞ্চার করেন।",
+      "reference": "কুরআন/হাদীস (সূরা আর-রুম ৩০:৫০)"
+    },
+    {
+      "number": 61,
+      "arabic": "اَلْمُمِيتُ",
+      "transliterationEn": "Al Mumeet",
+      "meaningEn": "The Taker of life",
+      "transliterationBn": "আল-মুমীত",
+      "meaningBn": "মৃত্যুদানকারী",
+      "explanationBn": "নির্ধারিত সময়ে সকল জীবের মৃত্যু ঘটান।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা আল-মুলক ৬৭:২)"
+    },
+    {
+      "number": 62,
+      "arabic": "الْحَيُّ",
+      "transliterationEn": "Al Haiyy",
+      "meaningEn": "The Ever Living",
+      "transliterationBn": "আল-হাইয়্যু",
+      "meaningBn": "চিরঞ্জীব",
+      "explanationBn": "যাঁর মৃত্যু বা শেষ নেই; সর্বদা জীবন্ত।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৫৫)"
+    },
+    {
+      "number": 63,
+      "arabic": "الْقَيُّومُ",
+      "transliterationEn": "Al Qayyoom",
+      "meaningEn": "The Self Existing",
+      "transliterationBn": "আল-কাইয়্যূম",
+      "meaningBn": "চিরস্থায়ী ধারক",
+      "explanationBn": "নিজে স্বয়ংসম্পূর্ণ এবং সমগ্র সৃষ্টিকে ধারণ করেন।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:২৫৫)"
+    },
+    {
+      "number": 64,
+      "arabic": "الْوَاجِدُ",
+      "transliterationEn": "Al Waajid",
+      "meaningEn": "The Finder",
+      "transliterationBn": "আল-ওয়াজিদ",
+      "meaningBn": "সর্বলাভকারী ও স্বয়ংসম্পূর্ণ",
+      "explanationBn": "কোনো কিছুরই তাঁর অভাব নেই।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 65,
+      "arabic": "الْمَاجِدُ",
+      "transliterationEn": "Al Maajid",
+      "meaningEn": "The Glorious",
+      "transliterationBn": "আল-মাজিদ",
+      "meaningBn": "মহামর্যাদাবান",
+      "explanationBn": "অসীম গৌরব ও মর্যাদার অধিকারী।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 66,
+      "arabic": "الْواحِدُ",
+      "transliterationEn": "Al Waahid",
+      "meaningEn": "The Only One",
+      "transliterationBn": "আল-ওয়াহিদ",
+      "meaningBn": "এক ও অদ্বিতীয়",
+      "explanationBn": "তাঁর সত্তা, গুণ ও ইবাদতে কোনো শরীক নেই।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১৬৩)"
+    },
+    {
+      "number": 67,
+      "arabic": "اَلاَحَدُ",
+      "transliterationEn": "Al Ahad",
+      "meaningEn": "The One",
+      "transliterationBn": "আল-আহাদ",
+      "meaningBn": "একক",
+      "explanationBn": "সর্বতোভাবে একক ও অতুলনীয়।",
+      "reference": "কুরআন (সূরা আল-ইখলাস ১১২:১)"
+    },
+    {
+      "number": 68,
+      "arabic": "الصَّمَدُ",
+      "transliterationEn": "As Samad",
+      "meaningEn": "The Supreme Provider",
+      "transliterationBn": "আস-সামাদ",
+      "meaningBn": "অমুখাপেক্ষী",
+      "explanationBn": "সকলেই তাঁর মুখাপেক্ষী, তিনি কারো মুখাপেক্ষী নন।",
+      "reference": "কুরআন (সূরা আল-ইখলাস ১১২:২)"
+    },
+    {
+      "number": 69,
+      "arabic": "الْقَادِرُ",
+      "transliterationEn": "Al Qaadir",
+      "meaningEn": "The Powerful",
+      "transliterationBn": "আল-কাদির",
+      "meaningBn": "সর্বশক্তিমান",
+      "explanationBn": "তিনি যা ইচ্ছা করতে পূর্ণ সক্ষম।",
+      "reference": "কুরআন (সূরা আল-আনআম ৬:৬৫)"
+    },
+    {
+      "number": 70,
+      "arabic": "الْمُقْتَدِرُ",
+      "transliterationEn": "Al Muqtadir",
+      "meaningEn": "The Creator of all power",
+      "transliterationBn": "আল-মুকতাদির",
+      "meaningBn": "পূর্ণ ক্ষমতাবান",
+      "explanationBn": "সকল কিছুর ওপর অপ্রতিরোধ্য ক্ষমতার অধিকারী।",
+      "reference": "কুরআন (সূরা আল-কামার ৫৪:৪২)"
+    },
+    {
+      "number": 71,
+      "arabic": "الْمُقَدِّمُ",
+      "transliterationEn": "Al Muqaddim",
+      "meaningEn": "The Expediter",
+      "transliterationBn": "আল-মুকাদ্দিম",
+      "meaningBn": "অগ্রগামীকারী",
+      "explanationBn": "প্রজ্ঞা অনুযায়ী যাকে ইচ্ছা অগ্রগামী করেন।",
+      "reference": "হাদীস (সহীহ বুখারী ও মুসলিম দোয়া; তিরমিযী)"
+    },
+    {
+      "number": 72,
+      "arabic": "الْمُؤَخِّرُ",
+      "transliterationEn": "Al Mu’akhir",
+      "meaningEn": "The Delayer",
+      "transliterationBn": "আল-মুআখখির",
+      "meaningBn": "বিলম্বকারী",
+      "explanationBn": "প্রজ্ঞা অনুযায়ী যাকে ইচ্ছা বিলম্বিত বা পশ্চাতে রাখেন।",
+      "reference": "হাদীস (সহীহ বুখারী ও মুসলিম দোয়া; তিরমিযী)"
+    },
+    {
+      "number": 73,
+      "arabic": "الأوَّلُ",
+      "transliterationEn": "Al Awwal",
+      "meaningEn": "The First",
+      "transliterationBn": "আল-আউয়াল",
+      "meaningBn": "সর্বপ্রথম",
+      "explanationBn": "তাঁর পূর্বে কোনো কিছুই ছিল না; অনাদি।",
+      "reference": "কুরআন (সূরা আল-হাদীদ ৫৭:৩)"
+    },
+    {
+      "number": 74,
+      "arabic": "الآخِرُ",
+      "transliterationEn": "Al Aakhir",
+      "meaningEn": "The Last",
+      "transliterationBn": "আল-আখির",
+      "meaningBn": "সর্বশেষ",
+      "explanationBn": "তাঁর পরে কোনো কিছুই থাকবে না; অনন্ত।",
+      "reference": "কুরআন (সূরা আল-হাদীদ ৫৭:৩)"
+    },
+    {
+      "number": 75,
+      "arabic": "الظَّاهِرُ",
+      "transliterationEn": "Az Zaahir",
+      "meaningEn": "The Manifest",
+      "transliterationBn": "আয-যাহির",
+      "meaningBn": "সর্বোপরি প্রকাশ্য",
+      "explanationBn": "তাঁর নিদর্শন ও কর্তৃত্ব সর্বত্র সুস্পষ্ট।",
+      "reference": "কুরআন (সূরা আল-হাদীদ ৫৭:৩)"
+    },
+    {
+      "number": 76,
+      "arabic": "الْبَاطِنُ",
+      "transliterationEn": "Al Baatin",
+      "meaningEn": "The Hidden",
+      "transliterationBn": "আল-বাতিন",
+      "meaningBn": "গোপন ও অন্তর্যামী",
+      "explanationBn": "ইন্দ্রিয়গ্রাহ্য নয় কিন্তু সকল কিছুর অন্তরতম জ্ঞাত।",
+      "reference": "কুরআন (সূরা আল-হাদীদ ৫৭:৩)"
+    },
+    {
+      "number": 77,
+      "arabic": "الْوَالِي",
+      "transliterationEn": "Al Waali",
+      "meaningEn": "The Governor",
+      "transliterationBn": "আল-ওয়ালী (শাসক)",
+      "meaningBn": "একমাত্র শাসক ও পরিচালক",
+      "explanationBn": "সমগ্র বিশ্বজগতের প্রকৃত পরিচালক।",
+      "reference": "কুরআন/হাদীস (সূরা আর-রাদ ১৩:১১)"
+    },
+    {
+      "number": 78,
+      "arabic": "الْمُتَعَالِي",
+      "transliterationEn": "Al Muta’ali",
+      "meaningEn": "The Supreme One",
+      "transliterationBn": "আল-মুতাআলী",
+      "meaningBn": "সর্বোচ্চ ও সমুন্নত",
+      "explanationBn": "সকল সৃষ্টির কল্পনা ও বৈশিষ্ট্যের ঊর্ধ্বে।",
+      "reference": "কুরআন (সূরা আর-রাদ ১৩:৯)"
+    },
+    {
+      "number": 79,
+      "arabic": "الْبَرُّ",
+      "transliterationEn": "Al Barr",
+      "meaningEn": "The Doer of Good",
+      "transliterationBn": "আল-বার্র",
+      "meaningBn": "মহা অনুগ্রহকারী ও কল্যাণময়",
+      "explanationBn": "বান্দাদের প্রতি তাঁর কল্যাণ ও অনুগ্রহ অপরিসীম।",
+      "reference": "কুরআন (সূরা আত-তূর ৫২:২৮)"
+    },
+    {
+      "number": 80,
+      "arabic": "التَّوَابُ",
+      "transliterationEn": "At Tawwaab",
+      "meaningEn": "The Guide to Repentence",
+      "transliterationBn": "আত-তাওয়াব",
+      "meaningBn": "তাওবা কবুলকারী",
+      "explanationBn": "অনুতপ্ত বান্দাদের তাওবা বারবার কবুল করেন।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:৩৭)"
+    },
+    {
+      "number": 81,
+      "arabic": "الْمُنْتَقِمُ",
+      "transliterationEn": "Al Muntaqim",
+      "meaningEn": "The Avenger",
+      "transliterationBn": "আল-মুনতাকিম",
+      "meaningBn": "প্রতিশোধ গ্রহণকারী",
+      "explanationBn": "সত্য ও ন্যায়বিচারের স্বার্থে অত্যাচারীদের যথাযথ শাস্তি দেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 82,
+      "arabic": "العَفُوُّ",
+      "transliterationEn": "Al Afuww",
+      "meaningEn": "The Forgiver",
+      "transliterationBn": "আল-আফুওয়ু",
+      "meaningBn": "পাপমোচনকারী",
+      "explanationBn": "গুনাহসমূহ সম্পূর্ণ মুছে দেন ও ক্ষমা করেন।",
+      "reference": "কুরআন (সূরা আন-নিসা ৪:৯৯)"
+    },
+    {
+      "number": 83,
+      "arabic": "الرَّؤُوفُ",
+      "transliterationEn": "Ar Ra’oof",
+      "meaningEn": "The Clement",
+      "transliterationBn": "আর-রাউফ",
+      "meaningBn": "পরম স্নেহশীল",
+      "explanationBn": "বান্দাদের প্রতি অত্যন্ত দয়াশীল ও কোমল।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১৪৩)"
+    },
+    {
+      "number": 84,
+      "arabic": "مَالِكُ الْمُلْكِ",
+      "transliterationEn": "Maalik Ul Mulk",
+      "meaningEn": "The Owner / Soverign of All",
+      "transliterationBn": "মালিকুল মুলক",
+      "meaningBn": "সকল রাজত্বের অধিপতি",
+      "explanationBn": "সার্বভৌম রাজত্ব ও শাসনের একচ্ছত্র মালিক।",
+      "reference": "কুরআন (সূরা আলে-ইমরান ৩:২৬)"
+    },
+    {
+      "number": 85,
+      "arabic": "ذُوالْجَلاَلِ وَالإكْرَامِ",
+      "transliterationEn": "Dhu Al Jalaali Wa Al Ikraam",
+      "meaningEn": "Possessor of Majesty and Bounty",
+      "transliterationBn": "যুল জালালি ওয়াল ইকরাম",
+      "meaningBn": "মহিমা ও সম্মানের অধিকারী",
+      "explanationBn": "অসীম মহত্ত্ব, মর্যাদা ও অনুগ্রহের মালিক।",
+      "reference": "কুরআন (সূরা আর-রহমান ৫৫:২৭, ৭৮)"
+    },
+    {
+      "number": 86,
+      "arabic": "الْمُقْسِطُ",
+      "transliterationEn": "Al Muqsit",
+      "meaningEn": "The Equitable One",
+      "transliterationBn": "আল-মুকসিত",
+      "meaningBn": "ন্যায়বিচার প্রতিষ্ঠাকারী",
+      "explanationBn": "সকল বিষয়ে পূর্ণ ইনসাফ ও সাম্য বজায় রাখেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 87,
+      "arabic": "الْجَامِعُ",
+      "transliterationEn": "Al Jaami'",
+      "meaningEn": "The Gatherer",
+      "transliterationBn": "আল-জামি",
+      "meaningBn": "একত্রিতকারী",
+      "explanationBn": "কিয়ামতের দিন সকল মানুষকে হিসাবের জন্য একত্র করবেন।",
+      "reference": "কুরআন (সূরা আলে-ইমরান ৩:৯)"
+    },
+    {
+      "number": 88,
+      "arabic": "الْغَنِيُّ",
+      "transliterationEn": "Al Ghaniyy",
+      "meaningEn": "The Rich One",
+      "transliterationBn": "আল-গানীয়্যু",
+      "meaningBn": "মহাঅভাবমুক্ত ও ধনী",
+      "explanationBn": "সকল কিছুর ঊর্ধ্বে; কারো মুখাপেক্ষী নন।",
+      "reference": "কুরআন (সূরা ফাতির ৩৫:১৫)"
+    },
+    {
+      "number": 89,
+      "arabic": "الْمُغْنِي",
+      "transliterationEn": "Al Mughi",
+      "meaningEn": "The Enricher",
+      "transliterationBn": "আল-মুগনী",
+      "meaningBn": "অভাবমুক্তকারী",
+      "explanationBn": "বান্দাকে নিজের অনুগ্রহে সমৃদ্ধ ও স্বাবলম্বী করেন।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা আন-নাজম ৫৩:৪৮)"
+    },
+    {
+      "number": 90,
+      "arabic": "اَلْمَانِعُ",
+      "transliterationEn": "Al Maani'",
+      "meaningEn": "The Preventer of harm",
+      "transliterationBn": "আল-মানি",
+      "meaningBn": "প্রতিরোধকারী",
+      "explanationBn": "প্রজ্ঞা অনুযায়ী অকল্যাণ ও ক্ষতি প্রতিরোধ করেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 91,
+      "arabic": "الضَّارَّ",
+      "transliterationEn": "Ad Daaarr",
+      "meaningEn": "The Creator of the harmful",
+      "transliterationBn": "আদ-দারর",
+      "meaningBn": "ক্ষতি সৃষ্টিকারী (প্রজ্ঞা অনুসারে)",
+      "explanationBn": "তাঁর অনুমতি ছাড়া কোনো ক্ষতি কাউকে স্পর্শ করতে পারে না।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 92,
+      "arabic": "النَّافِعُ",
+      "transliterationEn": "An Naafi’",
+      "meaningEn": "The Bestower of Benefits",
+      "transliterationBn": "আন-নাফি",
+      "meaningBn": "কল্যাণদানকারী",
+      "explanationBn": "সকল প্রকার কল্যাণ ও উপকার কেবল তাঁরই পক্ষ থেকে আসে।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 93,
+      "arabic": "النُّورُ",
+      "transliterationEn": "An Noor",
+      "meaningEn": "The Light",
+      "transliterationBn": "আন-নূর",
+      "meaningBn": "মহাআলোক",
+      "explanationBn": "আসমান ও জমিন এবং মুমিনদের হৃদয়কে আলোকিতকারী।",
+      "reference": "কুরআন (সূরা আন-নূর ২৪:৩৫)"
+    },
+    {
+      "number": 94,
+      "arabic": "الْهَادِي",
+      "transliterationEn": "Al Haadi",
+      "meaningEn": "The Guider",
+      "transliterationBn": "আল-হাদী",
+      "meaningBn": "পথপ্রদর্শক",
+      "explanationBn": "সঠিক পথ ও সত্যের দিকে হিদায়াত দানকারী।",
+      "reference": "কুরআন (সূরা আল-ফুরকান ২৫:৩১)"
+    },
+    {
+      "number": 95,
+      "arabic": "الْبَدِيعُ",
+      "transliterationEn": "Al Badi'",
+      "meaningEn": "The Originator",
+      "transliterationBn": "আল-বাদী",
+      "meaningBn": "অনন্য উদ্ভাবক",
+      "explanationBn": "পূর্ব কোনো উদাহরণ ছাড়াই আসমান ও জমিনের স্রষ্টা।",
+      "reference": "কুরআন (সূরা আল-বাকারা ২:১১৭)"
+    },
+    {
+      "number": 96,
+      "arabic": "اَلْبَاقِي",
+      "transliterationEn": "Al Baaqi",
+      "meaningEn": "The Everlasting One",
+      "transliterationBn": "আল-বাকী",
+      "meaningBn": "চিরস্থায়ী",
+      "explanationBn": "সব কিছু ধ্বংস হলেও তিনি চিরকাল বিদ্যমান থাকবেন।",
+      "reference": "হাদীস (তিরমিযী; অর্থ: সূরা আর-রহমান ৫৫:২৭)"
+    },
+    {
+      "number": 97,
+      "arabic": "الْوَارِثُ",
+      "transliterationEn": "Al Waarith",
+      "meaningEn": "The Inhertior",
+      "transliterationBn": "আল-ওয়ারিস",
+      "meaningBn": "সর্বোত্তম উত্তরাধিকারী",
+      "explanationBn": "সব কিছুর অবসানে সবকিছুর চূড়ান্ত অধিকারী তিনি।",
+      "reference": "কুরআন (সূরা আল-হিজর ১৫:২৩)"
+    },
+    {
+      "number": 98,
+      "arabic": "الرَّشِيدُ",
+      "transliterationEn": "Ar Rasheed",
+      "meaningEn": "The Most Righteous Guide",
+      "transliterationBn": "আর-রাশীদ",
+      "meaningBn": "সঠিক পথনির্দেশক",
+      "explanationBn": "যাঁর সকল সিদ্ধান্ত ও পথনির্দেশনা প্রজ্ঞাপূর্ণ ও নির্ভুল।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    },
+    {
+      "number": 99,
+      "arabic": "الصَّبُورُ",
+      "transliterationEn": "As Saboor",
+      "meaningEn": "The Patient One",
+      "transliterationBn": "আস-সাবূর",
+      "meaningBn": "মহাধৈর্যশীল",
+      "explanationBn": "বান্দাদের অপরাধের পরও ধৈর্যসহকারে সুযোগ ও অবকাশ দেন।",
+      "reference": "হাদীস (তিরমিযী বর্ণিত আসমাউল হুসনা তালিকা)"
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "version": "1.0.0",
+  "disclaimerBn": "এই গাইডটি শিক্ষামূলক ও প্রাথমিক প্রস্তুতির জন্য তৈরি। হজ ও উমরাহর বহু মাসআলায় হানাফি, শাফেঈ, মালেকী ও হাম্বলি মাজহাবের মধ্যে বৈধ মতপার্থক্য রয়েছে। সফরের পূর্বে নির্ভরযোগ্য আলেম বা মুফতির পরামর্শ গ্রহণ করুন এবং সৌদি কর্তৃপক্ষের সর্বশেষ বিধিমালা যাচাই করুন।",
+  "disclaimerEn": "This guide is for educational preparation. Several rulings of Hajj and Umrah have valid differences across the Hanafi, Shafi'i, Maliki, and Hanbali schools. Consult a qualified scholar before travel and verify current pilgrimage regulations.",
+  "hajjSteps": [
+    {
+      "id": "hajj-intro",
+      "order": 1,
+      "dayLabelBn": "পরিচিতি",
+      "dayLabelEn": "Introduction",
+      "ruling": "info",
+      "titleBn": "হজের পরিচিতি ও গুরুত্ব",
+      "titleEn": "Introduction & Obligation of Hajj",
+      "summaryBn": "সামর্থ্যবান প্রতিটি প্রাপ্তবয়স্ক ও সুস্থ মুমিনের ওপর জীবনে একবার হজ ফরজ। এটি ইসলামের পঞ্চম স্তম্ভ।",
+      "summaryEn": "Hajj is the fifth pillar of Islam, obligatory once in a lifetime for every adult Muslim who has the physical and financial ability.",
+      "detailsBn": "কুরআনে আল্লাহ তাআলা বলেন: মানুষের মধ্যে যারা সেখানে (কাবায়) পৌঁছার সামর্থ্য রাখে, আল্লাহর উদ্দেশ্যে সেই ঘরের হজ করা তাদের ওপর ফরজ (সূরা আলে-ইমরান ৩:৯৭)। হজ আত্মশুদ্ধি, বিনয় ও মুসলিম উম্মাহর ঐক্যের প্রতীক।",
+      "fiqhNoteBn": "হানাফি মাজহাবে সামর্থ্য অর্জন হলে দ্রুত হজ আদায় করা ফরজ (তাখীর না করা উত্তম); শাফেঈ মাজহাবে জীবনে যেকোনো সময় আদায়ের সুযোগ থাকে।",
+      "dua": null
+    },
+    {
+      "id": "hajj-types",
+      "order": 2,
+      "dayLabelBn": "প্রকারভেদ",
+      "dayLabelEn": "Types",
+      "ruling": "info",
+      "titleBn": "হজের তিন প্রকার (তামাত্তু, কিরান, ইফরাদ)",
+      "titleEn": "Three Types of Hajj",
+      "summaryBn": "নিয়ত ও কুরবানির ভিত্তিতে হজ তিন প্রকার: তামাত্তু, কিরান ও ইফরাদ।",
+      "summaryEn": "Based on intention and sacrifice, Hajj is performed in three forms: Tamattu', Qiran, and Ifrad.",
+      "detailsBn": "১) তামাত্তু: শাওয়াল/যিলকদ/যিলহজে উমরাহর ইহরাম বেঁধে উমরাহ শেষ করে হালাল হওয়া, এরপর ৮ যিলহজ পুনরায় হজের ইহরাম বাঁধা (কুরবানি ওয়াজিব)। ২) কিরান: একই ইহরামে উমরাহ ও হজ একসাথে আদায় (কুরবানি ওয়াজিব)। ৩) ইফরাদ: কেবল হজের নিয়তে ইহরাম বাঁধা (কুরবানি ওয়াজিব নয়, তবে নফল হিসেবে উত্তম)।",
+      "fiqhNoteBn": "বাংলাদেশসহ অধিকাংশ বহিরাগত হাজী সহজতার কারণে তামাত্তু হজ পালন করেন।",
+      "dua": null
+    },
+    {
+      "id": "hajj-prep",
+      "order": 3,
+      "dayLabelBn": "প্রস্তুতি",
+      "dayLabelEn": "Preparation",
+      "ruling": "recommended",
+      "titleBn": "হজের পূর্বপ্রস্তুতি ও তাওবা",
+      "titleEn": "Spiritual & Practical Preparation",
+      "summaryBn": "খাঁটি নিয়ত, তাওবা, ঋণ পরিশোধ বা অনুমতি, এবং প্রয়োজনীয় কাগজপত্র ও শারীরিক প্রস্তুতি নিন।",
+      "summaryEn": "Renew your intention, seek forgiveness, settle debts, obtain travel documents, and prepare physically.",
+      "detailsBn": "সফরের আগে মানুষের হক আদায় করুন, আত্মীয়স্বজনের কাছ থেকে দোয়া ও ক্ষমা নিন। হজের আরকান, ওয়াজিব ও নিষিদ্ধ বিষয়গুলো ভালোভাবে শিখে নিন।",
+      "fiqhNoteBn": "হালাল উপার্জনের অর্থ দিয়ে হজ আদায় করা জরুরি।",
+      "dua": null
+    },
+    {
+      "id": "hajj-miqat",
+      "order": 4,
+      "dayLabelBn": "মীকাত",
+      "dayLabelEn": "Miqat",
+      "ruling": "essential",
+      "titleBn": "মীকাত ও ইহরামের সীমারেখা",
+      "titleEn": "Crossing the Miqat",
+      "summaryBn": "মীকাত অতিক্রমের আগেই ইহরাম বাঁধা ওয়াজিব। বাংলাদেশ থেকে আকাশপথে যাঁরা যান, তাঁদের মীকাত সাধারণত ইয়ালামলাম।",
+      "summaryEn": "Entering Ihram before crossing the designated Miqat boundary is required. Flights from Bangladesh normally pass Yalamlam.",
+      "detailsBn": "বিমান থেকে ঘোষণার আগেই ওযু করে সেলাইবিহীন কাপড় পরে নেওয়া উত্তম। মদীনায় আগে গেলে মদীনা থেকে মক্কায় আসার সময় যুল-হুলাইফা (আবিয়ারে আলী) মীকাত হিসেবে ব্যবহৃত হয়।",
+      "fiqhNoteBn": "বিনা ইহরামে মীকাত অতিক্রম করলে দম (জরিমানা) ওয়াজিব হয়, যদি পুনরায় মীকাতে ফিরে ইহরাম না বাঁধা হয়।",
+      "dua": null
+    },
+    {
+      "id": "hajj-ihram",
+      "order": 5,
+      "dayLabelBn": "৮ যিলহজ পূর্ব",
+      "dayLabelEn": "Ihram",
+      "ruling": "obligatory",
+      "titleBn": "ইহরাম ও নিয়ত",
+      "titleEn": "Entering Ihram & Intention",
+      "summaryBn": "গোসল করে সুগন্ধি ব্যবহার (ইহরামের কাপড়ে নয়, শরীরে), পুরুষের জন্য সেলাইবিহীন সাদা চাদর ও নারীর জন্য স্বাভাবিক শালীন পোশাক, এবং হজের নিয়ত।",
+      "summaryEn": "Perform ghusl, wear Ihram garments (two unstitched white sheets for men; modest everyday clothing for women), and make the intention for Hajj.",
+      "detailsBn": "ইহরাম অবস্থায় নিষিদ্ধ: চুল বা নখ কাটা, সুগন্ধি ব্যবহার, পুরুষের জন্য সেলাইযুক্ত পোশাক ও মাথা ঢাকা, শিকার করা, ঝগড়া-বিবাদ ও স্বামী-স্ত্রীর বিশেষ সম্পর্ক।",
+      "fiqhNoteBn": "নিয়তের সাথে তালবিয়া পড়লেই ইহরাম সম্পন্ন হয় (হানাফি মাজহাবে নিয়ত + যিকির/তালবিয়া শর্ত)।",
+      "dua": {
+        "arabic": "لَبَّيْكَ اللَّهُمَّ حَجًّا",
+        "pronunciationBn": "লাব্বাইকা আল্লা-হুম্মা হাজ্জান।",
+        "meaningBn": "হে আল্লাহ! আমি হজের জন্য আপনার দরবারে উপস্থিত।",
+        "meaningEn": "O Allah, here I am answering Your call for Hajj.",
+        "reference": "সহীহ মুসলিম, কিতাবুল হজ"
+      }
+    },
+    {
+      "id": "hajj-talbiyah",
+      "order": 6,
+      "dayLabelBn": "ইহরাম থেকে ১০ যিলহজ",
+      "dayLabelEn": "Talbiyah",
+      "ruling": "sunnah",
+      "titleBn": "তালবিয়া পাঠ",
+      "titleEn": "Reciting the Talbiyah",
+      "summaryBn": "পুরুষরা উচ্চস্বরে এবং নারীরা নিম্নস্বরে তালবিয়া পাঠ করবেন। ১০ যিলহজ বড় জামরায় কঙ্কর নিক্ষেপের আগ পর্যন্ত পড়ুন।",
+      "summaryEn": "Men recite aloud and women softly until stoning Jamrah al-Aqabah on 10 Dhu al-Hijjah.",
+      "detailsBn": "চলাফেরা, ওঠা-বসা ও নামাজের পর বেশি বেশি তালবিয়া পাঠ করা হজের অন্যতম গুরুত্বপূর্ণ সুন্নত।",
+      "fiqhNoteBn": "তালবিয়া পাঠ ইহরাম অবস্থায় ঈমান ও বিনয় জাগ্রত রাখে।",
+      "dua": {
+        "arabic": "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ",
+        "pronunciationBn": "লাব্বাইকা আল্লা-হুম্মা লাব্বাইক, লাব্বাইকা লা- শারীকা লাকা লাব্বাইক, ইন্নাল হামদা ওয়ান্নি'মাতা লাকা ওয়াল মুলক, লা- শারীকা লাক।",
+        "meaningBn": "আমি হাজির হে আল্লাহ! আমি হাজির। আপনার কোনো শরীক নেই, আমি হাজির। নিশ্চয় সমস্ত প্রশংসা, নিয়ামত ও রাজত্ব কেবল আপনারই; আপনার কোনো শরীক নেই।",
+        "meaningEn": "Here I am, O Allah, here I am. Here I am, You have no partner, here I am. Verily all praise, grace, and sovereignty belong to You; You have no partner.",
+        "reference": "সহীহ বুখারী ও সহীহ মুসলিম"
+      }
+    },
+    {
+      "id": "hajj-mina",
+      "order": 7,
+      "dayLabelBn": "৮ যিলহজ",
+      "dayLabelEn": "8 Dhu al-Hijjah",
+      "ruling": "sunnah",
+      "titleBn": "মিনা (ইয়াওমুত তারউইয়া)",
+      "titleEn": "Stay in Mina (8th Dhu al-Hijjah)",
+      "summaryBn": "৮ যিলহজ সকালে মিনায় পৌঁছে যোহর, আসর, মাগরিব, এশা এবং ৯ যিলহজের ফজর আদায় ও রাত্রিযাপন করুন।",
+      "summaryEn": "Proceed to Mina on the 8th, perform Dhuhr, Asr, Maghrib, Isha, stay overnight, and pray Fajr on the 9th.",
+      "detailsBn": "মিনায় মুসাফির হাজীগণ চার রাকাত ফরজ নামাজ দুই রাকাত করে কসর আদায় করবেন। বেশি বেশি তালবিয়া, যিকির ও কুরআন তিলাওয়াত করুন।",
+      "fiqhNoteBn": "৮ যিলহজ মিনায় অবস্থান সুন্নতে মুয়াক্কাদাহ; ৯ যিলহজ সূর্যোদয়ের পর আরাফার উদ্দেশ্যে রওনা হতে হয়।",
+      "dua": null
+    },
+    {
+      "id": "hajj-arafah",
+      "order": 8,
+      "dayLabelBn": "৯ যিলহজ",
+      "dayLabelEn": "9 Dhu al-Hijjah",
+      "ruling": "obligatory",
+      "titleBn": "আরাফায় অবস্থান (হজের প্রধান রুকন)",
+      "titleEn": "Standing at Arafah (Wuquf)",
+      "summaryBn": "আরাফায় অবস্থান করা হজের সর্বপ্রধান ফরজ। নবী (ﷺ) বলেছেন: 'হজ হলো আরাফা'।",
+      "summaryEn": "Standing at Arafah is the core pillar of Hajj. The Prophet (ﷺ) said: 'Hajj is Arafah.'",
+      "detailsBn": "যোহরের ওয়াক্ত থেকে সূর্যাস্ত পর্যন্ত আরাফার সীমানার ভেতর অবস্থান করুন। মসজিদে নামিরাহ বা নিজ তাঁবুতে যোহর ও আসর আদায় করে সূর্যাস্ত পর্যন্ত কান্নাকাটি, তাওবা ও দোয়ায় মগ্ন থাকুন। সূর্যাস্তের আগে আরাফা ত্যাগ করবেন না।",
+      "fiqhNoteBn": "হানাফি মাজহাবে মাগরিব পড়া ছাড়াই সূর্যাস্তের পর মুযদালিফায় গিয়ে মাগরিব ও এশা একসাথে পড়া ওয়াজিব।",
+      "dua": {
+        "arabic": "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+        "pronunciationBn": "লা- ইলা-হা ইল্লাল্লা-হু ওয়াহদাহূ লা- শারীকা লাহূ, লাহুল মুলকু ওয়ালাহুল হামদু ওয়াহুওয়া 'আলা- কুল্লি শাইয়িন ক্বাদীর।",
+        "meaningBn": "আল্লাহ ছাড়া কোনো সত্য উপাস্য নেই, তিনি একক, তাঁর কোনো শরীক নেই। রাজত্ব তাঁরই, প্রশংসা তাঁরই এবং তিনি সবকিছুর ওপর ক্ষমতাবান।",
+        "meaningEn": "None has the right to be worshipped except Allah alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent.",
+        "reference": "জামে তিরমিযী (আরাফার দিনের শ্রেষ্ঠ দোয়া)"
+      }
+    },
+    {
+      "id": "hajj-muzdalifah",
+      "order": 9,
+      "dayLabelBn": "৯ যিলহজ রাত",
+      "dayLabelEn": "Night of 9th",
+      "ruling": "essential",
+      "titleBn": "মুযদালিফায় রাত্রিযাপন ও কঙ্কর সংগ্রহ",
+      "titleEn": "Night at Muzdalifah",
+      "summaryBn": "মাগরিব ও এশা একত্রে আদায় করে খোলা আকাশের নিচে রাত্রিযাপন করুন এবং জামরায় নিক্ষেপের জন্য ছোট কঙ্কর সংগ্রহ করুন।",
+      "summaryEn": "Pray Maghrib and Isha together, rest overnight, pray Fajr early, and gather pebbles for Jamarat.",
+      "detailsBn": "১০ যিলহজের জন্য ৭টি, এবং ১১, ১২ (ও ১৩) তারিখের জন্য যথাক্রমে ২১টি করে মোট ৪৯টি (বা ১৩ তারিখসহ ৭০টি) ছোলাদানার মতো ছোট পাথর সংগ্রহ করা যায়। ফজরের পর সূর্যোদয়ের আগ পর্যন্ত যিকির ও দোয়া করুন।",
+      "fiqhNoteBn": "দুর্বল, অসুস্থ ও নারীদের জন্য মধ্যরাতের পর মিনার উদ্দেশ্যে রওনা হওয়ার অনুমতি রয়েছে।",
+      "dua": null
+    },
+    {
+      "id": "hajj-rami",
+      "order": 10,
+      "dayLabelBn": "১০–১২/১৩ যিলহজ",
+      "dayLabelEn": "10–13 Dhu al-Hijjah",
+      "ruling": "essential",
+      "titleBn": "রামী আল-জামারাত (কঙ্কর নিক্ষেপ)",
+      "titleEn": "Stoning the Jamarat",
+      "summaryBn": "১০ যিলহজ শুধু বড় জামরায় (জামরাতুল আকাবা) ৭টি কঙ্কর নিক্ষেপ করুন। ১১ ও ১২ (এবং থাকলে ১৩) যিলহজ ছোট, মধ্যম ও বড় — তিন জামরায় ৭টি করে নিক্ষেপ করুন।",
+      "summaryEn": "On the 10th, stone only Jamrah al-Aqabah with 7 pebbles. On the 11th and 12th (and 13th if staying), stone all three Jamarat with 7 pebbles each.",
+      "detailsBn": "প্রতিটি কঙ্কর নিক্ষেপের সময় 'বিসমিল্লাহি আল্লাহু আকবার' বলুন। ভিড়ের সময় ধৈর্য ও নিরাপত্তা বজায় রাখুন এবং কারো ক্ষতি না হয় সেদিকে খেয়াল রাখুন।",
+      "fiqhNoteBn": "হানাফি মাজহাবে ১০ তারিখে (১) কঙ্কর, (২) কুরবানি, (৩) মাথা মুণ্ডন — এই ধারাবাহিকতা বজায় রাখা ওয়াজিব।",
+      "dua": {
+        "arabic": "اللَّهُ أَكْبَرُ",
+        "pronunciationBn": "আল্লা-হু আকবার (প্রতিটি কঙ্কর নিক্ষেপের সময়)।",
+        "meaningBn": "আল্লাহ সর্বশ্রেষ্ঠ।",
+        "meaningEn": "Allah is the Greatest.",
+        "reference": "সহীহ বুখারী, কিতাবুল হজ"
+      }
+    },
+    {
+      "id": "hajj-halq",
+      "order": 11,
+      "dayLabelBn": "১০ যিলহজ",
+      "dayLabelEn": "10 Dhu al-Hijjah",
+      "ruling": "essential",
+      "titleBn": "কুরবানি ও হলক বা কসর",
+      "titleEn": "Sacrifice & Halq / Taqsir",
+      "summaryBn": "তামাত্তু ও কিরান হাজীরা হাদই (কুরবানি) করবেন; এরপর পুরুষরা মাথা মুণ্ডন (হলক) বা চুল ছোট (কসর) করবেন এবং নারীরা আঙুলের এক কর পরিমাণ চুল কাটবেন।",
+      "summaryEn": "Tamattu' and Qiran pilgrims offer the sacrifice, then men shave (Halq) or trim (Taqsir) their hair; women trim a fingertip length.",
+      "detailsBn": "হলক/কসর সম্পন্ন হলে প্রাথমিক হালাল (তাহাল্লুলুল আউয়াল) অর্জিত হয়; তখন স্বামী-স্ত্রীর বিশেষ সম্পর্ক ছাড়া ইহরামের অন্যান্য নিষেধাজ্ঞা উঠে যায়।",
+      "fiqhNoteBn": "পুরুষদের জন্য মাথা মুণ্ডানো (হলক) চুল ছোট করার চেয়ে অধিক উত্তম।",
+      "dua": null
+    },
+    {
+      "id": "hajj-tawaf",
+      "order": 12,
+      "dayLabelBn": "১০–১২ যিলহজ",
+      "dayLabelEn": "10–12 Dhu al-Hijjah",
+      "ruling": "obligatory",
+      "titleBn": "তাওয়াফে যিয়ারত (তাওয়াফুল ইফাদা)",
+      "titleEn": "Tawaf al-Ifadah (Ziyarah)",
+      "summaryBn": "কাবা শরীফের চারপাশে ৭ চক্কর তাওয়াফ করা হজের অন্যতম ফরজ রুকন। এরপর মাকামে ইবরাহীমের পেছনে (বা মসজিদুল হারামের যেকোনো স্থানে) ২ রাকাত নামাজ পড়ুন।",
+      "summaryEn": "Performing 7 circuits around the Kaaba is a required pillar of Hajj, followed by 2 rak'ahs of prayer.",
+      "detailsBn": "হাজরে আসওয়াদ থেকে শুরু করে বাম পাশে কাবা রেখে ৭ চক্কর সম্পন্ন করুন। ভিড় না থাকলে হাজরে আসওয়াদে চুম্বন বা স্পর্শ, নতুবা দূর থেকে ইশারা করে 'বিসমিল্লাহি আল্লাহু আকবার' বলুন।",
+      "fiqhNoteBn": "হানাফি মাজহাবে তাওয়াফে যিয়ারত ১০ থেকে ১২ যিলহজ সূর্যাস্তের মধ্যে সম্পন্ন করা ওয়াজিব।",
+      "dua": {
+        "arabic": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+        "pronunciationBn": "রাব্বানা- আ-তিনা- ফিদ্দুনইয়া- হাসানাতাওঁ ওয়াফিল আ-খিরাতি হাসানাতাওঁ ওয়াক্বিনা- 'আযা-বান্না-র।",
+        "meaningBn": "হে আমাদের রব! আমাদের দুনিয়ায় কল্যাণ দান করুন এবং আখিরাতেও কল্যাণ দান করুন আর আমাদের জাহান্নামের আযাব থেকে রক্ষা করুন।",
+        "meaningEn": "Our Lord, grant us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
+        "reference": "সূরা আল-বাকারা ২:২০১ (রুকনে ইয়ামানী ও হাজরে আসওয়াদের মাঝে)"
+      }
+    },
+    {
+      "id": "hajj-sai",
+      "order": 13,
+      "dayLabelBn": "তাওয়াফের পর",
+      "dayLabelEn": "After Tawaf",
+      "ruling": "essential",
+      "titleBn": "সাফা ও মারওয়ার সাঈ",
+      "titleEn": "Sa'i between Safa and Marwah",
+      "summaryBn": "সাফা পাহাড় থেকে শুরু করে মারওয়া পর্যন্ত ৭টি চক্কর সম্পন্ন করুন (মারওয়ায় শেষ হবে)।",
+      "summaryEn": "Walk 7 laps between the hills of Safa and Marwah, starting at Safa and finishing at Marwah.",
+      "detailsBn": "পুরুষরা দুটি সবুজ চিহ্নিত স্থানের মাঝে স্বাভাবিকের চেয়ে একটু দ্রুত হাঁটবেন (রমল); নারীরা স্বাভাবিকভাবে হাঁটবেন। সাঈর সময় কুরআন তিলাওয়াত, যিকির ও ব্যক্তিগত দোয়া করুন।",
+      "fiqhNoteBn": "শাফেঈ ও হাম্বলি মাজহাবে সাঈ ফরজ/রুকন; হানাফি মাজহাবে এটি ওয়াজিব।",
+      "dua": {
+        "arabic": "إِنَّ الصَّفَا وَالْمَرْوَةَ مِن شَعَائِرِ اللَّهِ",
+        "pronunciationBn": "ইন্নাস্ সাফা- ওয়াল মারওয়াতা মিন শা'আ-ইরিল্লা-হ।",
+        "meaningBn": "নিশ্চয় সাফা ও মারওয়া আল্লাহর নিদর্শনসমূহের অন্তর্ভুক্ত।",
+        "meaningEn": "Indeed, as-Safa and al-Marwah are among the symbols of Allah.",
+        "reference": "সূরা আল-বাকারা ২:১৫৮ (সাফায় উঠে প্রথমবার)"
+      }
+    },
+    {
+      "id": "hajj-completion",
+      "order": 14,
+      "dayLabelBn": "বিদায়",
+      "dayLabelEn": "Completion",
+      "ruling": "essential",
+      "titleBn": "তাওয়াফে বিদা ও হজের সমাপ্তি",
+      "titleEn": "Farewell Tawaf & Completion",
+      "summaryBn": "মক্কা ত্যাগের পূর্বে বহিরাগত হাজীদের জন্য তাওয়াফে বিদা (বিদায়ী তাওয়াফ) আদায় করা ওয়াজিব।",
+      "summaryEn": "Before departing Makkah, non-resident pilgrims perform the Farewell Tawaf (Tawaf al-Wada').",
+      "detailsBn": "হজ শেষে আল্লাহর দরবারে কবুলিয়াতের দোয়া করুন এবং জীবনজুড়ে হজের শিক্ষা, বিনয় ও তাকওয়া বজায় রাখুন।",
+      "fiqhNoteBn": "ঋতুমতী নারীদের জন্য তাওয়াফে বিদা মওকুফ।",
+      "dua": null
+    }
+  ],
+  "umrahSteps": [
+    {
+      "id": "umrah-intro",
+      "order": 1,
+      "dayLabelBn": "পরিচিতি",
+      "dayLabelEn": "Overview",
+      "ruling": "info",
+      "titleBn": "উমরাহর সংক্ষিপ্ত পরিচিতি",
+      "titleEn": "Introduction to Umrah",
+      "summaryBn": "উমরাহ হলো কাবা শরীফ যিয়ারতের ছোট হজ, যা বছরের যেকোনো সময় আদায় করা যায়।",
+      "summaryEn": "Umrah is the lesser pilgrimage to the Kaaba, which can be performed at any time of the year.",
+      "detailsBn": "উমরাহর মূল কাজ চারটি: (১) ইহরাম, (২) তাওয়াফ, (৩) সাঈ এবং (৪) হলক বা কসর।",
+      "fiqhNoteBn": "হানাফি মাজহাবে জীবনে একবার উমরাহ সুন্নাতে মুয়াক্কাদাহ; শাফেঈ ও হাম্বলি মাজহাবে ফরজ।",
+      "dua": null
+    },
+    {
+      "id": "umrah-prep",
+      "order": 2,
+      "dayLabelBn": "প্রস্তুতি",
+      "dayLabelEn": "Preparation",
+      "ruling": "recommended",
+      "titleBn": "পরিচ্ছন্নতা ও ইহরামের প্রস্তুতি",
+      "titleEn": "Cleanliness & Ghusl",
+      "summaryBn": "নখ ও অবাঞ্ছিত লোম কেটে গোসল করুন, সুগন্ধি কেবল শরীরে ব্যবহার করুন এবং ইহরামের পোশাক পরিধান করুন।",
+      "summaryEn": "Trim nails, perform ghusl, apply scent to the body only (not garments), and wear Ihram attire.",
+      "detailsBn": "সম্ভব হলে ওযু অবস্থায় মীকাত অতিক্রমের আগেই দুই রাকাত নফল (ইহরামের) নামাজ পড়ুন (মাকরূহ ওয়াক্ত ছাড়া)।",
+      "fiqhNoteBn": "ইহরামের কাপড়ে সুগন্ধি লাগানো যাবে না।",
+      "dua": null
+    },
+    {
+      "id": "umrah-ihram",
+      "order": 3,
+      "dayLabelBn": "মীকাতে",
+      "dayLabelEn": "At Miqat",
+      "ruling": "obligatory",
+      "titleBn": "উমরাহর নিয়ত ও তালবিয়া",
+      "titleEn": "Intention & Talbiyah",
+      "summaryBn": "মীকাত অতিক্রমের আগে উমরাহর নিয়ত করে তালবিয়া পাঠ করুন।",
+      "summaryEn": "Make the intention for Umrah before crossing the Miqat and begin reciting Talbiyah.",
+      "detailsBn": "মসজিদুল হারামে পৌঁছে তাওয়াফ শুরু করার আগ পর্যন্ত তালবিয়া চালিয়ে যান।",
+      "fiqhNoteBn": "নিয়তের পর ইহরামের সকল নিষেধাজ্ঞা কার্যকর হয়।",
+      "dua": {
+        "arabic": "لَبَّيْكَ اللَّهُمَّ عُمْرَةً",
+        "pronunciationBn": "লাব্বাইকা আল্লা-হুম্মা 'উমরাতান।",
+        "meaningBn": "হে আল্লাহ! আমি উমরাহর জন্য আপনার দরবারে উপস্থিত।",
+        "meaningEn": "O Allah, here I am answering Your call for Umrah.",
+        "reference": "সহীহ মুসলিম"
+      }
+    },
+    {
+      "id": "umrah-enter-haram",
+      "order": 4,
+      "dayLabelBn": "মসজিদুল হারাম",
+      "dayLabelEn": "Masjid al-Haram",
+      "ruling": "sunnah",
+      "titleBn": "মসজিদুল হারামে প্রবেশ",
+      "titleEn": "Entering Masjid al-Haram",
+      "summaryBn": "ডান পা দিয়ে বিনয়ের সাথে প্রবেশ করে মসজিদে প্রবেশের সুন্নত দোয়া পড়ুন।",
+      "summaryEn": "Enter with the right foot in humility and recite the dua for entering the mosque.",
+      "detailsBn": "প্রথমবার কাবা শরীফ দেখে হাত তুলে মনের আন্তরিক দোয়া করুন এবং নিজের ও উম্মাহর কল্যাণ কামনা করুন।",
+      "fiqhNoteBn": "তাওয়াফ শুরু করার পূর্বে ওযু থাকা আবশ্যক।",
+      "dua": {
+        "arabic": "اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ",
+        "pronunciationBn": "আল্লা-হুম্মাফ্তাহ্লী আবওয়া-বা রাহমাতিক।",
+        "meaningBn": "হে আল্লাহ! আমার জন্য আপনার রহমতের দরজাসমূহ খুলে দিন।",
+        "meaningEn": "O Allah, open for me the doors of Your mercy.",
+        "reference": "সহীহ মুসলিম"
+      }
+    },
+    {
+      "id": "umrah-tawaf",
+      "order": 5,
+      "dayLabelBn": "তাওয়াফ",
+      "dayLabelEn": "Tawaf",
+      "ruling": "obligatory",
+      "titleBn": "তাওয়াফ (৭ চক্কর)",
+      "titleEn": "Tawaf (7 Circuits)",
+      "summaryBn": "পুরুষরা ডান কাঁধ খুলে (ইযতিবা) প্রথম ৩ চক্কর হালকা দ্রুতগতিতে (রমল) এবং বাকি ৪ চক্কর স্বাভাবিকভাবে ৭ চক্কর সম্পন্ন করবেন।",
+      "summaryEn": "Men observe Idtiba' and walk briskly (Ramal) in the first 3 circuits, completing 7 circuits counterclockwise.",
+      "detailsBn": "হাজরে আসওয়াদ থেকে শুরু করে হাজরে আসওয়াদে প্রতিটি চক্কর শেষ হবে। প্রতিটি চক্করে নির্দিষ্ট কোনো বাধ্যতামূলক দোয়া নেই; নিজের ভাষায় বা কুরআন-হাদীসের যেকোনো দোয়া পড়তে পারেন।",
+      "fiqhNoteBn": "তাওয়াফকালে কাবার দিকে বুক ফেরানো থেকে বিরত থাকুন; রুকনে ইয়ামানী ও হাজরে আসওয়াদের মাঝে 'রাব্বানা আতিনা...' দোয়াটি সুন্নত।",
+      "dua": {
+        "arabic": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+        "pronunciationBn": "রাব্বানা- আ-তিনা- ফিদ্দুনইয়া- হাসানাতাওঁ ওয়াফিল আ-খিরাতি হাসানাতাওঁ ওয়াক্বিনা- 'আযা-বান্না-র।",
+        "meaningBn": "হে আমাদের রব! আমাদের দুনিয়ায় কল্যাণ দান করুন এবং আখিরাতেও কল্যাণ দান করুন আর জাহান্নামের আযাব থেকে রক্ষা করুন।",
+        "meaningEn": "Our Lord, grant us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.",
+        "reference": "সূরা আল-বাকারা ২:২০১"
+      }
+    },
+    {
+      "id": "umrah-zamzam",
+      "order": 6,
+      "dayLabelBn": "নামাজ ও যমযম",
+      "dayLabelEn": "Prayer & Zamzam",
+      "ruling": "essential",
+      "titleBn": "২ রাকাত নামাজ ও যমযম পান",
+      "titleEn": "2 Rak'ahs & Zamzam",
+      "summaryBn": "ডান কাঁধ ঢেকে মাকামে ইবরাহীমের পেছনে (অথবা হারামের যেকোনো খালি স্থানে) ২ রাকাত তাওয়াফের নামাজ আদায় করুন এবং যমযম পানি পান করুন।",
+      "summaryEn": "Cover the right shoulder, pray 2 rak'ahs behind Maqam Ibrahim (or anywhere in the Haram), and drink Zamzam.",
+      "detailsBn": "যমযম পানি কিবলামুখী হয়ে তিন শ্বাসে পরিতৃপ্ত হয়ে পান করুন এবং উপকারী জ্ঞান, প্রশস্ত রিযিক ও রোগমুক্তির দোয়া করুন।",
+      "fiqhNoteBn": "নামাজের প্রথম রাকাতে সূরা কাফিরুন ও দ্বিতীয় রাকাতে সূরা ইখলাস পড়া উত্তম।",
+      "dua": null
+    },
+    {
+      "id": "umrah-sai",
+      "order": 7,
+      "dayLabelBn": "সাঈ",
+      "dayLabelEn": "Sa'i",
+      "ruling": "obligatory",
+      "titleBn": "সাফা ও মারওয়ায় ৭ চক্কর সাঈ",
+      "titleEn": "Sa'i (Safa & Marwah)",
+      "summaryBn": "সাফা পাহাড় থেকে মারওয়া পর্যন্ত গিয়ে ১ চক্কর; এভাবে ৭ম চক্কর মারওয়ায় শেষ হবে।",
+      "summaryEn": "Begin at Safa, walk to Marwah (1 lap), and continue until completing the 7th lap at Marwah.",
+      "detailsBn": "সবুজ বাতির মাঝে পুরুষরা কিছুটা দ্রুত হাঁটবেন। নারীরা সম্পূর্ণ পথ স্বাভাবিক গতিতে হাঁটবেন। সাঈর জন্য ওযু থাকা উত্তম হলেও শর্ত নয়।",
+      "fiqhNoteBn": "সাঈ শেষে নির্দিষ্ট কোনো নামাজ নেই।",
+      "dua": {
+        "arabic": "إِنَّ الصَّفَا وَالْمَرْوَةَ مِن شَعَائِرِ اللَّهِ",
+        "pronunciationBn": "ইন্নাস্ সাফা- ওয়াল মারওয়াতা মিন শা'আ-ইরিল্লা-হ।",
+        "meaningBn": "নিশ্চয় সাফা ও মারওয়া আল্লাহর নিদর্শনসমূহের অন্তর্ভুক্ত।",
+        "meaningEn": "Indeed, as-Safa and al-Marwah are among the symbols of Allah.",
+        "reference": "সূরা আল-বাকারা ২:১৫৮"
+      }
+    },
+    {
+      "id": "umrah-halq",
+      "order": 8,
+      "dayLabelBn": "সমাপ্তি",
+      "dayLabelEn": "Completion",
+      "ruling": "essential",
+      "titleBn": "হলক বা কসর ও ইহরাম ত্যাগ",
+      "titleEn": "Halq / Taqsir & Exit Ihram",
+      "summaryBn": "পুরুষরা পুরো মাথা মুণ্ডাবেন (হলক) বা সম্পূর্ণ মাথার চুল সমানভাবে ছোট করবেন (কসর); নারীরা আঙুলের এক কর পরিমাণ চুল কাটবেন।",
+      "summaryEn": "Men shave or evenly trim their head; women trim about a fingertip length of hair to exit Ihram.",
+      "detailsBn": "এর মাধ্যমেই আপনার উমরাহ সম্পন্ন হলো। এবার স্বাভাবিক পোশাক পরিধান করুন এবং আল্লাহর কাছে কবুলিয়াতের দোয়া করুন।",
+      "fiqhNoteBn": "তাকসির (চুল ছোট করা) করতে হলে মাথার কেবল এক অংশ থেকে নয়, বরং চতুর্দিক থেকে সমানভাবে কাটা উচিত।",
+      "dua": null
+    }
+  ],
+  "checklistCategories": [
+    {
+      "id": "documents",
+      "titleBn": "জরুরি কাগজপত্র",
+      "titleEn": "Documents",
+      "items": [
+        { "id": "doc-passport", "bn": "পাসপোর্ট ও ভিসা কপি (মূল ও ডিজিটাল)", "en": "Passport & Visa (original + copy)" },
+        { "id": "doc-ticket", "bn": "বিমান টিকিট ও হোটেল বুকিং তথ্য", "en": "Flight tickets & hotel booking" },
+        { "id": "doc-vaccine", "bn": "টিকা ও স্বাস্থ্য সনদ", "en": "Vaccination & medical certificates" },
+        { "id": "doc-id", "bn": "জাতীয় পরিচয়পত্র ও জরুরি যোগাযোগ নম্বর", "en": "NID & emergency contact list" }
+      ]
+    },
+    {
+      "id": "ihram",
+      "titleBn": "ইহরাম ও পোশাক",
+      "titleEn": "Ihram & Clothing",
+      "items": [
+        { "id": "ihr-cloth", "bn": "পুরুষের ২ সেট সেলাইবিহীন ইহরামের কাপড়", "en": "Two sets of Ihram garments (men)" },
+        { "id": "ihr-belt", "bn": "ইহরামের বেল্ট ও সেফটি পিন", "en": "Ihram belt & safety pins" },
+        { "id": "ihr-sandal", "bn": "খোলা ও আরামদায়ক স্যান্ডেল", "en": "Open comfortable sandals" },
+        { "id": "ihr-modest", "bn": "নারীদের শালীন, ঢিলেঢালা ও সুতির পোশাক", "en": "Loose breathable modest attire (women)" }
+      ]
+    },
+    {
+      "id": "essentials",
+      "titleBn": "দৈনন্দিন প্রয়োজনীয় সামগ্রী",
+      "titleEn": "Essentials",
+      "items": [
+        { "id": "ess-bag", "bn": "হালকা কাঁধের ব্যাগ ও জুতার ব্যাগ", "en": "Small crossbody bag & shoe pouch" },
+        { "id": "ess-soap", "bn": "সুগন্ধিবিহীন সাবান ও ভ্যাসলিন", "en": "Unscented soap & petroleum jelly" },
+        { "id": "ess-bottle", "bn": "পানির বোতল ও ছাতা", "en": "Reusable water bottle & umbrella" },
+        { "id": "ess-charger", "bn": "পাওয়ার ব্যাংক ও চার্জার অ্যাডাপ্টার", "en": "Power bank & travel adapter" }
+      ]
+    },
+    {
+      "id": "health",
+      "titleBn": "স্বাস্থ্য ও চিকিৎসা",
+      "titleEn": "Health",
+      "items": [
+        { "id": "hlt-meds", "bn": "নিয়মিত প্রয়োজনীয় ওষুধ (প্রেসক্রিপশনসহ)", "en": "Regular medications + prescription" },
+        { "id": "hlt-ors", "bn": "ওরস্যালাইন, জ্বর-সর্দি ও ব্যথার প্রাথমিক ওষুধ", "en": "ORS packets & basic first-aid" },
+        { "id": "hlt-mask", "bn": "ফেস মাস্ক ও হ্যান্ড স্যানিটাইজার (সুগন্ধিবিহীন)", "en": "Face masks & unscented sanitizer" }
+      ]
+    },
+    {
+      "id": "personal",
+      "titleBn": "ইবাদত ও ব্যক্তিগত",
+      "titleEn": "Personal & Worship",
+      "items": [
+        { "id": "per-mat", "bn": "হালকা জায়নামাজ ও তাসবীহ", "en": "Travel prayer mat & tasbih" },
+        { "id": "per-quran", "bn": "পকেট কুরআন বা দোয়ার বই", "en": "Pocket Quran or dua book" },
+        { "id": "per-scissors", "bn": "ছোট কাঁচি (চুল ছোট করার জন্য)", "en": "Small scissors for Taqsir" }
+      ]
+    }
+  ]
+}

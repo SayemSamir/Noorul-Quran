@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -13,6 +14,7 @@ import {
   Loader2,
   Menu,
   MessageSquareText,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -60,6 +62,7 @@ interface HadithRecord {
   bookBn: string;
   bookEn: string;
   number: number;
+  displayNumber?: string;
   arabic: string;
   narrator: string;
   bangla: string;
@@ -80,6 +83,7 @@ interface SavedHadithBookmark {
   bookSlug: string;
   bookBn: string;
   number: number;
+  displayNumber?: string;
   grade: string;
   narrator: string;
   bangla: string;
@@ -109,7 +113,25 @@ interface HadithSearchPayload {
 }
 
 const STORAGE_HADITH_BM = 'noorul_hadith_bookmarks_v1';
-const STORAGE_HADITH_META = 'noorul_hadith_meta_v2';
+const STORAGE_HADITH_META = 'noorul_hadith_meta_v3';
+
+const WEAK_BOOK_SLUGS = new Set([
+  'dhaif-hadis-sirij',
+  'miskate-dhaif-hadis',
+  'ramadaner-durbol-hadis',
+]);
+
+function formatHadithNum(num: number, displayNumber?: string): string {
+  if (displayNumber) return displayNumber;
+  return toBnDigits(num);
+}
+
+function formatChapterRange(c: BookChapterMeta): string {
+  if (c.n === 0 && c.first < 0 && c.last < 0) {
+    return `${toBnDigits(c.first + 1000)} - ${toBnDigits(c.last + 1000)}`;
+  }
+  return `${toBnDigits(c.first)} - ${toBnDigits(c.last)}`;
+}
 
 // Module-level caches persist across tab switches for instant 0ms navigation
 let cachedMetaMemory: HadithMetaPayload | null = null;
@@ -281,7 +303,10 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   // Book reading state
   const [selectedBookSlug, setSelectedBookSlug] = useState<string>('bukhari');
   const [selectedBookChapter, setSelectedBookChapter] = useState<number>(1);
+  const [showBooksOverview, setShowBooksOverview] = useState(false);
+  const [booksOverviewQuery, setBooksOverviewQuery] = useState('');
   const [showBookIntro, setShowBookIntro] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Subject reading state
   const [selectedSubjectSlug, setSelectedSubjectSlug] = useState<string>('salah');
@@ -382,10 +407,10 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
   // Load book chapter hadiths (instant on cache hit + prefetch next page/chapter)
   useEffect(() => {
-    if (mode !== 'books') return;
+    if (mode !== 'books' || showBooksOverview) return;
     const slug = activeBook?.slug ?? selectedBookSlug;
     const chapterNo = activeBookChapterMeta?.n ?? selectedBookChapter;
-    if (!slug || !chapterNo) return;
+    if (!slug || chapterNo === null || chapterNo === undefined) return;
 
     const key = bookFeedKey(slug, chapterNo, page);
     const cached = feedMemoryCache.get(key);
@@ -436,7 +461,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     return () => {
       active = false;
     };
-  }, [mode, activeBook, activeBookChapterMeta, selectedBookSlug, selectedBookChapter, page, uiLang]);
+  }, [mode, showBooksOverview, activeBook, activeBookChapterMeta, selectedBookSlug, selectedBookChapter, page, uiLang, reloadNonce]);
 
   // Load subject chapter hadiths when a sub-chapter is selected (instant on cache hit)
   useEffect(() => {
@@ -482,7 +507,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     return () => {
       active = false;
     };
-  }, [mode, activeSubject, selectedSubjectChapter, page, uiLang]);
+  }, [mode, activeSubject, selectedSubjectChapter, page, uiLang, reloadNonce]);
 
   const runSearch = (qRaw?: string, scopeRaw?: string) => {
     const q = (qRaw ?? globalQuery).trim();
@@ -528,6 +553,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               bookSlug: h.bookSlug,
               bookBn: h.bookBn,
               number: h.number,
+              ...(h.displayNumber ? { displayNumber: h.displayNumber } : {}),
               grade: h.grade,
               narrator: h.narrator,
               bangla: h.bangla,
@@ -544,7 +570,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   const copyHadith = (h: HadithRecord) => {
     const key = `${h.bookSlug}:${h.number}`;
     const txt = [
-      `${h.bookBn} · হাদিস ${toBnDigits(h.number)}${h.grade ? ` [${h.grade}]` : ''}`,
+      `${h.bookBn} · হাদিস ${formatHadithNum(h.number, h.displayNumber)}${h.grade ? ` [${h.grade}]` : ''}`,
       h.arabic,
       h.narrator,
       h.bangla,
@@ -612,7 +638,18 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     );
   }, [activeSubject, chapterTableQuery]);
 
-  // Colors matching iHadis dark screenshots & clean Noorul Quran light theme
+  const filteredOverviewBooks = useMemo(() => {
+    const q = booksOverviewQuery.trim().toLowerCase();
+    if (!q) return books;
+    return books.filter(
+      (b) =>
+        b.bn.toLowerCase().includes(q) ||
+        b.en.toLowerCase().includes(q) ||
+        b.slug.includes(q)
+    );
+  }, [books, booksOverviewQuery]);
+
+  // Colors matching dark/light clean Noorul Quran theme
   const shellBg = dark ? 'bg-[#0b0e0b] text-[#e5e7eb]' : 'bg-[#f4f3ee] text-[#18241d]';
   const sideBg = dark ? 'bg-[#0e120e] border-white/10' : 'bg-white border-[#063120]/10';
   const cardBg = dark ? 'bg-[#121612] border-white/10' : 'bg-white border-[#063120]/10';
@@ -679,11 +716,17 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
         <article className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs ${cardBg}`}>
           {/* Top bar: Book + Number on left | Grade badge + Bookmark + Copy on right */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bengali">
+            <div className="flex items-center flex-wrap gap-2 font-bengali">
               <BookOpen className="w-4 h-4 text-[#22c55e]" />
               <span className="text-[15px] font-bold text-[#22c55e]">
-                {h.bookBn} · {toBnDigits(h.number)}
+                {h.bookBn} · {formatHadithNum(h.number, h.displayNumber)}
               </span>
+              {WEAK_BOOK_SLUGS.has(h.bookSlug) && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                  <AlertTriangle className="w-3 h-3" />
+                  দুর্বল/জাল সংকলন
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -813,10 +856,27 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     );
   };
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (showCloseBtn = false) => (
     <div className="flex flex-col h-full">
-      {/* Top pill toggle inside sidebar (বই/অধ্যায় OR বিষয়/অধ্যায় — matches both screenshots!) */}
+      {/* Top pill toggle inside sidebar (বই/অধ্যায় OR বিষয়/অধ্যায়) */}
       <div className="p-3.5 space-y-3 border-b border-current/8">
+        {showCloseBtn && (
+          <div className="flex items-center justify-between font-bengali">
+            <span className="text-sm font-bold">
+              {mode === 'subjects' ? 'বিষয়ভিত্তিক সূচি' : 'হাদিস সূচি'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSidebarOpenMobile(false)}
+              className={`p-1.5 rounded-lg border cursor-pointer ${
+                dark ? 'border-white/15 bg-white/5' : 'border-[#063120]/15 bg-[#f4f3ee]'
+              }`}
+              aria-label="Close directory"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         <div
           className={`grid grid-cols-2 p-1 rounded-full border ${
             dark ? 'bg-[#090c09] border-white/10' : 'bg-[#f1f2ee] border-[#063120]/10'
@@ -890,12 +950,14 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 type="button"
                 onClick={() => {
                   setSelectedBookSlug(b.slug);
-                  setSelectedBookChapter(1);
+                  setSelectedBookChapter(b.chapters[0]?.n ?? 1);
+                  setShowBooksOverview(false);
                   setPage(1);
                   setMode('books');
                   setSidebarTab('chapters');
                   setSidebarQuery('');
                   setShowBookIntro(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
                   active
@@ -914,10 +976,13 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 >
                   {pad2Bn(idx + 1)}
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold truncate">{b.bn}</p>
-                  <p className="text-[11px] opacity-60">
-                    মোট হাদিস {formatBnNum(b.total)}
+                  <p className="text-[11px] opacity-60 flex items-center gap-1.5">
+                    <span>মোট হাদিস {formatBnNum(b.total)}</span>
+                    {WEAK_BOOK_SLUGS.has(b.slug) && (
+                      <span className="text-amber-600 dark:text-amber-400">· সতর্কতা</span>
+                    )}
                   </p>
                 </div>
               </button>
@@ -933,6 +998,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 type="button"
                 onClick={() => {
                   setSelectedBookChapter(c.n);
+                  setShowBooksOverview(false);
                   setPage(1);
                   setMode('books');
                   setSidebarOpenMobile(false);
@@ -958,7 +1024,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{c.name}</p>
                   <p className="text-[11px] opacity-60">
-                    হাদিস রেঞ্জ: {toBnDigits(c.first)} - {toBnDigits(c.last)}
+                    হাদিস রেঞ্জ: {formatChapterRange(c)}
                   </p>
                 </div>
               </button>
@@ -1062,8 +1128,16 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
   if (metaError) {
     return (
-      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-sm font-bengali">
-        {metaError}
+      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
+        <span>{metaError}</span>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          আবার চেষ্টা করুন
+        </button>
       </div>
     );
   }
@@ -1072,7 +1146,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     <div className={`-mx-3 sm:-mx-6 -my-6 min-h-[calc(100vh-4rem)] ${shellBg}`}>
       {/* Top Mode & Search Bar */}
       <div
-        className={`sticky top-16 z-20 border-b backdrop-blur-md ${
+        className={`sticky top-14 md:top-16 z-20 border-b backdrop-blur-md ${
           dark ? 'bg-[#0b0e0b]/95 border-white/10' : 'bg-white/95 border-[#063120]/10'
         }`}
       >
@@ -1093,8 +1167,10 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               type="button"
               onClick={() => {
                 setMode('books');
-                setSidebarTab('chapters');
+                setShowBooksOverview(true);
+                setSidebarTab('primary');
                 setPage(1);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 mode === 'books'
@@ -1144,7 +1220,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             </button>
           </div>
 
-          {/* Search across all 49,334 hadiths */}
+          {/* Search across all 52,856 hadiths */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1209,15 +1285,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               onClick={() => setSidebarOpenMobile(false)}
             />
             <aside className={`relative z-10 w-[85%] max-w-[320px] h-full border-r ${sideBg}`}>
-              <button
-                type="button"
-                onClick={() => setSidebarOpenMobile(false)}
-                className="absolute right-2 top-2 p-1.5 rounded-lg opacity-70 hover:opacity-100 cursor-pointer z-20"
-                aria-label="Close directory"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              {renderSidebarContent()}
+              {renderSidebarContent(true)}
             </aside>
           </div>
         )}
@@ -1230,17 +1298,17 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               type="button"
               onClick={() => {
                 setMode('books');
-                setSelectedBookSlug('bukhari');
-                setSelectedBookChapter(1);
+                setShowBooksOverview(true);
+                setSidebarTab('primary');
                 setPage(1);
               }}
               className="inline-flex items-center gap-1 text-[#22c55e] hover:underline cursor-pointer"
             >
               <Home className="w-3.5 h-3.5" />
-              হোম
+              সব গ্রন্থ
             </button>
             <ChevronRight className="w-3.5 h-3.5 opacity-50" />
-            {mode === 'books' && activeBook && (
+            {mode === 'books' && !showBooksOverview && activeBook && (
               <>
                 <button
                   type="button"
@@ -1256,6 +1324,11 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                   </>
                 )}
               </>
+            )}
+            {mode === 'books' && showBooksOverview && (
+              <span className="font-semibold opacity-100">
+                হাদিস গ্রন্থ ({toBnDigits(books.length)})
+              </span>
             )}
             {mode === 'subjects' && activeSubject && (
               <>
@@ -1288,8 +1361,92 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             {mode === 'search' && <span>অনুসন্ধান: “{searchSubmitted}”</span>}
           </nav>
 
-          {/* ========== MODE: BOOKS READER (Screenshot 1!) ========== */}
-          {mode === 'books' && activeBook && activeBookChapterMeta && (
+          {/* ========== MODE: ALL HADITH BOOKS OVERVIEW (25 Books) ========== */}
+          {mode === 'books' && showBooksOverview && (
+            <div className="space-y-4 font-bengali">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold">
+                    সকল হাদিস গ্রন্থ ({toBnDigits(books.length)})
+                  </h2>
+                  <p className="text-xs opacity-65 mt-0.5">
+                    মোট সংরক্ষিত হাদিস {formatBnNum(totalHadiths)}টি
+                  </p>
+                </div>
+                <div className="relative sm:w-64">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+                  <input
+                    type="text"
+                    value={booksOverviewQuery}
+                    onChange={(e) => setBooksOverviewQuery(e.target.value)}
+                    placeholder="গ্রন্থ সার্চ করুন..."
+                    className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
+                      dark
+                        ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
+                        : 'bg-white border-[#063120]/15 focus:border-[#15803d]'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {filteredOverviewBooks.map((b, idx) => {
+                  const isWeak = WEAK_BOOK_SLUGS.has(b.slug);
+                  return (
+                    <button
+                      key={b.slug}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBookSlug(b.slug);
+                        setSelectedBookChapter(b.chapters[0]?.n ?? 1);
+                        setShowBooksOverview(false);
+                        setSidebarTab('chapters');
+                        setPage(1);
+                        setShowBookIntro(false);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`group rounded-2xl border p-4 text-left transition cursor-pointer flex items-start gap-3.5 hover:border-[#22c55e]/60 ${cardBg}`}
+                    >
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+                          isWeak
+                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                            : 'bg-[#16a34a]/15 text-[#22c55e]'
+                        }`}
+                      >
+                        {pad2Bn(idx + 1)}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="text-[15px] font-bold leading-snug group-hover:text-[#22c55e] transition">
+                          {b.bn}
+                        </p>
+                        <p className="text-xs opacity-55 truncate">{b.en}</p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] opacity-75">
+                          <span>হাদিস: {formatBnNum(b.total)}</span>
+                          <span>·</span>
+                          <span>অধ্যায়: {toBnDigits(b.chapters.length)}</span>
+                        </div>
+                        {isWeak && (
+                          <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                            <AlertTriangle className="w-3 h-3" />
+                            দুর্বল/জাল হাদিস সংকলন
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {filteredOverviewBooks.length === 0 && (
+                <div className={`rounded-2xl border p-10 text-center opacity-70 ${cardBg}`}>
+                  কোনো গ্রন্থ পাওয়া যায়নি।
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========== MODE: BOOKS READER ========== */}
+          {mode === 'books' && !showBooksOverview && activeBook && activeBookChapterMeta && (
             <>
               {/* Chapter Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2">
@@ -1302,8 +1459,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                       {activeBookChapterMeta.name}
                     </h2>
                     <p className="text-xs opacity-65">
-                      {activeBook.bn} · হাদিস {toBnDigits(activeBookChapterMeta.first)} -{' '}
-                      {toBnDigits(activeBookChapterMeta.last)}
+                      {activeBook.bn} · হাদিস {formatChapterRange(activeBookChapterMeta)}
                     </p>
                   </div>
                 </div>
@@ -1373,12 +1529,26 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               )}
 
               {feedError && !feedLoading && (
-                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm font-bengali">
-                  {feedError}
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
+                  <span>{feedError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReloadNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    আবার চেষ্টা করুন
+                  </button>
                 </div>
               )}
 
-              {!feedLoading && !feedError && (
+              {!feedLoading && !feedError && items.length === 0 && (
+                <div className={`rounded-2xl border p-10 text-center text-sm font-bengali opacity-70 ${cardBg}`}>
+                  এই অধ্যায়ে কোনো হাদিস পাওয়া যায়নি।
+                </div>
+              )}
+
+              {!feedLoading && !feedError && items.length > 0 && (
                 <div className="space-y-4">
                   {items.map((h, idx) =>
                     renderHadithCard(h, idx > 0 ? items[idx - 1].sectionKey : undefined)
@@ -1546,7 +1716,27 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 </div>
               )}
 
-              {!feedLoading && !feedError && (
+              {feedError && !feedLoading && (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
+                  <span>{feedError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReloadNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    আবার চেষ্টা করুন
+                  </button>
+                </div>
+              )}
+
+              {!feedLoading && !feedError && items.length === 0 && (
+                <div className={`rounded-2xl border p-10 text-center text-sm font-bengali opacity-70 ${cardBg}`}>
+                  এই অধ্যায়ে কোনো হাদিস পাওয়া যায়নি।
+                </div>
+              )}
+
+              {!feedLoading && !feedError && items.length > 0 && (
                 <div className="space-y-4">{items.map((h) => renderHadithCard(h))}</div>
               )}
 
@@ -1631,7 +1821,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                     <article key={b.key} className={`rounded-2xl border p-5 space-y-3 ${cardBg}`}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-[#22c55e]">
-                          {b.bookBn} · {toBnDigits(b.number)}
+                          {b.bookBn} · {formatHadithNum(b.number, b.displayNumber)}
                         </span>
                         <div className="flex items-center gap-2">
                           {b.grade && (

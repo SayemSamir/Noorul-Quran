@@ -1,0 +1,158 @@
+{
+  "version": "1.0.0",
+  "noteBn": "জ্যোতির্বিদ্যার হিসাব ও স্থানীয় চাঁদ দেখার ওপর ভিত্তি করে হিজরি তারিখ ১–২ দিন পরিবর্তিত হতে পারে। বাংলাদেশে চূড়ান্ত তারিখ জাতীয় চাঁদ দেখা কমিটির ঘোষণার ওপর নির্ভরশীল।",
+  "noteEn": "Hijri dates based on astronomical calculation may differ by 1–2 days from local moon sighting. Official dates in Bangladesh follow local moon-sighting announcements.",
+  "events": [
+    {
+      "id": "islamic-new-year",
+      "month": 1,
+      "day": 1,
+      "nameBn": "হিজরি নববর্ষ (১ মুহাররম)",
+      "nameEn": "Islamic New Year (1 Muharram)",
+      "nameAr": "رأس السنة الهجرية",
+      "type": "observance",
+      "basis": "moon_sighting_or_calc",
+      "descBn": "হিজরি বর্ষপঞ্জির প্রথম মাস মুহাররমের সূচনা। এটি সম্মানিত চারটি মাসের একটি।",
+      "descEn": "Start of Muharram, the first month of the Hijri calendar and one of the four sacred months.",
+      "source": "সূরা আত-তাওবাহ ৯:৩৬"
+    },
+    {
+      "id": "ashura",
+      "month": 1,
+      "day": 10,
+      "nameBn": "পবিত্র আশুরা (১০ মুহাররম)",
+      "nameEn": "Day of Ashura (10 Muharram)",
+      "nameAr": "يوم عاشوراء",
+      "type": "fasting",
+      "basis": "moon_sighting_or_calc",
+      "descBn": "নবী (ﷺ) আশুরার দিন রোজা রাখতেন এবং এর সাথে ৯ম বা ১১শ দিন মিলিয়ে রাখার উৎসাহ দিয়েছেন।",
+      "descEn": "The Prophet (ﷺ) observed fasting on the 10th of Muharram and encouraged adding the 9th or 11th.",
+      "source": "সহীহ মুসলিম, কিতাবুস সিয়াম"
+    },
+    {
+      "id": "mawlid",
+      "month": 3,
+      "day": 12,
+      "nameBn": "ঈদে মিলাদুন্নবী / ১২ রবিউল আউয়াল (ঐচ্ছিক দৃশ্যমানতা)",
+      "nameEn": "12 Rabi al-Awwal (Configurable Visibility)",
+      "nameAr": "١٢ ربيع الأول",
+      "type": "optional",
+      "basis": "historical_note",
+      "descBn": "ঐতিহাসিকভাবে রবিউল আউয়াল মাস রাসূলুল্লাহ (ﷺ)-এর জন্ম ও ওফাতের সাথে সম্পর্কিত; এটি পালনের বিষয়ে আলেমদের মধ্যে ভিন্নমত রয়েছে।",
+      "descEn": "Historically associated with the birth and passing of the Prophet (ﷺ). Observance practices differ among Muslim scholars.",
+      "source": "ঐতিহাসিক সীরাত বর্ণনা (ভিন্নমত রয়েছে)"
+    },
+    {
+      "id": "shaban-15",
+      "month": 8,
+      "day": 15,
+      "nameBn": "১৫ শাবান",
+      "nameEn": "15th of Sha'ban",
+      "nameAr": "ليلة النصف من شعبان",
+      "type": "optional",
+      "basis": "moon_sighting_or_calc",
+      "descBn": "শাবান মাসে নবী (ﷺ) অধিক নফল রোজা রাখতেন; তবে ১৫ শাবান ঘিরে নির্দিষ্ট আমলের ব্যাপারে আলেমদের মধ্যে মতপার্থক্য রয়েছে।",
+      "descEn": "The Prophet (ﷺ) fasted frequently in Sha'ban; specific practices for the 15th night vary across scholarly views.",
+      "source": "সহীহ বুখারী ও সহীহ মুসলিম (শাবানের রোজা প্রসঙ্গে)"
+    },
+    {
+      "id": "ramadan-start",
+      "month": 9,
+      "day": 1,
+      "nameBn": "পবিত্র রমজান মাসের শুরু (১ রমজান)",
+      "nameEn": "Start of Ramadan (1 Ramadan)",
+      "nameAr": "بداية شهر رمضان",
+      "type": "major",
+      "basis": "moon_sighting",
+      "descBn": "ফরজ সিয়াম ও কুরআন নাজিলের বরকতময় মাস। স্থানীয় চাঁদ দেখার ভিত্তিতে রোজা শুরু হয়।",
+      "descEn": "The blessed month of obligatory fasting and revelation of the Quran. Confirmed by local moon sighting.",
+      "source": "সূরা আল-বাকারা ২:১৮৩-১৮৫"
+    },
+    {
+      "id": "laylat-al-qadr",
+      "month": 9,
+      "day": 27,
+      "nameBn": "লাইলাতুল কদর অনুসন্ধান (শেষ ১০ রাতের বেজোড় রাতসমূহ)",
+      "nameEn": "Laylat al-Qadr (Odd Nights of Last 10 Days)",
+      "nameAr": "ليلة القدر",
+      "type": "major",
+      "basis": "moon_sighting",
+      "descBn": "লাইলাতুল কদর হাজার মাসের চেয়ে উত্তম। সহীহ হাদীসে এটি রমজানের শেষ দশ রাতের বেজোড় রাতগুলোতে (২১, ২৩, ২৫, ২৭, ২৯) অনুসন্ধানের নির্দেশ দেওয়া হয়েছে; ২৭তম রাতকে নিশ্চিতভাবে নির্ধারণ করা হয়নি।",
+      "descEn": "Better than a thousand months. Authentic Hadith instructs seeking it in the odd nights of the last ten days (21st, 23rd, 25th, 27th, 29th), without fixing it solely to the 27th.",
+      "source": "সূরা আল-কদর ৯৭:১-৫; সহীহ বুখারী"
+    },
+    {
+      "id": "eid-al-fitr",
+      "month": 10,
+      "day": 1,
+      "nameBn": "ঈদুল ফিতর (১ শাওয়াল)",
+      "nameEn": "Eid al-Fitr (1 Shawwal)",
+      "nameAr": "عيد الفطر",
+      "type": "major",
+      "basis": "moon_sighting",
+      "descBn": "রমজান শেষে খুশির ঈদ। এই দিনে রোজা রাখা নিষিদ্ধ এবং সাদাকাতুল ফিতর আদায় করা ওয়াজিব/ফরজ।",
+      "descEn": "Festival marking the end of Ramadan. Fasting on this day is prohibited, and Zakat al-Fitr is given before the Eid prayer.",
+      "source": "সহীহ বুখারী ও সহীহ মুসলিম"
+    },
+    {
+      "id": "arafah",
+      "month": 12,
+      "day": 9,
+      "nameBn": "ইয়াওমে আরাফা (৯ যিলহজ)",
+      "nameEn": "Day of Arafah (9 Dhu al-Hijjah)",
+      "nameAr": "يوم عرفة",
+      "type": "fasting",
+      "basis": "moon_sighting",
+      "descBn": "হজ্জের প্রধান দিন। যারা হজ্জে নেই, তাঁদের জন্য এদিনের রোজা পূর্ববর্তী এক বছর ও পরবর্তী এক বছরের (সগীরা) গুনাহ মাফের কারণ বলে হাদীসে এসেছে।",
+      "descEn": "The pivotal day of Hajj. For non-pilgrims, fasting on Arafah is narrated to expiate minor sins of the preceding and coming year.",
+      "source": "সহীহ মুসলিম, কিতাবুস সিয়াম"
+    },
+    {
+      "id": "eid-al-adha",
+      "month": 12,
+      "day": 10,
+      "nameBn": "ঈদুল আযহা (১০ যিলহজ)",
+      "nameEn": "Eid al-Adha (10 Dhu al-Hijjah)",
+      "nameAr": "عيد الأضحى",
+      "type": "major",
+      "basis": "moon_sighting",
+      "descBn": "ত্যাগ ও কুরবানির ঈদ। ঈদের দিন ও তাশরীকের দিনগুলোতে (১১, ১২, ১৩ যিলহজ) রোজা রাখা নিষিদ্ধ।",
+      "descEn": "Festival of Sacrifice. Fasting on Eid day and the Days of Tashriq (11th–13th Dhu al-Hijjah) is prohibited.",
+      "source": "সহীহ বুখারী ও সহীহ মুসলিম"
+    }
+  ],
+  "voluntaryFasting": [
+    {
+      "id": "monday-thursday",
+      "titleBn": "সোমবার ও বৃহস্পতিবারের রোজা",
+      "titleEn": "Monday & Thursday Fasting",
+      "descBn": "রাসূলুল্লাহ (ﷺ) সোমবার ও বৃহস্পতিবার রোজা রাখতেন; হাদীসে এসেছে এ দুই দিনে বান্দার আমল আল্লাহর দরবারে পেশ করা হয়।",
+      "descEn": "The Prophet (ﷺ) used to fast on Mondays and Thursdays, noting that deeds are presented on these two days.",
+      "source": "জামে তিরমিযী ও সুনান নাসাঈ"
+    },
+    {
+      "id": "ayyam-al-beed",
+      "titleBn": "আইয়ামে বীজ (প্রতি হিজরি মাসের ১৩, ১৪ ও ১৫ তারিখ)",
+      "titleEn": "Ayyam al-Beed (13th, 14th, 15th Hijri)",
+      "descBn": "প্রতিটি চন্দ্রমাসের ১৩, ১৪ ও ১৫ তারিখে তিনটি নফল রোজা রাখার ব্যাপারে সহীহ হাদীসে উৎসাহ দেওয়া হয়েছে।",
+      "descEn": "Fasting the three 'white days' (13th, 14th, and 15th) of every Hijri month is encouraged in authentic Hadith.",
+      "source": "সহীহ বুখারী ও সুনান নাসাঈ"
+    },
+    {
+      "id": "ashura-fast",
+      "titleBn": "আশুরার রোজা (৯–১০ বা ১০–১১ মুহাররম)",
+      "titleEn": "Ashura Fasting",
+      "descBn": "মুহাররমের ১০ তারিখের রোজা পূর্ববর্তী এক বছরের (সগীরা) গুনাহ মাফের কারণ।",
+      "descEn": "Fasting on the 10th of Muharram (along with the 9th or 11th) is narrated to expiate the sins of the previous year.",
+      "source": "সহীহ মুসলিম, কিতাবুস সিয়াম"
+    },
+    {
+      "id": "arafah-fast",
+      "titleBn": "আরাফার দিনের রোজা (৯ যিলহজ)",
+      "titleEn": "Fasting on the Day of Arafah",
+      "descBn": "হজ্জ পালনকারী ব্যতীত অন্যদের জন্য ৯ যিলহজের রোজা অত্যন্ত ফযীলতপূর্ণ।",
+      "descEn": "Highly recommended for those not performing Hajj.",
+      "source": "সহীহ মুসলিম, কিতাবুস সিয়াম"
+    }
+  ]
+}

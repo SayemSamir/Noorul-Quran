@@ -9,6 +9,7 @@ import {
   Library,
   Minus,
   Moon,
+  MoonStar,
   Plus,
   ScrollText,
   Sun,
@@ -102,6 +103,11 @@ export function AppDrawer({
       id: 'library',
       label: bn ? 'ইসলামিক লাইব্রেরি' : 'Islamic Library',
       icon: <Library className="w-4 h-4" />,
+    },
+    {
+      id: 'lifestyle',
+      label: bn ? 'ইসলামিক লাইফস্টাইল' : 'Islamic Lifestyle',
+      icon: <MoonStar className="w-4 h-4" />,
     },
     {
       id: 'bookmarks',

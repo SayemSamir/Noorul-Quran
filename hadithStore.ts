@@ -17,7 +17,7 @@ export interface HadithBookRaw {
   chapters: HadithBookChapterMeta[];
 }
 
-/** [bookSlug, hadithNum, arabic, narrator, bangla, explIdx, gradeIdx, refIdx, sectionKey] */
+/** [bookSlug, hadithNum, arabic, narrator, bangla, explIdx, gradeIdx, refIdx, sectionKey, displayLabel?] */
 export type HadithTuple = [
   string,
   number,
@@ -27,7 +27,8 @@ export type HadithTuple = [
   number,
   number,
   number,
-  string
+  string,
+  string?
 ];
 
 export interface SubjectChapterRaw {
@@ -63,6 +64,7 @@ export interface HydratedHadith {
   bookBn: string;
   bookEn: string;
   number: number;
+  displayNumber?: string;
   arabic: string;
   narrator: string;
   bangla: string;
@@ -317,13 +319,14 @@ function getParsedPreface(
 }
 
 function hydrate(store: IndexedStore, h: HadithTuple, includeSection: boolean): HydratedHadith {
-  const [slug, num, arabic, narrator, bangla, explIdx, gradeIdx, refIdx, sectionKey] = h;
+  const [slug, num, arabic, narrator, bangla, explIdx, gradeIdx, refIdx, sectionKey, displayLabel] = h;
   const book = store.raw.books[slug];
   const item: HydratedHadith = {
     bookSlug: slug,
     bookBn: book?.bn ?? slug,
     bookEn: book?.en ?? slug,
     number: num,
+    ...(displayLabel ? { displayNumber: displayLabel } : {}),
     arabic: arabic || '',
     narrator: narrator || '',
     bangla: bangla || '',
@@ -453,7 +456,7 @@ export function searchAllHadiths(
     const h = sourceList[i];
     let hit = false;
     if (isPureNumber) {
-      hit = h[1] === targetNum;
+      hit = h[1] === targetNum || (Boolean(h[9]) && bnDigitsToAscii(String(h[9])).endsWith(` ${qAsciiNum}`));
     } else if (hasAsciiLetter) {
       hit =
         (Boolean(h[4]) && h[4].toLowerCase().includes(qLower)) ||

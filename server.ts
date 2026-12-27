@@ -20,6 +20,7 @@ import {
   handlePdfProxy,
 } from './libraryProxy';
 import { handleAudioProxy, handleQuranWbw } from './quranWbwServer';
+import { handleArabicTtsProxy } from './ttsProxy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -146,7 +147,8 @@ async function startServer() {
     try {
       const store = await getHadithStore(rootDir);
       const slug = String(req.params.slug ?? '');
-      const chapterNo = Math.max(1, Number.parseInt(String(req.params.chapterNo ?? '1'), 10) || 1);
+      const parsedChapter = Number.parseInt(String(req.params.chapterNo ?? '1'), 10);
+      const chapterNo = Number.isFinite(parsedChapter) && parsedChapter >= 0 ? parsedChapter : 1;
       const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
       const limit = Math.min(80, Math.max(1, Number.parseInt(String(req.query.limit ?? '30'), 10) || 30));
       const payload = await getCachedJsonResponse(
@@ -174,7 +176,8 @@ async function startServer() {
     try {
       const store = await getHadithStore(rootDir);
       const slug = String(req.params.slug ?? '');
-      const chapterNo = Math.max(1, Number.parseInt(String(req.params.chapterNo ?? '1'), 10) || 1);
+      const parsedChapter = Number.parseInt(String(req.params.chapterNo ?? '1'), 10);
+      const chapterNo = Number.isFinite(parsedChapter) && parsedChapter >= 0 ? parsedChapter : 1;
       const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
       const limit = Math.min(80, Math.max(1, Number.parseInt(String(req.query.limit ?? '30'), 10) || 30));
       const payload = await getCachedJsonResponse(
@@ -235,6 +238,11 @@ async function startServer() {
   // Strict-allowlist audio proxy so browsers can cache all 71 reciters into IndexedDB for offline play
   app.get('/api/audio/proxy', (req: Request, res: Response) => {
     void handleAudioProxy(req, res);
+  });
+
+  // Cached Arabic TTS MP3 proxy for Islamic Lifestyle modules (Dua, Learning, 99 Names, Hajj/Umrah)
+  app.get('/api/tts/ar', (req: Request, res: Response) => {
+    void handleArabicTtsProxy(req, res);
   });
 
   // Quran Foundation API v4 proxy (ported from worker.js)

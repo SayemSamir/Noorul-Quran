@@ -1,0 +1,133 @@
+{
+  "version": "1.0.0",
+  "questions": [
+    {
+      "id": "q-letter-1",
+      "category": "alphabet",
+      "type": "mcq",
+      "questionBn": "নিচের আরবি হরফটির নাম কী? — ح",
+      "questionEn": "What is the name of this Arabic letter? — ح",
+      "arabic": "ح",
+      "options": ["জীম (Jeem)", "হা (গলার মাঝখান)", "খা (Kha)", "আইন ('Ayn)"],
+      "answerIndex": 1,
+      "explanationBn": "'ح' হলো কণ্ঠনালীর মধ্যভাগ থেকে উচ্চারিত নুকতা ছাড়া 'হা'।"
+    },
+    {
+      "id": "q-letter-2",
+      "category": "alphabet",
+      "type": "mcq",
+      "questionBn": "কোন হরফগুলো শুধু ডান দিকের হরফের সাথে যুক্ত হয় (বামে যুক্ত হয় না)?",
+      "questionEn": "Which group of letters only connects to the right side?",
+      "arabic": "ا د ذ ر ز و",
+      "options": ["ب ت ث", "ا د ذ ر ز و", "س ش ص", "ع غ ف"],
+      "answerIndex": 1,
+      "explanationBn": "আলিফ, দাল, যাল, রা, যা এবং ওয়াও — এই ৬টি হরফ বাম দিকের হরফের সাথে যুক্ত হয় না।"
+    },
+    {
+      "id": "q-letter-3",
+      "category": "alphabet",
+      "type": "mcq",
+      "questionBn": "এই হরফটির নাম কী? — ق",
+      "questionEn": "Identify this Arabic letter: ق",
+      "arabic": "ق",
+      "options": ["ফা (Fa)", "কাফ (Kaf)", "ক্বাফ (Qaf)", "গাইন (Ghayn)"],
+      "answerIndex": 2,
+      "explanationBn": "উপরে দুই নুকতাওয়ালা 'ق' হলো ক্বাফ (Qaf), যা জিহ্বার গোড়া ও নরম তালু থেকে উচ্চারিত হয়।"
+    },
+    {
+      "id": "q-tajweed-1",
+      "category": "tajweed",
+      "type": "mcq",
+      "questionBn": "নূন সাকিন বা তানবীনের পর 'ب' এলে কোন নিয়ম প্রযোজ্য হয়?",
+      "questionEn": "Which Tajweed rule applies when Noon Sakinah is followed by 'ب'?",
+      "arabic": "مِن بَعْدِ",
+      "options": ["ইযহার", "ইদগাম", "ইকলাব", "মাদ্দে তাবঈ"],
+      "answerIndex": 2,
+      "explanationBn": "নূন সাকিন বা তানবীনের পর বা (ب) এলে নূনকে মীমে পরিণত করে গুন্নাহসহ পড়া হয়, একে ইকলাব বলে।"
+    },
+    {
+      "id": "q-tajweed-2",
+      "category": "tajweed",
+      "type": "mcq",
+      "questionBn": "ক্বলক্বলাহ-এর হরফ কয়টি?",
+      "questionEn": "How many Qalqalah letters are there?",
+      "arabic": "قُطْبُ جَدٍّ",
+      "options": ["৩টি", "৪টি", "৫টি", "৬টি"],
+      "answerIndex": 2,
+      "explanationBn": "ক্বলক্বলাহ-এর হরফ ৫টি: ق، ط، ب، ج، د (সংক্ষেপে قُطْبُ جَدٍّ)।"
+    },
+    {
+      "id": "q-tajweed-3",
+      "category": "tajweed",
+      "type": "mcq",
+      "questionBn": "ইযহারে হালক্বীর হরফ কোনগুলো?",
+      "questionEn": "Which letters are the throat letters of Izhar?",
+      "arabic": "ء ه ع ح غ خ",
+      "options": ["ي ر م ل و ن", "ء ه ع ح غ خ", "ق ط ب ج د", "ا و ي"],
+      "answerIndex": 1,
+      "explanationBn": "কণ্ঠনালীর ৬টি হরফ (ء ه ع ح غ خ) নূন সাকিন বা তানবীনের পর এলে স্পষ্ট করে (ইযহার) পড়তে হয়।"
+    },
+    {
+      "id": "q-qaida-1",
+      "category": "qaida",
+      "type": "fill",
+      "questionBn": "শূন্যস্থান পূরণ করুন: ফাতহা, কাসরা ও দাম্মা-কে একসাথে _____ বলে।",
+      "questionEn": "Fill in the blank: Fatha, Kasra, and Damma together are called _____.",
+      "options": ["তানবীন", "হরকত", "সুকূন", "তাশদীদ"],
+      "answerIndex": 1,
+      "explanationBn": "যবর (ফাতহা), যের (কাসরা) ও পেশ (দাম্মা)-কে হরকত বলা হয়।"
+    },
+    {
+      "id": "q-qaida-2",
+      "category": "qaida",
+      "type": "mcq",
+      "questionBn": "নূন তাশদীদ (نّ) ও মীম তাশদীদ (مّ)-এ কত হরকত গুন্নাহ করতে হয়?",
+      "questionEn": "For how many counts is Ghunnah held on Noon/Meem with Shaddah?",
+      "arabic": "إِنَّ — ثُمَّ",
+      "options": ["১ হরকত", "২ হরকত", "৪ হরকত", "গুন্নাহ লাগে না"],
+      "answerIndex": 1,
+      "explanationBn": "ওয়াজিব গুন্নাহ ২ হরকত (প্রায় ১ আলিফ) ধরে নাক দিয়ে পড়তে হয়।"
+    },
+    {
+      "id": "q-salah-1",
+      "category": "salah",
+      "type": "mcq",
+      "questionBn": "সূরা আল-মায়িদাহ (৫:৬) অনুযায়ী ওযুর ফরজ কয়টি?",
+      "questionEn": "How many obligatory acts (Fard) of Wudu are mentioned in Quran 5:6?",
+      "options": ["৩টি", "৪টি", "৫টি", "৭টি"],
+      "answerIndex": 1,
+      "explanationBn": "কুরআনে ওযুর ৪টি ফরজ উল্লিখিত: মুখ ধোয়া, কনুইসহ হাত ধোয়া, মাথা মাসেহ করা এবং টাখনুসহ পা ধোয়া।"
+    },
+    {
+      "id": "q-salah-2",
+      "category": "salah",
+      "type": "mcq",
+      "questionBn": "মাগরিবের ফরজ নামাজ কত রাকাত?",
+      "questionEn": "How many Fard rak'ahs are in Maghrib prayer?",
+      "options": ["২ রাকাত", "৩ রাকাত", "৪ রাকাত", "১ রাকাত"],
+      "answerIndex": 1,
+      "explanationBn": "মাগরিবের ফরজ নামাজ ৩ রাকাত।"
+    },
+    {
+      "id": "q-salah-3",
+      "category": "salah",
+      "type": "mcq",
+      "questionBn": "সিজদায় কোন তাসবীহ পড়া হয়?",
+      "questionEn": "Which tasbih is recited in Sujud (prostration)?",
+      "arabic": "سُبْحَانَ رَبِّيَ الْأَعْلَى",
+      "options": ["سُبْحَانَ رَبِّيَ الْعَظِيمِ", "سُبْحَانَ رَبِّيَ الْأَعْلَى", "اللهُ أَكْبَرُ", "رَبَّنَا وَلَكَ الْحَمْدُ"],
+      "answerIndex": 1,
+      "explanationBn": "সিজদায় 'সুবহা-না রাব্বিয়াল আ'লা-' এবং রুকুতে 'সুবহা-না রাব্বিয়াল 'আযীম' পড়া হয়।"
+    },
+    {
+      "id": "q-tajweed-4",
+      "category": "tajweed",
+      "type": "fill",
+      "questionBn": "শূন্যস্থান পূরণ করুন: মীম সাকিনের পর ب এলে তাকে _____ শাফাবী বলে।",
+      "questionEn": "Fill in the blank: When Meem Sakinah is followed by ب, it is called _____ Shafawi.",
+      "options": ["ইযহারে", "ইদগামে", "ইখফায়ে", "ইকলাবে"],
+      "answerIndex": 2,
+      "explanationBn": "মীম সাকিনের পর ব (ب) এলে ঠোঁট হালকা মিলিয়ে গুন্নাহসহ পড়তে হয়, একে ইখফায়ে শাফাবী বলে।"
+    }
+  ]
+}

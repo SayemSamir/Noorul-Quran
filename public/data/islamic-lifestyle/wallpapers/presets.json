@@ -1,0 +1,167 @@
+{
+  "version": "1.0.0",
+  "themes": [
+    {
+      "id": "emerald-gold",
+      "nameBn": "রয়েল এমেরাল্ড ও সোনালি",
+      "nameEn": "Royal Emerald & Gold",
+      "bgFrom": "#042417",
+      "bgVia": "#0b4b33",
+      "bgTo": "#062b1c",
+      "accent": "#e5c158",
+      "textColor": "#f8f4ea",
+      "subColor": "#d7e8de",
+      "borderStyle": "double"
+    },
+    {
+      "id": "midnight-ink",
+      "nameBn": "মিডনাইট নিশীথ",
+      "nameEn": "Midnight Serenity",
+      "bgFrom": "#09131e",
+      "bgVia": "#10283d",
+      "bgTo": "#060e16",
+      "accent": "#d4af37",
+      "textColor": "#f5f3ee",
+      "subColor": "#cbd8e3",
+      "borderStyle": "minimal"
+    },
+    {
+      "id": "warm-ivory",
+      "nameBn": "পার্চমেন্ট আইভরি",
+      "nameEn": "Warm Ivory",
+      "bgFrom": "#fbf6ea",
+      "bgVia": "#f5ebd6",
+      "bgTo": "#ebe0c6",
+      "accent": "#0b4b33",
+      "textColor": "#142921",
+      "subColor": "#3e574c",
+      "borderStyle": "classic"
+    },
+    {
+      "id": "desert-dusk",
+      "nameBn": "মরু গোধূলি",
+      "nameEn": "Desert Dusk",
+      "bgFrom": "#2c1e16",
+      "bgVia": "#4a3222",
+      "bgTo": "#1e140f",
+      "accent": "#f0c975",
+      "textColor": "#fdf5e6",
+      "subColor": "#e3d3bc",
+      "borderStyle": "classic"
+    },
+    {
+      "id": "madinah-teal",
+      "nameBn": "মদীনা টিল",
+      "nameEn": "Madinah Teal",
+      "bgFrom": "#062c2b",
+      "bgVia": "#0f534e",
+      "bgTo": "#052120",
+      "accent": "#f2d67c",
+      "textColor": "#f7fbfa",
+      "subColor": "#cde6e3",
+      "borderStyle": "double"
+    },
+    {
+      "id": "charcoal-minimal",
+      "nameBn": "চারকোল মিনিমাল",
+      "nameEn": "Charcoal Minimal",
+      "bgFrom": "#141615",
+      "bgVia": "#1f2422",
+      "bgTo": "#0f1110",
+      "accent": "#d9b95b",
+      "textColor": "#f2f2ee",
+      "subColor": "#bfc5c1",
+      "borderStyle": "minimal"
+    }
+  ],
+  "presets": [
+    {
+      "id": "ayah-ease",
+      "category": "ayah",
+      "arabic": "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+      "bn": "নিশ্চয়ই কষ্টের সাথেই রয়েছে স্বস্তি।",
+      "en": "For indeed, with hardship will be ease.",
+      "reference": "সূরা আশ-শারহ ৯৪:৫"
+    },
+    {
+      "id": "ayah-remembrance",
+      "category": "ayah",
+      "arabic": "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+      "bn": "জেনে রেখো, আল্লাহর যিকিরেই অন্তরসমূহ প্রশান্ত হয়।",
+      "en": "Unquestionably, by the remembrance of Allah hearts are assured.",
+      "reference": "সূরা আর-রাদ ১৩:২৮"
+    },
+    {
+      "id": "ayah-tawakkul",
+      "category": "ayah",
+      "arabic": "وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ",
+      "bn": "আর যে আল্লাহর ওপর ভরসা করে, তিনিই তার জন্য যথেষ্ট।",
+      "en": "And whoever relies upon Allah - then He is sufficient for him.",
+      "reference": "সূরা আত-তালাক ৬৫:৩"
+    },
+    {
+      "id": "ayah-mercy",
+      "category": "ayah",
+      "arabic": "لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ",
+      "bn": "তোমরা আল্লাহর রহমত থেকে নিরাশ হয়ো না।",
+      "en": "Do not despair of the mercy of Allah.",
+      "reference": "সূরা আয-যুমার ৩৯:৫৩"
+    },
+    {
+      "id": "hadith-smile",
+      "category": "hadith",
+      "arabic": "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ",
+      "bn": "তোমার ভাইয়ের মুখের দিকে মুচকি হাসাও একটি সদকা।",
+      "en": "Your smile for your brother is charity.",
+      "reference": "জামে তিরমিযী"
+    },
+    {
+      "id": "hadith-best",
+      "category": "hadith",
+      "arabic": "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+      "bn": "তোমাদের মধ্যে সর্বোত্তম সেই ব্যক্তি, যে নিজে কুরআন শিখে এবং অন্যকে শেখায়।",
+      "en": "The best among you are those who learn the Quran and teach it.",
+      "reference": "সহীহ বুখারী"
+    },
+    {
+      "id": "ramadan-blessing",
+      "category": "ramadan",
+      "arabic": "شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ",
+      "bn": "রমজান মাসই হলো সেই মাস, যাতে নাযিল করা হয়েছে কুরআন।",
+      "en": "The month of Ramadan is that in which was revealed the Quran.",
+      "reference": "সূরা আল-বাকারা ২:১৮৫"
+    },
+    {
+      "id": "jumuah-greeting",
+      "category": "jumuah",
+      "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ",
+      "bn": "জুমুআ মোবারক। বেশি বেশি দরূদ পাঠ ও সূরা আল-কাহফ তিলাওয়াতের দিন।",
+      "en": "Blessed Friday. A day for abundant Salawat and Surah Al-Kahf.",
+      "reference": "সহীহ বুখারী (দরূদ ও জুমুআর ফযীলত)"
+    },
+    {
+      "id": "dua-ilm",
+      "category": "dua",
+      "arabic": "رَّبِّ زِدْنِي عِلْمًا",
+      "bn": "হে আমার রব! আমার জ্ঞান বৃদ্ধি করে দিন।",
+      "en": "My Lord, increase me in knowledge.",
+      "reference": "সূরা তা-হা ২০:১১৪"
+    },
+    {
+      "id": "quote-gratitude",
+      "category": "quote",
+      "arabic": "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ",
+      "bn": "যদি তোমরা কৃতজ্ঞতা স্বীকার করো, তবে আমি অবশ্যই তোমাদের বাড়িয়ে দেব।",
+      "en": "If you are grateful, I will surely increase you in favor.",
+      "reference": "সূরা ইবরাহীম ১৪:৭"
+    },
+    {
+      "id": "eid-greeting",
+      "category": "eid",
+      "arabic": "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ",
+      "bn": "ঈদ মোবারক! আল্লাহ আমাদের ও আপনাদের নেক আমল কবুল করুন।",
+      "en": "Eid Mubarak! May Allah accept from us and from you.",
+      "reference": "সালাফদের প্রসিদ্ধ ঈদের শুভেচ্ছা"
+    }
+  ]
+}

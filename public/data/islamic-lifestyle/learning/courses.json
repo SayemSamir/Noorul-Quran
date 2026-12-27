@@ -1,0 +1,237 @@
+{
+  "version": "1.0.0",
+  "courses": [
+    {
+      "id": "qaida",
+      "titleBn": "নূরানী কায়দা",
+      "titleEn": "Noorani Qaida",
+      "descBn": "শুরু থেকে কুরআন পাঠ শেখার ধাপে ধাপে পাঠ্যক্রম: হরফ, হরকত, তানবীন, সুকূন, মাদ্দ ও তাশদীদ।",
+      "descEn": "Step-by-step beginner curriculum from Arabic letters to fluent word reading.",
+      "lessons": [
+        {
+          "id": "qaida-harakat",
+          "titleBn": "হরকত: যবর (ফাতহা), যের (কাসরা), পেশ (দাম্মা)",
+          "titleEn": "Harakat: Fatha, Kasra, Damma",
+          "contentBn": "এক আলিফও না টেনে দ্রুত ও স্পষ্টভাবে এক মাত্রায় উচ্চারণ করতে হয়।\n• ফাতহা/যবর ( َ ) = 'আ' ধ্বনি\n• কাসরা/যের ( ِ ) = 'ই' ধ্বনি\n• দাম্মা/পেশ ( ُ ) = 'উ' ধ্বনি",
+          "contentEn": "Short vowel marks pronounced clearly for one count without stretching:\n• Fatha ( َ ) = short 'a'\n• Kasra ( ِ ) = short 'i'\n• Damma ( ُ ) = short 'u'",
+          "examples": [
+            { "ar": "بَ — بِ — بُ", "noteBn": "বা — বি — বু" },
+            { "ar": "كَتَبَ", "noteBn": "কা-তা-বা (সে লিখেছে)" },
+            { "ar": "عَلِمَ", "noteBn": "আ-লি-মা (সে জেনেছে)" },
+            { "ar": "كُتُبُ", "noteBn": "কু-তু-বু (কিতাবসমূহ)" }
+          ]
+        },
+        {
+          "id": "qaida-tanween",
+          "titleBn": "তানবীন (দুই যবর, দুই যের, দুই পেশ)",
+          "titleEn": "Tanween (Double Vowels)",
+          "contentBn": "দুই যবর ( ً ), দুই যের ( ٍ ) ও দুই পেশ ( ٌ )-কে তানবীন বলে। এর উচ্চারণে শব্দের শেষে একটি সুকূনযুক্ত নূন (ন্) ধ্বনি যুক্ত হয়।",
+          "contentEn": "Double vowel marks produce an 'n' sound at the end of a noun (like a noon sakinah).",
+          "examples": [
+            { "ar": "بًا — بٍ — بٌ", "noteBn": "বান — বিন — বুন" },
+            { "ar": "كِتَابٌ", "noteBn": "কিতা-বুন (একটি বই)" },
+            { "ar": "حَكِيمًا", "noteBn": "হাকীমান (ওয়াকফ করলে 'হাকীমা')" }
+          ]
+        },
+        {
+          "id": "qaida-sukoon",
+          "titleBn": "সুকূন / জযম ( ْ )",
+          "titleEn": "Sukoon (Jazm)",
+          "contentBn": "সুকূনযুক্ত হরফ নিজে থেকে পড়া যায় না; এটি পূর্বের হরকতযুক্ত হরফের সাথে মিলিয়ে একসাথে পড়া হয়।",
+          "contentEn": "A letter carrying Sukoon has no vowel and is pronounced joined to the preceding voweled letter.",
+          "examples": [
+            { "ar": "أَبْ", "noteBn": "আব্" },
+            { "ar": "مِنْ", "noteBn": "মিন্" },
+            { "ar": "قُلْ", "noteBn": "ক্বুল্" },
+            { "ar": "الْحَمْدُ", "noteBn": "আল-হামদু" }
+          ]
+        },
+        {
+          "id": "qaida-madd",
+          "titleBn": "হরফে মাদ্দ (টেনে পড়া)",
+          "titleEn": "Madd Letters (Elongation)",
+          "contentBn": "তিনটি হরফে মাদ্দ রয়েছে:\n১. যবরের বামে খালি আলিফ (ا)\n২. যেরের বামে সুকূনযুক্ত ইয়া (يْ)\n৩. পেশের বামে সুকূনযুক্ত ওয়াও (وْ)\nস্বাভাবিক মাদ্দ (মাদ্দে তাবঈ) ২ হরকত টেনে পড়তে হয়।",
+          "contentEn": "Three elongation letters (Natural Madd = 2 counts): Alif after Fatha, Ya Sakin after Kasra, Waw Sakin after Damma.",
+          "examples": [
+            { "ar": "قَالَ", "noteBn": "ক্বা-লা (২ হরকত)" },
+            { "ar": "قِيلَ", "noteBn": "ক্বী-লা (২ হরকত)" },
+            { "ar": "يَقُولُ", "noteBn": "ইয়াক্বূ-লু (২ হরকত)" }
+          ]
+        },
+        {
+          "id": "qaida-shaddah",
+          "titleBn": "তাশদীদ / শাদ্দাহ ( ّ )",
+          "titleEn": "Shaddah (Doubled Letter)",
+          "contentBn": "তাশদীদযুক্ত হরফ দুইবার পড়তে হয়: প্রথমবার পূর্বের হরফের সাথে সুকূন দিয়ে, দ্বিতীয়বার নিজের হরকত দিয়ে।",
+          "contentEn": "A letter with Shaddah is pronounced twice: first with a sukoon joined to the prior letter, then with its own vowel.",
+          "examples": [
+            { "ar": "رَبِّ", "noteBn": "রাব্-বি" },
+            { "ar": "إِنَّ", "noteBn": "ইন্-না (গুন্নাহসহ)" },
+            { "ar": "ثُمَّ", "noteBn": "ছুম্-মা (গুন্নাহসহ)" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "titleBn": "সহজ কুরআন পাঠ",
+      "titleEn": "Basic Quran Reading",
+      "descBn": "যুক্ত হরফ দিয়ে ছোট ছোট কুরআনিক শব্দ ও সূরা আল-ফাতিহা পাঠের অনুশীলন।",
+      "descEn": "Practice joining letters, reading short Quranic words, and beginner recitation.",
+      "lessons": [
+        {
+          "id": "reading-joining",
+          "titleBn": "হরফ যুক্ত করে শব্দ গঠন",
+          "titleEn": "Joining Letters into Words",
+          "contentBn": "আরবিতে ৬টি হরফ (ا، د، ذ، ر، ز، و) শুধু ডান দিকের হরফের সাথে যুক্ত হয়, বাম দিকের হরফের সাথে যুক্ত হয় না। বাকি ২২টি হরফ দুই দিকেই যুক্ত হয়।",
+          "contentEn": "Six non-connecting letters (ا، د، ذ، ر، ز، و) only connect to the letter before them, never after. The other 22 connect on both sides.",
+          "examples": [
+            { "ar": "ب + س + م = بِسْمِ", "noteBn": "বিসমি (নামে)" },
+            { "ar": "ح + م + د = حَمْدُ", "noteBn": "হামদু (প্রশংসা)" },
+            { "ar": "ر + ح + م = رَحِيمٌ", "noteBn": "রাহীমুন (পরম দয়ালু)" },
+            { "ar": "ن + و + ر = نُورٌ", "noteBn": "নূরুন (আলো — ওয়াও বামে যুক্ত হয়নি)" }
+          ]
+        },
+        {
+          "id": "reading-short-words",
+          "titleBn": "কুরআনের পরিচিত শব্দসমূহ",
+          "titleEn": "Common Quranic Words",
+          "contentBn": "নিচের শব্দগুলো পবিত্র কুরআনে বারবার এসেছে। প্রতিটি হরকত, সুকূন ও মাদ্দ লক্ষ্য করে ধীরে ধীরে পড়ুন।",
+          "contentEn": "Practice reading these high-frequency Quranic words while observing vowels, sukoon, and elongation.",
+          "examples": [
+            { "ar": "الْعَالَمِينَ", "noteBn": "আল-'আ-লামীন (সকল জগত)" },
+            { "ar": "الْمُسْتَقِيمَ", "noteBn": "আল-মুস্তাক্বীম (সরল পথ)" },
+            { "ar": "الرَّحْمَٰنِ", "noteBn": "আর-রাহমা-ন (পরম করুণাময়)" },
+            { "ar": "الْمُتَّقِينَ", "noteBn": "আল-মুত্তাক্বীন (মুত্তাকীগণ)" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tajweed",
+      "titleBn": "তাজবীদ একাডেমি",
+      "titleEn": "Tajweed Academy",
+      "descBn": "নূন সাকিন, তানবীন, মীম সাকিন, ক্বলক্বলাহ, মাদ্দ, গুন্নাহ ও মাখরাজের প্রামাণিক নিয়মাবলি।",
+      "descEn": "Verified recitation rules covering Noon Sakinah, Meem Sakinah, Qalqalah, Madd, and Ghunnah.",
+      "lessons": [
+        {
+          "id": "tajweed-izhar",
+          "titleBn": "ইযহার (স্পষ্ট করে পড়া)",
+          "titleEn": "Izhar (Clear Pronunciation)",
+          "contentBn": "নূন সাকিন (نْ) বা তানবীনের পর কণ্ঠনালীর ৬টি হরফের (ء، ه، ع، ح، غ، خ) যেকোনোটি এলে নূনকে গুন্নাহ ছাড়া স্পষ্ট করে পড়তে হয়।",
+          "contentEn": "When Noon Sakinah or Tanween is followed by a throat letter (ء ه ع ح غ خ), pronounce the noon clearly without nasalization.",
+          "examples": [
+            { "ar": "مِنْ خَوْفٍ", "noteBn": "মিন্ খাওফিন (خ হওয়ায় ইযহার)" },
+            { "ar": "عَلِيمٌ حَكِيمٌ", "noteBn": "আলীমুন হাকীমুন (ح হওয়ায় ইযহার)" }
+          ]
+        },
+        {
+          "id": "tajweed-idgham",
+          "titleBn": "ইদগাম (মিলিয়ে পড়া)",
+          "titleEn": "Idgham (Merging)",
+          "contentBn": "নূন সাকিন বা তানবীনের পর 'ইয়ারমালূন' (ي، ر، م، ل، و، ن)-এর কোনো হরফ এলে মিলিয়ে পড়া হয়।\n• গুন্নাহসহ (ي، ن، م، و)\n• গুন্নাহ ছাড়া (ل، ر)",
+          "contentEn": "Merging Noon Sakinah/Tanween into the letters of يَرْمَلُونَ:\n• With Ghunnah: ي ن م و\n• Without Ghunnah: ل ر",
+          "examples": [
+            { "ar": "مَن يَقُولُ", "noteBn": "মাইঁ-ইয়াক্বূলু (গুন্নাহসহ)" },
+            { "ar": "مِن رَّبِّهِمْ", "noteBn": "মির-রাব্বিহিম (গুন্নাহ ছাড়া)" }
+          ]
+        },
+        {
+          "id": "tajweed-iqlab",
+          "titleBn": "ইকলাব (পরিবর্তন করে পড়া)",
+          "titleEn": "Iqlab (Conversion)",
+          "contentBn": "নূন সাকিন বা তানবীনের পর বা (ب) এলে নূন ধ্বনিকে মীমে (م) পরিবর্তন করে গুন্নাহসহ পড়তে হয়।",
+          "contentEn": "When Noon Sakinah or Tanween is followed by ب, convert the noon sound into a hidden meem with Ghunnah.",
+          "examples": [
+            { "ar": "مِن بَعْدِ", "noteBn": "মিম্-বা'দি (গুন্নাহসহ)" },
+            { "ar": "سَمِيعٌ بَصِيرٌ", "noteBn": "সামী'উম্-বাসীরুন" }
+          ]
+        },
+        {
+          "id": "tajweed-ikhfa",
+          "titleBn": "ইখফা (গোপন করে পড়া)",
+          "titleEn": "Ikhfa (Concealment)",
+          "contentBn": "ইযহার, ইদগাম ও ইকলাবের হরফ বাদে বাকি ১৫টি হরফ (ت، ث، ج، د، ذ، ز، س، ش، ص، ض، ط، ظ، ف، ق، ك) নূন সাকিন বা তানবীনের পর এলে গুন্নাহসহ গোপন করে পড়তে হয়।",
+          "contentEn": "Conceal the Noon Sakinah/Tanween sound with 2 counts of Ghunnah before the remaining 15 Arabic letters.",
+          "examples": [
+            { "ar": "مِن شَرِّ", "noteBn": "মিন্-শাররি (ইখফা)" },
+            { "ar": "كُنتُمْ", "noteBn": "কুনতুম (ইখফা)" }
+          ]
+        },
+        {
+          "id": "tajweed-meem-qalqalah",
+          "titleBn": "মীম সাকিন ও ক্বলক্বলাহ",
+          "titleEn": "Meem Sakinah & Qalqalah",
+          "contentBn": "• মীম সাকিন: ب এলে ইখফায়ে শাফাবী, م এলে ইদগামে শাফাবী, অন্য সব হরফে ইযহারে শাফাবী।\n• ক্বলক্বলাহ (প্রতিধ্বনি): ৫টি হরফ — قُطْبُ جَدٍّ (ق، ط، ب، ج، د)। সুকূন হলে হালকা প্রতিধ্বনিসহ পড়তে হয়।",
+          "contentEn": "• Meem Sakinah: Ikhfa Shafawi before ب, Idgham Shafawi before م, Izhar Shafawi before all other letters.\n• Qalqalah (Echo): Five letters (ق ط ب ج د) bounce gently when carrying sukoon.",
+          "examples": [
+            { "ar": "قُلْ هُوَ اللَّهُ أَحَدْ", "noteBn": "د-এ ওয়াকফ করলে ক্বলক্বলাহ" },
+            { "ar": "لَمْ يَلِدْ", "noteBn": "د-এ ক্বলক্বলাহ" },
+            { "ar": "تَرْمِيهِم بِحِجَارَةٍ", "noteBn": "ইখফায়ে শাফাবী" }
+          ]
+        },
+        {
+          "id": "tajweed-ghunnah",
+          "titleBn": "গুন্নাহ ও ওয়াজিব গুন্নাহ",
+          "titleEn": "Ghunnah (Nasalization)",
+          "contentBn": "নূন তাশদীদ (نّ) ও মীম তাশদীদ (مّ)-এ সর্বদা ২ হরকত পরিমাণ নাকের বাঁশি দিয়ে গুন্নাহ করে পড়া ওয়াজিব।",
+          "contentEn": "Whenever Noon (نّ) or Meem (مّ) carries a Shaddah, nasalize (Ghunnah) for 2 counts.",
+          "examples": [
+            { "ar": "إِنَّا", "noteBn": "ইন্-না- (নূনে তাশদীদ)" },
+            { "ar": "عَمَّ", "noteBn": "আম্-মা (মীমে তাশদীদ)" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salah",
+      "titleBn": "নামাজ শিক্ষা",
+      "titleEn": "Salah Learning",
+      "descBn": "ওযু, গোসল, পাঁচ ওয়াক্ত নামাজের রাকাত সংখ্যা, ফরজ, ওয়াজিব, সুন্নাত এবং মাজহাবগত পার্থক্যের স্পষ্ট বিবরণ।",
+      "descEn": "Wudu, Ghusl, five daily prayers, Rak'ah counts, postures, and scholarly notes.",
+      "lessons": [
+        {
+          "id": "salah-wudu",
+          "titleBn": "ওযুর ফরজ ও সুন্নাতসমূহ",
+          "titleEn": "Wudu (Ablution)",
+          "contentBn": "ওযুর ৪টি ফরজ (সূরা মায়িদা ৫:৬ অনুযায়ী):\n১. সমস্ত মুখমণ্ডল ধৌত করা\n২. কনুইসহ দুই হাত ধৌত করা\n৩. মাথা মাসেহ করা (কতটুকু মাসেহ করা ফরজ এ নিয়ে হানাফি, শাফেঈ ও অন্যান্য মাজহাবে পার্থক্য আছে)\n৪. টাখনুসহ দুই পা ধৌত করা\n\nসুন্নাত: বিসমিল্লাহ বলা, কব্জিসহ হাত ধোয়া, কুলি করা ও নাকে পানি দেওয়া, কান মাসেহ করা ও ধারাবাহিকতা রক্ষা করা।",
+          "contentEn": "Four obligatory acts (Quran 5:6):\n1. Washing the entire face\n2. Washing both arms including elbows\n3. Wiping the head (exact portion differs slightly between schools of jurisprudence)\n4. Washing both feet including ankles\n\nRecommended: Saying Bismillah, washing hands first, rinsing mouth and nose, wiping ears, and maintaining sequence.",
+          "examples": [
+            { "ar": "يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا قُمْتُمْ إِلَى الصَّلَاةِ فَاغْسِلُوا وُجُوهَكُمْ", "noteBn": "সূরা আল-মায়িদাহ ৫:৬" }
+          ]
+        },
+        {
+          "id": "salah-ghusl",
+          "titleBn": "গোসলের ফরজসমূহ",
+          "titleEn": "Ghusl (Full Bath)",
+          "contentBn": "ফরজ গোসলের মূল কাজ:\n• হানাফি মাজহাবে ৩টি ফরজ: ১) গড়গড়াসহ কুলি করা, ২) নাকে পানি দেওয়া, ৩) সমস্ত শরীরে পানি পৌঁছানো।\n• শাফেঈ ও অন্যান্য মতে নিয়ত ফরজ এবং কুলি করা ও নাকে পানি দেওয়া সুন্নাত বা মুখ ধোয়ার অন্তর্ভুক্ত।\nনিয়ত করে শুরু করা এবং চুলের গোড়া ও শরীরের প্রতিটি অংশে পানি পৌঁছানো জরুরি।",
+          "contentEn": "Ghusl requires washing the entire body without leaving dry spots. Hanafi school counts rinsing the mouth, nose, and entire body as 3 obligatory acts; Shafi'i school emphasizes intention (niyyah) and washing the whole body.",
+          "examples": [
+            { "ar": "وَإِن كُنتُمْ جُنُبًا فَاطَّهَّرُوا", "noteBn": "সূরা আল-মায়িদাহ ৫:৬" }
+          ]
+        },
+        {
+          "id": "salah-rakah",
+          "titleBn": "পাঁচ ওয়াক্ত নামাজের রাকাত তালিকা",
+          "titleEn": "Five Daily Prayers Rak'ah Table",
+          "contentBn": "• ফজর: ২ রাকাত সুন্নাত (মুয়াক্কাদা) + ২ রাকাত ফরজ\n• যোহর: ৪ সুন্নাত + ৪ ফরজ + ২ সুন্নাত (+ ২ নফল ঐচ্ছিক)\n• আসর: ৪ সুন্নাত (গাইরে মুয়াক্কাদা) + ৪ ফরজ\n• মাগরিব: ৩ ফরজ + ২ সুন্নাত (+ ২ নফল ঐচ্ছিক)\n• এশা: ৪ সুন্নাত (গাইরে মুয়াক্কাদা) + ৪ ফরজ + ২ সুন্নাত + বিতর (হানাফি মতে ৩ রাকাত ওয়াজিব; শাফেঈ ও অন্যান্য মতে সুন্নাতে মুয়াক্কাদা ১, ৩ বা ততোধিক বেজোড় রাকাত)",
+          "contentEn": "• Fajr: 2 Sunnah + 2 Fard\n• Dhuhr: 4 Sunnah + 4 Fard + 2 Sunnah\n• Asr: 4 non-emphasized Sunnah + 4 Fard\n• Maghrib: 3 Fard + 2 Sunnah\n• Isha: 4 non-emphasized Sunnah + 4 Fard + 2 Sunnah + Witr (3 wajib in Hanafi; emphasized Sunnah of 1/3+ odd rak'ahs in other schools)",
+          "examples": [
+            { "ar": "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا", "noteBn": "সূরা আন-নিসা ৪:১০৩" }
+          ]
+        },
+        {
+          "id": "salah-postures",
+          "titleBn": "নামাজের রুকন ও তাসবীহসমূহ",
+          "titleEn": "Postures & Supplications",
+          "contentBn": "• তাকবীরে তাহরীমা: اللَّهُ أَكْبَرُ\n• কিয়াম: সূরা আল-ফাতিহা ও অন্য সূরা পাঠ\n• রুকু: سُبْحَانَ رَبِّيَ الْعَظِيمِ (কমপক্ষে ৩ বার সুন্নাত)\n• কওমা: سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ — رَبَّنَا وَلَكَ الْحَمْدُ\n• সিজদা: سُبْحَانَ رَبِّيَ الْأَعْلَى (কমপক্ষে ৩ বার সুন্নাত)\n• তাশাহহুদ (আত্তাহিয়্যাতু) ও দরূদে ইবরাহীম\n• সালাম: ডানে ও বামে السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ",
+          "contentEn": "• Takbir: Allahu Akbar\n• Qiyam: Reciting Al-Fatihah and another surah\n• Ruku: Subhana Rabbiyal 'Azim (3x)\n• Rising: Sami'Allahu liman hamidah — Rabbana walakal hamd\n• Sujud: Subhana Rabbiyal A'la (3x)\n• Sitting: Tashahhud & Durood Ibrahim\n• Salam: Assalamu alaikum wa rahmatullah",
+          "examples": [
+            { "ar": "سُبْحَانَ رَبِّيَ الْعَظِيمِ", "noteBn": "রুকুর তাসবীহ" },
+            { "ar": "سُبْحَانَ رَبِّيَ الْأَعْلَى", "noteBn": "সিজদার তাসবীহ" }
+          ]
+        }
+      ]
+    }
+  ]
+}
