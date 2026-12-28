@@ -108,12 +108,16 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
   } | null>(null);
 
   const [prefs, setPrefs] = useState<EventsPrefs>(() => {
-    const cal = lsGet<{ offset?: number }>(KEY_CALENDAR_PREFS, {});
-    return lsGet<EventsPrefs>('noorul_ls_events_prefs_v1', {
-      showOptional: false,
-      hijriOffset: cal.offset ?? 0,
+    const cal = lsGet<{ hijriAdjustment?: number; showMawlid?: boolean }>(KEY_CALENDAR_PREFS, {});
+    const saved = lsGet<EventsPrefs>('noorul_ls_events_prefs_v1', {
+      showOptional: cal.showMawlid ?? false,
+      hijriOffset: cal.hijriAdjustment ?? 0,
       weeklyEnabled: { jumuah: true, kahf: true, salawat: true, 'mon-fast': false, 'thu-fast': false },
     });
+    return {
+      ...saved,
+      hijriOffset: cal.hijriAdjustment ?? saved.hijriOffset ?? 0,
+    };
   });
 
   const [customReminders, setCustomReminders] = useState<CustomReminder[]>(() =>
@@ -132,6 +136,12 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
 
   useEffect(() => {
     lsSet('noorul_ls_events_prefs_v1', prefs);
+    const cal = lsGet<Record<string, unknown>>(KEY_CALENDAR_PREFS, {});
+    lsSet(KEY_CALENDAR_PREFS, {
+      ...cal,
+      hijriAdjustment: prefs.hijriOffset,
+      showMawlid: prefs.showOptional,
+    });
   }, [prefs]);
 
   useEffect(() => {

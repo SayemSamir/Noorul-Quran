@@ -9,8 +9,10 @@ import {
   RefreshCw,
   Settings,
   SlidersHorizontal,
+  Square,
   Sunrise,
   Sunset,
+  Volume2,
   WifiOff,
 } from 'lucide-react';
 import type { UiLang } from '../../../types';
@@ -28,10 +30,17 @@ import {
 } from '../shared/formatters';
 import {
   fireWebNotification,
+  getAlertSoundEnabled,
   getNotificationSupport,
+  playAdhanAudio,
+  playGentleReminderChime,
   requestLifestyleNotifPermission,
+  setAlertSoundEnabled,
+  stopAdhanAudio,
   syncPrayerNotifications,
+  useAdhanAudio,
 } from '../shared/notifications';
+import { detectUserLocation } from '../shared/geolocation';
 import {
   DEFAULT_PRAYER_NOTIFS,
   DEFAULT_PRAYER_SETTINGS,
@@ -68,7 +77,8 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
   const [districtSearch, setDistrictSearch] = useState('');
   const [now, setNow] = useState(() => new Date());
   const [notifStatus, setNotifStatus] = useState(() => getNotificationSupport());
-  const [firedKey, setFiredKey] = useState<string>('');
+  const [soundEnabled, setSoundEnabled] = useState(() => getAlertSoundEnabled());
+  const adhan = useAdhanAudio();
 
   const activeDistrict = useMemo(() => findDistrictById(settings.districtId), [settings.districtId]);
   const coords = useMemo(
@@ -95,10 +105,16 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
 
   useEffect(() => {
     lsSet(KEY_PRAYER_SETTINGS, settings);
+    window.dispatchEvent(new Event('noorul-prayer-alert-settings-changed'));
   }, [settings]);
 
   useEffect(() => {
     lsSet(KEY_PRAYER_NOTIFS, notifs);
+    window.dispatchEvent(new Event('noorul-prayer-alert-settings-changed'));
+    if (today && notifStatus.capacitor) {
+      void syncPrayerNotifications(today, notifs, settings.adjustments, uiLang);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notifs]);
 
   const loadMonth = (force = false) => {
@@ -166,59 +182,54 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
     };
   }, [adjustedTimings, now]);
 
-  // Active-tab reminder trigger for browsers with granted Notification permission
-  useEffect(() => {
-    if (!today || !adjustedTimings) return;
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-    for (const p of CORE_PRAYERS) {
-      const cfg = notifs[p];
-      if (!cfg.enabled) continue;
-      const targetMins = hhmmToMinutes(adjustedTimings[p]) - (cfg.mode === 'reminder' ? cfg.minutesBefore : 0);
-      const key = `${todayIso}-${p}-${targetMins}`;
-      if (nowMins === targetMins && firedKey !== key) {
-        setFiredKey(key);
-        fireWebNotification(
-          bn ? `${PRAYER_LABELS[p].bn} নামাজের সময়` : `${PRAYER_LABELS[p].en} Prayer`,
-          bn
-            ? `${PRAYER_LABELS[p].bn} ওয়াক্ত: ${formatTimeDisplay(adjustedTimings[p], settings.timeFormat, 'bn')}`
-            : `${PRAYER_LABELS[p].en} at ${formatTimeDisplay(adjustedTimings[p], settings.timeFormat, 'en')}`
-        );
-      }
-    }
-  }, [now, today, adjustedTimings, notifs, todayIso, firedKey, bn, settings.timeFormat]);
+  const handleUseGps = async () => {
+    setLocLoading(true);
+    setNotice(bn ? 'অবস্থান নির্ণয় করা হচ্ছে...' : 'Detecting location...');
+    const res = await detectUserLocation({ preferHighAccuracy: true, allowIpFallback: true });
+    setLocLoading(false);
 
-  const handleUseGps = () => {
-    if (!('geolocation' in navigator)) {
-      setNotice(bn ? 'এই ডিভাইসে লোকেশন সুবিধা নেই।' : 'Geolocation is not supported on this device.');
+    if (res.ok) {
+      const { lat, lng, accuracyMeters, source: locSrc, cityHint } = res.location;
+      const nearest = findNearestDistrict(lat, lng);
+      const isIp = locSrc === 'network-ip';
+      setSettings((prev) => ({
+        ...prev,
+        districtId: nearest.id,
+        useCustomCoords: true,
+        customLat: lat,
+        customLng: lng,
+        customLabel: isIp
+          ? bn
+            ? `নেটওয়ার্ক অবস্থান (${cityHint || nearest.bn})`
+            : `Network Location (${cityHint || nearest.en})`
+          : bn
+          ? `বর্তমান জিপিএস (${nearest.bn}-এর নিকটবর্তী)`
+          : `Current GPS (near ${nearest.en})`,
+      }));
+      setNotice(
+        isIp
+          ? bn
+            ? `ডিভাইস জিপিএস পাওয়া যায়নি; নেটওয়ার্ক/আইপি থেকে আনুমানিক অবস্থান (${cityHint || nearest.bn}) নির্ধারণ করা হয়েছে।`
+            : `Device GPS unavailable; approximate network location detected (${cityHint || nearest.en}).`
+          : bn
+          ? `বর্তমান অবস্থান নির্ধারণ হয়েছে (${nearest.bn}${
+              accuracyMeters ? `, নির্ভুলতা ±${numLocal(accuracyMeters, 'bn')} মি.` : ''
+            })।`
+          : `Current GPS location updated (near ${nearest.en}${
+              accuracyMeters ? `, ±${accuracyMeters}m` : ''
+            }).`
+      );
       return;
     }
-    setLocLoading(true);
-    setNotice(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const nearest = findNearestDistrict(pos.coords.latitude, pos.coords.longitude);
-        setSettings((prev) => ({
-          ...prev,
-          districtId: nearest.id,
-          useCustomCoords: true,
-          customLat: pos.coords.latitude,
-          customLng: pos.coords.longitude,
-          customLabel: bn
-            ? `বর্তমান অবস্থান (${nearest.bn}-এর নিকটবর্তী)`
-            : `Current Location (near ${nearest.en})`,
-        }));
-        setLocLoading(false);
-        setNotice(bn ? 'বর্তমান অবস্থান নির্ধারণ করা হয়েছে।' : 'Current location updated.');
-      },
-      () => {
-        setLocLoading(false);
-        setNotice(
-          bn
-            ? 'লোকেশন অনুমতি পাওয়া যায়নি। নিচ থেকে বাংলাদেশের ৬৪ জেলার যেকোনোটি নির্বাচন করুন।'
-            : 'Location permission denied. Please choose any of the 64 Bangladesh districts manually.'
-        );
-      },
-      { enableHighAccuracy: false, timeout: 10000 }
+
+    setNotice(
+      res.reason === 'permission-denied'
+        ? bn
+          ? 'লোকেশন অনুমতি পাওয়া যায়নি। ব্রাউজার/ডিভাইস থেকে লোকেশন অনুমতি দিন অথবা নিচ থেকে জেলা নির্বাচন করুন।'
+          : 'Location permission denied. Allow location access or choose one of the 64 districts below.'
+        : bn
+        ? 'বর্তমান অবস্থান নির্ণয় করা যায়নি। নিচ থেকে বাংলাদেশের ৬৪ জেলার যেকোনোটি নির্বাচন করুন।'
+        : 'Could not detect current location. Please select any district below.'
     );
   };
 
@@ -233,14 +244,45 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
             ? `অ্যান্ড্রয়েড লোকাল নোটিফিকেশনে ${numLocal(synced.scheduledCount, 'bn')}টি রিমাইন্ডার সেট হয়েছে।`
             : `Scheduled ${synced.scheduledCount} Android local notifications.`
           : bn
-          ? 'ব্রাউজার নোটিফিকেশন চালু হয়েছে (ট্যাব খোলা থাকলে রিমাইন্ডার দেখাবে)।'
-          : 'Browser notifications enabled (fires while app is open).'
+          ? 'নোটিফিকেশন ও আযান অ্যালার্ট সক্রিয় হয়েছে (ট্যাব খোলা থাকলে অ্যালার্ট ও আযান বাজবে)।'
+          : 'Browser notifications & Adhan alerts enabled (fires while app is open).'
       );
     } else if (res === 'denied') {
-      setNotice(bn ? 'নোটিফিকেশন অনুমতি প্রত্যাখ্যাত হয়েছে।' : 'Notification permission was denied.');
+      setNotice(
+        bn
+          ? 'ব্রাউজার নোটিফিকেশন বন্ধ রয়েছে — তবে অ্যাপের ভেতরে ভাসমান অ্যালার্ট ও আযান চালু থাকবে।'
+          : 'Browser notification permission denied — in-app alert banner & Adhan remain active while open.'
+      );
     } else {
-      setNotice(bn ? 'এই ব্রাউজার নোটিফিকেশন সমর্থন করে না।' : 'Notifications are not supported in this browser.');
+      setNotice(
+        bn
+          ? 'এই ব্রাউজারে সিস্টেম নোটিফিকেশন সীমিত — তবে অ্যাপের ভেতরে অ্যালার্ট ও আযান কাজ করবে।'
+          : 'System notifications unsupported — in-app alert banner & Adhan still work while open.'
+      );
     }
+  };
+
+  const handleTestReminder = async () => {
+    playGentleReminderChime();
+    const nextName = bn ? PRAYER_LABELS[nextPrayer].bn : PRAYER_LABELS[nextPrayer].en;
+    const nextTime = adjustedTimings
+      ? formatTimeDisplay(adjustedTimings[nextPrayer], settings.timeFormat, uiLang)
+      : '';
+    const sent = await fireWebNotification(
+      bn ? `${nextName} নামাজের টেস্ট রিমাইন্ডার` : `${nextName} Test Reminder`,
+      bn
+        ? `পরবর্তী ওয়াক্ত ${nextName} (${nextTime})। রিমাইন্ডার সঠিকভাবে কাজ করছে।`
+        : `Next prayer is ${nextName} (${nextTime}). Reminders are working.`
+    );
+    setNotice(
+      sent
+        ? bn
+          ? 'টেস্ট রিমাইন্ডার ও সাউন্ড পাঠানো হয়েছে।'
+          : 'Test reminder notification and chime fired.'
+        : bn
+        ? 'টেস্ট চিম বাজানো হয়েছে। সিস্টেম পপআপ পেতে "অনুমতি দিন" বাটনে ক্লিক করুন।'
+        : 'Test chime played. Click Enable Permission for system popups.'
+    );
   };
 
   const filteredDistricts = useMemo(() => {
@@ -511,12 +553,12 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
               </h3>
               <button
                 type="button"
-                onClick={handleUseGps}
+                onClick={() => void handleUseGps()}
                 disabled={locLoading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                <LocateFixed className="w-3.5 h-3.5" />
-                {locLoading ? '...' : bn ? 'জিপিএস' : 'Use GPS'}
+                <LocateFixed className={`w-3.5 h-3.5 ${locLoading ? 'animate-spin' : ''}`} />
+                {locLoading ? (bn ? 'খুঁজছে...' : 'Locating...') : bn ? 'জিপিএস' : 'Use GPS'}
               </button>
             </div>
             <input
@@ -703,19 +745,97 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                   : 'Web browsers fire reminders while the app is open (background delivery when closed is not guaranteed by browsers).'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void handleRequestNotifs()}
-              className="px-4 py-2 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer"
-            >
-              {notifStatus.permission === 'granted'
-                ? bn
-                  ? 'রিমাইন্ডার সিঙ্ক করুন'
-                  : 'Sync Reminders'
-                : bn
-                ? 'অনুমতি দিন'
-                : 'Enable Permission'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleTestReminder()}
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${subtle}`}
+              >
+                {bn ? 'রিমাইন্ডার টেস্ট' : 'Test Reminder'}
+              </button>
+              {adhan.status === 'playing' || adhan.status === 'loading' ? (
+                <button
+                  type="button"
+                  onClick={stopAdhanAudio}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  {bn ? 'আযান থামান' : 'Stop Adhan'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void playAdhanAudio()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  {bn ? 'আযান শুনুন' : 'Test Adhan'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleRequestNotifs()}
+                className="px-4 py-2 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer"
+              >
+                {notifStatus.permission === 'granted'
+                  ? bn
+                    ? 'রিমাইন্ডার সিঙ্ক করুন'
+                    : 'Sync Reminders'
+                  : bn
+                  ? 'অনুমতি দিন'
+                  : 'Enable Permission'}
+              </button>
+            </div>
+          </div>
+
+          {adhan.status === 'error' && adhan.errorMsg && (
+            <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-500">
+              {adhan.errorMsg}
+            </div>
+          )}
+
+          {/* Sound + Bulk Toggle Bar */}
+          <div className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${subtle}`}>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={soundEnabled}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setSoundEnabled(val);
+                  setAlertSoundEnabled(val);
+                }}
+              />
+              {bn ? 'অ্যালার্টের সময় স্বয়ংক্রিয় আযান / রিমাইন্ডার শব্দ বাজান' : 'Play Adhan / Chime sound on alert'}
+            </label>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifs((prev) => {
+                    const next = { ...prev };
+                    for (const p of CORE_PRAYERS) next[p] = { ...next[p], enabled: true };
+                    return next;
+                  });
+                }}
+                className="px-3 py-1 rounded-lg bg-[#0b4b33] text-[#f0d784] font-semibold cursor-pointer"
+              >
+                {bn ? 'সব চালু' : 'Enable All'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifs((prev) => {
+                    const next = { ...prev };
+                    for (const p of CORE_PRAYERS) next[p] = { ...next[p], enabled: false };
+                    return next;
+                  });
+                }}
+                className={`px-3 py-1 rounded-lg border font-semibold cursor-pointer ${card}`}
+              >
+                {bn ? 'সব বন্ধ' : 'Disable All'}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2.5">
@@ -728,12 +848,16 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                 >
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const turningOn = !cfg.enabled;
                       setNotifs((prev) => ({
                         ...prev,
-                        [p]: { ...prev[p], enabled: !prev[p].enabled },
-                      }))
-                    }
+                        [p]: { ...prev[p], enabled: turningOn },
+                      }));
+                      if (turningOn && notifStatus.permission === 'default') {
+                        void handleRequestNotifs();
+                      }
+                    }}
                     className="flex items-center gap-2.5 cursor-pointer"
                   >
                     {cfg.enabled ? (

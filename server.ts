@@ -19,8 +19,8 @@ import {
   handleIbookSearch,
   handlePdfProxy,
 } from './libraryProxy';
-import { handleAudioProxy, handleQuranWbw } from './quranWbwServer';
-import { handleArabicTtsProxy } from './ttsProxy';
+import { handleAudioProxy, handleQuranDictionaryRoots, handleQuranWbw } from './quranWbwServer';
+import { handleAdhanAudioProxy, handleArabicTtsProxy } from './ttsProxy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -235,6 +235,11 @@ async function startServer() {
     void handleQuranWbw(req, res, rootDir);
   });
 
+  // Global All-Quran Morphology & Root Dictionary across all 114 Surahs
+  app.get('/api/quran/dictionary/roots', (req: Request, res: Response) => {
+    handleQuranDictionaryRoots(req, res, rootDir);
+  });
+
   // Strict-allowlist audio proxy so browsers can cache all 71 reciters into IndexedDB for offline play
   app.get('/api/audio/proxy', (req: Request, res: Response) => {
     void handleAudioProxy(req, res);
@@ -243,6 +248,11 @@ async function startServer() {
   // Cached Arabic TTS MP3 proxy for Islamic Lifestyle modules (Dua, Learning, 99 Names, Hajj/Umrah)
   app.get('/api/tts/ar', (req: Request, res: Response) => {
     void handleArabicTtsProxy(req, res);
+  });
+
+  // Cached Adhan MP3 proxy for Prayer Reminder & Adhan Alerts
+  app.get('/api/audio/adhan', (req: Request, res: Response) => {
+    void handleAdhanAudioProxy(req, res);
   });
 
   // Quran Foundation API v4 proxy (ported from worker.js)

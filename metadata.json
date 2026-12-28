@@ -1,5 +1,5 @@
 {
   "name": "Noorul Quran",
   "description": "Bangla and English Quran reader with Tafhimul Quran Tafsir, Hadith, and dual reciters audio playback.",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["geolocation"]
 }

@@ -52,6 +52,36 @@ const POS_LABELS_BN: Record<string, string> = {
 let morphologyIndex: Map<number, Map<string, WordMorphology>> | null = null;
 const wbwResponseCache = new Map<number, { json: Buffer; gzip: Buffer; etag: string }>();
 
+export interface GlobalRootItem {
+  root: string;
+  normRoot: string;
+  count: number;
+  surahCount: number;
+  lemmas: string[];
+  normLemmas: string[];
+  posTags: string[];
+  samples: Array<{ surah: number; ayah: number; word: number }>;
+}
+
+interface GlobalRootIndex {
+  totalRoots: number;
+  totalLemmas: number;
+  totalOccurrences: number;
+  items: GlobalRootItem[];
+}
+
+let globalRootIndexCache: GlobalRootIndex | null = null;
+
+function normalizeArabicForDict(input: string): string {
+  return input
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
 function ensureMorphologyLoaded(rootDir: string): Map<number, Map<string, WordMorphology>> {
   if (morphologyIndex) return morphologyIndex;
 
@@ -346,3 +376,163 @@ export async function handleAudioProxy(req: Request, res: Response): Promise<voi
     res.status(502).json({ error: 'Failed to proxy audio', detail: String(err) });
   }
 }
+
+function ensureGlobalRootIndex(rootDir: string): GlobalRootIndex {
+  if (globalRootIndexCache) return globalRootIndexCache;
+
+  const filePath = path.join(rootDir, 'data', 'quran-morphology.txt');
+  if (!fs.existsSync(filePath)) {
+    globalRootIndexCache = { totalRoots: 0, totalLemmas: 0, totalOccurrences: 0, items: [] };
+    return globalRootIndexCache;
+  }
+
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const lines = raw.split(/\r?\n/);
+
+  interface RootAcc {
+    root: string;
+    count: number;
+    surahs: Set<number>;
+    lemmas: Map<string, number>;
+    posTags: Set<string>;
+    samples: Array<{ surah: number; ayah: number; word: number }>;
+    sampleKeys: Set<string>;
+  }
+
+  const byRoot = new Map<string, RootAcc>();
+  const allLemmas = new Set<string>();
+  const seenWords = new Set<string>();
+
+  for (const line of lines) {
+    if (!line) continue;
+    const cols = line.split('\t');
+    if (cols.length < 4) continue;
+
+    const locParts = cols[0].split(':');
+    if (locParts.length < 3) continue;
+
+    const surah = Number.parseInt(locParts[0], 10);
+    const ayah = Number.parseInt(locParts[1], 10);
+    const word = Number.parseInt(locParts[2], 10);
+    if (!Number.isFinite(surah) || !Number.isFinite(ayah) || !Number.isFinite(word)) continue;
+
+    seenWords.add(`${surah}:${ayah}:${word}`);
+
+    const pos = cols[2].trim();
+    const features = cols[3];
+    let root: string | undefined;
+    let lemma: string | undefined;
+
+    for (const feat of features.split('|')) {
+      if (feat.startsWith('ROOT:')) root = feat.slice(5).trim();
+      else if (feat.startsWith('LEM:')) lemma = feat.slice(4).trim();
+    }
+
+    if (lemma) allLemmas.add(lemma);
+    if (!root) continue;
+
+    let acc = byRoot.get(root);
+    if (!acc) {
+      acc = {
+        root,
+        count: 0,
+        surahs: new Set<number>(),
+        lemmas: new Map<string, number>(),
+        posTags: new Set<string>(),
+        samples: [],
+        sampleKeys: new Set<string>(),
+      };
+      byRoot.set(root, acc);
+    }
+
+    acc.count += 1;
+    acc.surahs.add(surah);
+    if (lemma) acc.lemmas.set(lemma, (acc.lemmas.get(lemma) ?? 0) + 1);
+    const mappedPos = POS_LABELS_BN[pos];
+    if (mappedPos) acc.posTags.add(mappedPos);
+
+    const wKey = `${surah}:${ayah}:${word}`;
+    if (!acc.sampleKeys.has(wKey) && acc.samples.length < 18) {
+      // Spread samples across different Surahs if possible
+      const alreadyHasSurah = acc.samples.some((s) => s.surah === surah);
+      if (!alreadyHasSurah || acc.samples.length < 6) {
+        acc.sampleKeys.add(wKey);
+        acc.samples.push({ surah, ayah, word });
+      }
+    }
+  }
+
+  const items: GlobalRootItem[] = Array.from(byRoot.values())
+    .map((acc) => {
+      const topLemmas = Array.from(acc.lemmas.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([l]) => l);
+      return {
+        root: acc.root,
+        normRoot: normalizeArabicForDict(acc.root),
+        count: acc.count,
+        surahCount: acc.surahs.size,
+        lemmas: topLemmas,
+        normLemmas: topLemmas.map((l) => normalizeArabicForDict(l)),
+        posTags: Array.from(acc.posTags).slice(0, 4),
+        samples: acc.samples,
+      };
+    })
+    .sort((a, b) => b.count - a.count);
+
+  globalRootIndexCache = {
+    totalRoots: items.length,
+    totalLemmas: allLemmas.size,
+    totalOccurrences: seenWords.size,
+    items,
+  };
+  return globalRootIndexCache;
+}
+
+export function handleQuranDictionaryRoots(req: Request, res: Response, rootDir: string): void {
+  const index = ensureGlobalRootIndex(rootDir);
+  const rawQ = String(req.query.q ?? '').trim();
+  const limit = Math.min(80, Math.max(10, Number.parseInt(String(req.query.limit ?? '40'), 10) || 40));
+
+  let matched: GlobalRootItem[];
+  if (!rawQ) {
+    matched = index.items.slice(0, limit);
+  } else {
+    const normQ = normalizeArabicForDict(rawQ);
+    const spacedRemoved = rawQ.replace(/[-\s]+/g, '');
+    const normSpaced = normalizeArabicForDict(spacedRemoved);
+
+    const exact: GlobalRootItem[] = [];
+    const partial: GlobalRootItem[] = [];
+
+    for (const item of index.items) {
+      if (
+        item.root === rawQ ||
+        item.normRoot === normQ ||
+        item.normRoot === normSpaced ||
+        item.lemmas.includes(rawQ) ||
+        item.normLemmas.includes(normQ)
+      ) {
+        exact.push(item);
+      } else if (
+        (normSpaced && item.normRoot.includes(normSpaced)) ||
+        (normQ && item.normLemmas.some((nl) => nl.includes(normQ)))
+      ) {
+        partial.push(item);
+      }
+    }
+
+    matched = [...exact, ...partial].slice(0, limit);
+  }
+
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.json({
+    totalSurahs: 114,
+    totalRoots: index.totalRoots,
+    totalLemmas: index.totalLemmas,
+    totalOccurrences: index.totalOccurrences,
+    items: matched.map(({ normRoot: _nr, normLemmas: _nl, ...rest }) => rest),
+  });
+}
+

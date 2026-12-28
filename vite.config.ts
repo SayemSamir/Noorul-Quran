@@ -175,6 +175,18 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: /\/api\/audio\/adhan/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lifestyle-adhan-audio-cache',
+              expiration: {
+                maxEntries: 5,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: /^https:\/\/api\.aladhan\.com\/v1\/.*/i,
             handler: 'StaleWhileRevalidate',
             options: {

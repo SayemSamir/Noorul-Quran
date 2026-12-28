@@ -88,6 +88,9 @@ export const KEY_ASMA_STATE = 'noorul_ls_asma_state_v1';
 export const KEY_LIBRARY_NOTES = 'noorul_ls_library_notes_v1';
 export const KEY_DAILY_AMAL = 'noorul_ls_daily_amal_v1';
 export const KEY_HAJJ_STATE = 'noorul_ls_hajj_state_v1';
+export const KEY_JANAZAH_STATE = 'noorul_ls_janazah_state_v1';
+export const KEY_DICTIONARY_FAVS = 'noorul_ls_dictionary_favs_v1';
+export const KEY_DICTIONARY_QURAN_FAVS = 'noorul_ls_dictionary_quran_favs_v1';
 
 export const DEFAULT_PRAYER_SETTINGS: PrayerSettings = {
   districtId: 'dhaka',
@@ -119,6 +122,8 @@ export interface SyncMeta {
   learningLastSync: string | null;
   asmaLastSync: string | null;
   hajjLastSync: string | null;
+  janazahLastSync: string | null;
+  dictionaryLastSync: string | null;
 }
 
 export function getSyncMeta(): SyncMeta {
@@ -129,6 +134,8 @@ export function getSyncMeta(): SyncMeta {
     learningLastSync: null,
     asmaLastSync: null,
     hajjLastSync: null,
+    janazahLastSync: null,
+    dictionaryLastSync: null,
   });
 }
 

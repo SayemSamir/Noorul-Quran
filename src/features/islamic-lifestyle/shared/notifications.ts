@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import type { CorePrayerName, DailyPrayerTimings, PrayerNotifMap } from './types';
 import { applyMinuteOffset, CORE_PRAYERS, hhmmToMinutes, PRAYER_LABELS } from './formatters';
+import { idbGet, idbSet, lsGet, lsSet } from './storage';
 
 interface CapacitorLocalNotifPlugin {
   requestPermissions?: () => Promise<{ display?: string }>;
@@ -19,6 +21,17 @@ function getCapacitorLocalNotifs(): CapacitorLocalNotifPlugin | null {
     Capacitor?: { Plugins?: { LocalNotifications?: CapacitorLocalNotifPlugin } };
   };
   return w.Capacitor?.Plugins?.LocalNotifications ?? null;
+}
+
+const KEY_PRAYER_SOUND = 'noorul_ls_prayer_sound_v1';
+const ADHAN_IDB_KEY = 'adhan_mp3_v1';
+
+export function getAlertSoundEnabled(): boolean {
+  return lsGet<boolean>(KEY_PRAYER_SOUND, true);
+}
+
+export function setAlertSoundEnabled(val: boolean): void {
+  lsSet(KEY_PRAYER_SOUND, val);
 }
 
 export function getNotificationSupport(): {
@@ -64,10 +77,8 @@ const PRAYER_NOTIF_IDS: Record<CorePrayerName, number> = {
 };
 
 /**
- * Schedules today's remaining prayer reminders via Capacitor LocalNotifications
- * when running inside Android with the plugin installed. On web browsers, sends
- * an instant confirmation notification only if permission is granted (browsers
- * cannot guarantee background timers once the tab is closed).
+ * Schedules the next occurrence (today or tomorrow if passed) of each enabled prayer
+ * via Capacitor LocalNotifications on Android, or reports enabled web alert count.
  */
 export async function syncPrayerNotifications(
   today: DailyPrayerTimings,
@@ -95,23 +106,26 @@ export async function syncPrayerNotifications(
         if (!cfg.enabled) continue;
         const adjTime = applyMinuteOffset(today.timings[p], adjustments[p] || 0);
         const targetMins = hhmmToMinutes(adjTime) - (cfg.mode === 'reminder' ? cfg.minutesBefore : 0);
-        if (targetMins <= nowMins) continue;
         const at = new Date(now);
-        at.setHours(Math.floor(targetMins / 60), targetMins % 60, 0, 0);
+        const wrappedMins = ((targetMins % 1440) + 1440) % 1440;
+        if (targetMins <= nowMins) {
+          at.setDate(at.getDate() + 1);
+        }
+        at.setHours(Math.floor(wrappedMins / 60), wrappedMins % 60, 0, 0);
         notifications.push({
           id: PRAYER_NOTIF_IDS[p],
           title:
             uiLang === 'bn'
               ? cfg.mode === 'adhan'
-                ? `${PRAYER_LABELS[p].bn} ওয়াক্ত শুরু`
+                ? `${PRAYER_LABELS[p].bn} ওয়াক্ত ও আযান`
                 : `${PRAYER_LABELS[p].bn} নামাজের রিমাইন্ডার`
               : cfg.mode === 'adhan'
-              ? `${PRAYER_LABELS[p].en} Time`
+              ? `${PRAYER_LABELS[p].en} Time (Adhan)`
               : `${PRAYER_LABELS[p].en} Reminder`,
           body:
             uiLang === 'bn'
-              ? `${PRAYER_LABELS[p].bn} সময়: ${adjTime}`
-              : `${PRAYER_LABELS[p].en} at ${adjTime}`,
+              ? `${PRAYER_LABELS[p].bn} ওয়াক্ত শুরু: ${adjTime}`
+              : `${PRAYER_LABELS[p].en} starts at ${adjTime}`,
           schedule: { at },
         });
       }
@@ -124,23 +138,196 @@ export async function syncPrayerNotifications(
     }
   }
 
+  const enabledCount = CORE_PRAYERS.filter((p) => prefs[p].enabled).length;
   if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-    const enabledCount = CORE_PRAYERS.filter((p) => prefs[p].enabled).length;
     return { scheduledCount: enabledCount, mode: 'web' };
   }
-  return { scheduledCount: 0, mode: 'none' };
+  return { scheduledCount: enabledCount, mode: 'none' };
 }
 
-export function fireWebNotification(title: string, body: string): void {
-  if (typeof window === 'undefined' || !('Notification' in window)) return;
-  if (Notification.permission !== 'granted') return;
-  try {
-    new Notification(title, {
-      body,
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-192x192.png',
-    });
-  } catch {
-    // ignore restricted contexts
+/**
+ * Fires a browser/PWA notification using ServiceWorkerRegistration.showNotification
+ * first (required on Android Chrome/PWA) and falling back to window.Notification.
+ */
+export async function fireWebNotification(title: string, body: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  const options: NotificationOptions = {
+    body,
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
+    tag: 'noorul-prayer-alert',
+  };
+
+  if ('serviceWorker' in navigator) {
+    try {
+      const reg = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 900)),
+      ]);
+      if (reg && 'showNotification' in reg) {
+        await reg.showNotification(title, options);
+        return true;
+      }
+    } catch {
+      // fall back to window.Notification
+    }
   }
+
+  try {
+    new Notification(title, options);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Gentle offline double-chime for Reminder alerts or offline Adhan fallback. */
+export function playGentleReminderChime(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return false;
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 calm triad
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.22 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.22 + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.22);
+      osc.stop(now + idx * 0.22 + 0.6);
+    });
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 1800);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface AdhanStatus {
+  status: 'idle' | 'loading' | 'playing' | 'error';
+  errorMsg: string | null;
+}
+
+let adhanAudio: HTMLAudioElement | null = null;
+let adhanBlobUrl: string | null = null;
+let adhanRunId = 0;
+let adhanState: AdhanStatus = { status: 'idle', errorMsg: null };
+const adhanListeners = new Set<(s: AdhanStatus) => void>();
+
+function notifyAdhan(next: AdhanStatus) {
+  adhanState = next;
+  adhanListeners.forEach((fn) => fn(adhanState));
+}
+
+function cleanupAdhan() {
+  if (adhanAudio) {
+    try {
+      adhanAudio.pause();
+      adhanAudio.removeAttribute('src');
+      adhanAudio.load();
+    } catch {
+      // ignore
+    }
+    adhanAudio = null;
+  }
+  if (adhanBlobUrl) {
+    try {
+      URL.revokeObjectURL(adhanBlobUrl);
+    } catch {
+      // ignore
+    }
+    adhanBlobUrl = null;
+  }
+}
+
+export function stopAdhanAudio(): void {
+  adhanRunId++;
+  cleanupAdhan();
+  notifyAdhan({ status: 'idle', errorMsg: null });
+}
+
+export async function playAdhanAudio(): Promise<boolean> {
+  if (adhanState.status === 'playing' || adhanState.status === 'loading') {
+    stopAdhanAudio();
+    return true;
+  }
+
+  const runId = ++adhanRunId;
+  cleanupAdhan();
+  notifyAdhan({ status: 'loading', errorMsg: null });
+
+  try {
+    let buf = await idbGet<ArrayBuffer>(ADHAN_IDB_KEY);
+    if (!buf || buf.byteLength < 4096) {
+      const res = await fetch('/api/audio/adhan');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      buf = await res.arrayBuffer();
+      if (buf.byteLength < 4096) throw new Error('Invalid Adhan audio');
+      idbSet(ADHAN_IDB_KEY, buf).catch(() => {});
+    }
+
+    if (adhanRunId !== runId) return true;
+
+    const blob = new Blob([buf], { type: 'audio/mpeg' });
+    const url = URL.createObjectURL(blob);
+    adhanBlobUrl = url;
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    adhanAudio = audio;
+
+    audio.onplaying = () => {
+      if (adhanAudio === audio) notifyAdhan({ status: 'playing', errorMsg: null });
+    };
+    audio.onended = () => {
+      if (adhanAudio === audio) {
+        cleanupAdhan();
+        notifyAdhan({ status: 'idle', errorMsg: null });
+      }
+    };
+    audio.onerror = () => {
+      if (adhanAudio === audio) {
+        cleanupAdhan();
+        notifyAdhan({ status: 'error', errorMsg: 'আযান অডিও চালানো যায়নি।' });
+      }
+    };
+
+    await audio.play();
+    return true;
+  } catch {
+    const chime = playGentleReminderChime();
+    notifyAdhan({
+      status: 'error',
+      errorMsg: chime
+        ? 'ব্রাউজার স্বয়ংক্রিয় আযান বন্ধ রাখলে উপরে টেস্ট বাটনে ক্লিক করে শুনুন।'
+        : 'আযান লোড করতে ইন্টারনেট সংযোগ প্রয়োজন।',
+    });
+    return false;
+  }
+}
+
+export function useAdhanAudio(): AdhanStatus {
+  const [snap, setSnap] = useState<AdhanStatus>(adhanState);
+  useEffect(() => {
+    adhanListeners.add(setSnap);
+    return () => {
+      adhanListeners.delete(setSnap);
+    };
+  }, []);
+  return snap;
 }

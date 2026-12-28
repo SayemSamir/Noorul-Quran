@@ -2,7 +2,6 @@ export type LifestyleModuleId =
   | 'dashboard'
   | 'prayer-times'
   | 'dua-adhkar'
-  | 'qibla'
   | 'islamic-calendar'
   | 'islamic-learning'
   | 'zakat'
@@ -10,8 +9,9 @@ export type LifestyleModuleId =
   | 'asma-ul-husna'
   | 'library'
   | 'daily-amal'
-  | 'wallpapers'
-  | 'hajj-umrah';
+  | 'hajj-umrah'
+  | 'janazah'
+  | 'dictionary';
 
 export interface BdDistrict {
   id: string;

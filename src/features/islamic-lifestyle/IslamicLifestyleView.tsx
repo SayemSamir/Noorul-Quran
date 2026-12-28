@@ -2,16 +2,16 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BellRing,
+  BookA,
   BookOpen,
   Calculator,
   Calendar,
   CheckSquare,
   Clock,
-  Compass,
   GraduationCap,
+  HandHeart,
   Heart,
   HeartHandshake,
-  Image as ImageIcon,
   Landmark,
   Loader2,
   MoonStar,
@@ -31,14 +31,14 @@ import { DuaAdhkarModule } from './dua-adhkar/DuaAdhkarModule';
 import { IslamicCalendarModule } from './islamic-calendar/IslamicCalendarModule';
 import { IslamicLearningModule } from './islamic-learning/IslamicLearningModule';
 import { PrayerTimesModule } from './prayer-times/PrayerTimesModule';
-import { QiblaFinderModule } from './qibla/QiblaFinderModule';
 import { ZakatCalculatorModule } from './zakat/ZakatCalculatorModule';
 import { EventsRemindersModule } from './events-reminders/EventsRemindersModule';
 import { AsmaUlHusnaModule } from './asma-ul-husna/AsmaUlHusnaModule';
 import { LifestyleLibraryModule } from './library/LifestyleLibraryModule';
 import { DailyAmalModule } from './daily-amal/DailyAmalModule';
-import { WallpapersCardsModule } from './wallpapers/WallpapersCardsModule';
 import { HajjUmrahModule } from './hajj-umrah/HajjUmrahModule';
+import { JanazahGuideModule } from './janazah/JanazahGuideModule';
+import { IslamicDictionaryModule } from './dictionary/IslamicDictionaryModule';
 
 interface IslamicLifestyleViewProps {
   uiLang: UiLang;
@@ -74,16 +74,6 @@ const MODULES: Array<{
     descBn: '১৫টি ক্যাটাগরি, সহীহ রেফারেন্স, উচ্চারণ, কাউন্টার, দৈনিক লক্ষ্য ও অফলাইন ব্যবহার।',
     descEn: '15 categories, verified references, counter, daily goal, and offline access.',
     icon: <HeartHandshake className="w-6 h-6" />,
-  },
-  {
-    id: 'qibla',
-    group: 'core',
-    titleBn: 'কিবলা কম্পাস',
-    titleEn: 'Qibla Finder',
-    subtitleAr: 'اتجاه القبلة',
-    descBn: 'ইন্টারঅ্যাক্টিভ কম্পাস, জিপিএস বা জেলা নির্বাচন, কাবার দূরত্ব ও ক্যালিব্রেশন গাইড।',
-    descEn: 'Interactive compass, GPS or district selection, distance & calibration guide.',
-    icon: <Compass className="w-6 h-6" />,
   },
   {
     id: 'islamic-calendar',
@@ -156,16 +146,6 @@ const MODULES: Array<{
     icon: <CheckSquare className="w-6 h-6" />,
   },
   {
-    id: 'wallpapers',
-    group: 'expanded',
-    titleBn: 'ইসলামিক ওয়ালপেপার ও কার্ড',
-    titleEn: 'Wallpapers & Share Cards',
-    subtitleAr: 'بطاقات إسلامية',
-    descBn: 'আয়াত, হাদীস ও দোয়ার কার্ড তৈরি করুন এবং PNG বা JPG হিসেবে ডাউনলোড/শেয়ার করুন।',
-    descEn: 'Design clean Ayah, Hadith & Dua cards and export offline as PNG or JPG.',
-    icon: <ImageIcon className="w-6 h-6" />,
-  },
-  {
     id: 'hajj-umrah',
     group: 'expanded',
     titleBn: 'হজ ও উমরাহ গাইড',
@@ -174,6 +154,26 @@ const MODULES: Array<{
     descBn: 'ধাপে ধাপে হজ ও উমরাহ, প্রমাণিত দোয়া, ফিকহ নোট ও প্রস্তুতির চেকলিস্ট।',
     descEn: 'Step-by-step Hajj & Umrah instructions, authentic Duas, Fiqh notes & checklist.',
     icon: <Landmark className="w-6 h-6" />,
+  },
+  {
+    id: 'janazah',
+    group: 'expanded',
+    titleBn: 'জানাজা ও দাফন গাইড',
+    titleEn: 'Janazah & Burial Guide',
+    subtitleAr: 'أحكام الجنائز',
+    descBn: 'গোসল, কাফন, ৪ তাকবীরের জানাজা নামাজ, দোয়া ও অডিও, দাফন, করণীয় ও ফিকহি মতভেদ।',
+    descEn: 'Ghusl, Kafan, 4-Takbir Janazah Salah, Duas with audio, burial & Fiqh notes.',
+    icon: <HandHeart className="w-6 h-6" />,
+  },
+  {
+    id: 'dictionary',
+    group: 'expanded',
+    titleBn: 'ইসলামিক ডিকশনারি',
+    titleEn: 'Islamic Dictionary',
+    subtitleAr: 'القاموس الإسلامي وألفاظ القرآن',
+    descBn: '১–১১৪ সূরার সকল কুরআনি শব্দ ও মূল অক্ষর (Root), ইসলামিক পরিভাষা, বাংলা অর্থ, অডিও ও প্রিয় তালিকা।',
+    descEn: 'All Quran words (Surah 1–114), root search, Islamic terminology, Bangla/English meanings & favorites.',
+    icon: <BookA className="w-6 h-6" />,
   },
 ];
 
@@ -212,12 +212,18 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
       ? syncMeta.asmaLastSync
       : activeModule === 'hajj-umrah'
       ? syncMeta.hajjLastSync
+      : activeModule === 'janazah'
+      ? syncMeta.janazahLastSync
+      : activeModule === 'dictionary'
+      ? syncMeta.dictionaryLastSync
       : syncMeta.prayerLastSync ||
         syncMeta.duaLastSync ||
         syncMeta.calendarLastSync ||
         syncMeta.learningLastSync ||
         syncMeta.asmaLastSync ||
-        syncMeta.hajjLastSync;
+        syncMeta.hajjLastSync ||
+        syncMeta.janazahLastSync ||
+        syncMeta.dictionaryLastSync;
 
   const card = dark
     ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
@@ -374,21 +380,21 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
         </div>
       )}
 
-      {/* Existing 5 Core Module Views */}
+      {/* Core Module Views */}
       {activeModule === 'prayer-times' && <PrayerTimesModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'dua-adhkar' && <DuaAdhkarModule uiLang={uiLang} dark={dark} />}
-      {activeModule === 'qibla' && <QiblaFinderModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'islamic-calendar' && <IslamicCalendarModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'islamic-learning' && <IslamicLearningModule uiLang={uiLang} dark={dark} />}
 
-      {/* 7 New Expanded Module Views */}
+      {/* Expanded Module Views */}
       {activeModule === 'zakat' && <ZakatCalculatorModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'events-reminders' && <EventsRemindersModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'asma-ul-husna' && <AsmaUlHusnaModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'library' && <LifestyleLibraryModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'daily-amal' && <DailyAmalModule uiLang={uiLang} dark={dark} />}
-      {activeModule === 'wallpapers' && <WallpapersCardsModule uiLang={uiLang} dark={dark} />}
       {activeModule === 'hajj-umrah' && <HajjUmrahModule uiLang={uiLang} dark={dark} />}
+      {activeModule === 'janazah' && <JanazahGuideModule uiLang={uiLang} dark={dark} />}
+      {activeModule === 'dictionary' && <IslamicDictionaryModule uiLang={uiLang} dark={dark} />}
     </div>
   );
 }

@@ -164,3 +164,46 @@ export async function handleArabicTtsProxy(req: Request, res: Response): Promise
     res.status(502).json({ error: 'Arabic TTS unavailable', detail: String(err) });
   }
 }
+
+let cachedAdhanMp3: Buffer | null = null;
+const ADHAN_SOURCES = [
+  'https://www.islamcan.com/audio/adhan/azan1.mp3',
+  'https://cdn.aladhan.com/audio/adhans/a1.mp3',
+];
+
+export async function handleAdhanAudioProxy(_req: Request, res: Response): Promise<void> {
+  if (cachedAdhanMp3) {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=2592000');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(cachedAdhanMp3.length));
+    res.send(cachedAdhanMp3);
+    return;
+  }
+
+  for (const url of ADHAN_SOURCES) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const upstream = await fetch(url, {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'audio/mpeg,*/*' },
+      });
+      clearTimeout(timer);
+      if (!upstream.ok) continue;
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.length < 4096) continue;
+      cachedAdhanMp3 = buf;
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'public, max-age=2592000');
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
+      return;
+    } catch {
+      // try next source
+    }
+  }
+
+  res.status(502).json({ error: 'Adhan audio unavailable' });
+}

@@ -3,6 +3,8 @@ import {
   Bookmark,
   BookOpen,
   Headphones,
+  HelpCircle,
+  ChevronDown,
   Languages,
   Library,
   Menu,
@@ -17,6 +19,9 @@ import { AppDrawer } from './components/AppDrawer';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { HadithView, prefetchHadithData } from './components/HadithView';
 import { IslamicLifestyleView } from './features/islamic-lifestyle/IslamicLifestyleView';
+import { PrayerAlertMonitor } from './features/islamic-lifestyle/shared/PrayerAlertMonitor';
+import { Footer } from './components/Footer';
+import { InfoModal } from './components/InfoModal';
 import { LibraryView } from './components/LibraryView';
 import { OfflineAudioManagerModal } from './components/OfflineAudioManagerModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -73,7 +78,7 @@ export default function App() {
   const [secondaryReciter, setSecondaryReciter] = useState<Reciter>(DEFAULT_SECONDARY_RECITER);
   const [activeSlot, setActiveSlot] = useState<'primary' | 'secondary'>('primary');
   const [audioMode, setAudioMode] = useState<'ayah' | 'surah'>('ayah');
-  const [playerVisible, setPlayerVisible] = useState(true);
+  const [playerVisible, setPlayerVisible] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quranViewMode, setQuranViewMode] = useState<'directory' | 'reader'>('reader');
   const [playingSurah, setPlayingSurah] = useState<SurahSummary | null>(null);
@@ -92,6 +97,7 @@ export default function App() {
   const [offlineDownloading, setOfflineDownloading] = useState(false);
   const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null);
   const [playingFromOffline, setPlayingFromOffline] = useState(false);
+  const [activeInfoPage, setActiveInfoPage] = useState<string | null>(null);
 
   const [bookmarks, setBookmarks] = useState<BookmarkType[]>(() => {
     try {
@@ -779,6 +785,7 @@ export default function App() {
         bookmarksCount={bookmarks.length}
         offlineAudioCount={offlineItems.length}
         onOpenOfflineManager={() => setOfflineManagerOpen(true)}
+        onOpenInfoPage={(id) => setActiveInfoPage(id)}
       />
 
       {/* Sticky Top Header: Mobile App Bar / Tablet Header / Full Desktop Navbar */}
@@ -823,7 +830,7 @@ export default function App() {
           </div>
 
           {/* Tablet & Desktop Horizontal Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1 relative">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -839,6 +846,46 @@ export default function App() {
                 <span>{uiLang === 'bn' ? item.labelBn : item.labelEn}</span>
               </button>
             ))}
+
+            {/* Help & Information Dropdown */}
+            <div className="relative group">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-semibold text-emerald-100/85 hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
+              >
+                <HelpCircle className="w-4 h-4 text-[#f0d784]" />
+                <span>{uiLang === 'bn' ? 'সহায়তা ও তথ্য' : 'Help & Info'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+              </button>
+
+              <div className="absolute right-0 top-full pt-1.5 w-64 hidden group-hover:block z-50">
+                <div className={`rounded-2xl border shadow-xl p-1.5 space-y-1 font-bengali ${
+                  dark ? 'bg-[#072418] border-[#d4af37]/30 text-emerald-50' : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+                }`}>
+                  {[
+                    { labelBn: 'নূরুল কুরআন সম্পর্কে', labelEn: 'About Noorul Quran', id: 'about' },
+                    { labelBn: 'প্রজেক্ট আপডেট', labelEn: 'Project Updates', id: 'updates' },
+                    { labelBn: 'তথ্যসূত্র ও কৃতজ্ঞতা', labelEn: 'Sources & Credits', id: 'sources' },
+                    { labelBn: 'সাহায্য কেন্দ্র', labelEn: 'Help Center', id: 'help' },
+                    { labelBn: 'জিজ্ঞাসা (FAQ)', labelEn: 'FAQ', id: 'faq' },
+                    { labelBn: 'ফিচার অনুরোধ', labelEn: 'Request a Feature', id: 'feature-request' },
+                    { labelBn: 'যোগাযোগ করুন', labelEn: 'Contact Us', id: 'contact' },
+                    { labelBn: 'কনটেন্ট সংশোধনের অনুরোধ', labelEn: 'Report a Content Error', id: 'report-error' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveInfoPage(item.id)}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        dark ? 'hover:bg-white/10' : 'hover:bg-[#063120]/8'
+                      }`}
+                    >
+                      {uiLang === 'bn' ? item.labelBn : item.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </nav>
 
           {/* Utility toggles */}
@@ -1188,6 +1235,19 @@ export default function App() {
           );
         })}
       </nav>
+
+      <InfoModal
+        pageId={activeInfoPage}
+        uiLang={uiLang}
+        onClose={() => setActiveInfoPage(null)}
+      />
+
+      <PrayerAlertMonitor uiLang={uiLang} />
+      <Footer
+        uiLang={uiLang}
+        onSelectTab={setTab}
+        onOpenInfoPage={(id) => setActiveInfoPage(id)}
+      />
     </div>
   );
 }
