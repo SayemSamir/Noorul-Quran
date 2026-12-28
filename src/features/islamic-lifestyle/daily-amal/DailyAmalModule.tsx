@@ -288,7 +288,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
               <div key={p} className="rounded-xl border border-current/10 p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm">{bn ? PRAYER_LABELS[p].bn : PRAYER_LABELS[p].en}</span>
-                  <span className="font-arabic text-xs text-[#d6b36a]">{PRAYER_LABELS[p].ar}</span>
+                  <span dir="rtl" lang="ar" className="font-arabic text-xs text-[#d6b36a]">{PRAYER_LABELS[p].ar}</span>
                 </div>
                 <select
                   value={st}

@@ -566,7 +566,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     ? `${numLocal(currentSurahMeta.number, uiLang)}. ${currentSurahMeta.bnName}`
                     : `${currentSurahMeta.number}. ${currentSurahMeta.enName}`}
                   {currentSurahMeta.arName && (
-                    <span className="font-arabic text-lg text-[#d6b36a] font-normal">
+                    <span dir="rtl" lang="ar" className="font-arabic text-lg text-[#d6b36a] font-normal">
                       {currentSurahMeta.arName}
                     </span>
                   )}
@@ -722,7 +722,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                 {w.root ? ` · ${bn ? 'মূল:' : 'Root:'} ${w.root}` : ''}
                                 {` · ${numLocal(w.count, uiLang)} ${bn ? 'বার' : '×'}`}
                               </p>
-                              <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a] leading-relaxed">
+                              <p dir="rtl" lang="ar" className="font-arabic text-3xl text-[#d6b36a] leading-[1.95]">
                                 {w.arabic}
                               </p>
                             </div>
@@ -858,7 +858,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                         onClick={() => setModalState({ ayah: ayahNo, wordIdx: idx })}
                         className="rounded-xl border border-current/15 hover:border-[#d6b36a] px-3 py-2 text-center transition cursor-pointer space-y-0.5 min-w-[78px]"
                       >
-                        <p className="font-arabic text-xl sm:text-2xl leading-relaxed">{w.arabic}</p>
+                        <p dir="rtl" lang="ar" className="font-arabic text-xl sm:text-2xl leading-[1.95]">{w.arabic}</p>
                         <p dir="ltr" className="text-[11px] font-medium opacity-85">
                           {bn ? w.meaningBn || w.meaningEn : w.meaningEn || w.meaningBn}
                         </p>
@@ -974,7 +974,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                         {numLocal(item.count, uiLang)} {bn ? 'বার কুরআনে' : 'occurrences'} ·{' '}
                         {numLocal(item.surahCount, uiLang)} {bn ? 'টি সূরায়' : 'Surahs'}
                       </p>
-                      <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a]">
+                      <p dir="rtl" lang="ar" className="font-arabic text-3xl text-[#d6b36a] leading-[1.85]">
                         {Array.from(item.root).join(' - ')}
                       </p>
                     </div>
@@ -999,7 +999,9 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             key={l}
                             type="button"
                             onClick={() => speakArabic(l)}
-                            className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d6b36a] font-arabic text-lg cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d6b36a] font-arabic text-lg leading-[1.85] cursor-pointer"
+                            dir="rtl"
+                            lang="ar"
                           >
                             {l}
                           </button>
@@ -1113,7 +1115,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     className="rounded-xl border border-current/15 p-3.5 flex items-start justify-between gap-2"
                   >
                     <div className="space-y-1 min-w-0">
-                      <p dir="rtl" className="font-arabic text-2xl text-[#d6b36a]">
+                      <p dir="rtl" lang="ar" className="font-arabic text-2xl text-[#d6b36a] leading-[1.9]">
                         {qw.arabic}
                       </p>
                       <p className="text-xs font-semibold">
@@ -1175,7 +1177,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             {catMeta ? (bn ? catMeta.bn : catMeta.en) : w.category}
                             {w.root ? ` · ${bn ? 'মূল:' : 'Root:'} ${w.root}` : ''}
                           </p>
-                          <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a] leading-relaxed">
+                          <p dir="rtl" lang="ar" className="font-arabic text-3xl text-[#d6b36a] leading-[1.95]">
                             {w.arabic}
                           </p>
                         </div>

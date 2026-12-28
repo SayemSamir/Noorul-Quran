@@ -36,7 +36,7 @@ function CleanNumberBadge({
             : 'bg-[#f8f6f0] border-black/10 text-[#052e24]'
       }`}
     >
-      <span className="text-xs sm:text-[13px] font-bold leading-none tabular-nums font-bengali">
+      <span className="text-xs sm:text-[13px] font-bold leading-snug tabular-nums font-bengali">
         {bn ? toBnDigits(number) : number}
       </span>
     </div>
@@ -116,7 +116,7 @@ export function SurahDirectoryView({
 
           {/* Centered Title & Subtitle */}
           <div className="text-center min-w-0 flex-1">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#f0d99a] tracking-wide leading-tight truncate font-bengali">
+            <h1 className={`text-lg sm:text-2xl font-bold text-[#f0d99a] leading-[1.35] truncate font-bengali ${bn ? '' : 'tracking-wide'}`}>
               {bn ? 'তাফহীমুল কুরআন' : 'Tafhimul Quran'}
             </h1>
             <p className="text-[11px] sm:text-xs text-[#a8b3aa] truncate font-bengali mt-0.5">
@@ -223,7 +223,7 @@ export function SurahDirectoryView({
                 {bn
                   ? chaptersMap.get(lastReadSurah.number)?.n ?? lastReadSurah.englishName
                   : lastReadSurah.englishName}
-                <span className="font-arabic font-normal text-[#f0d99a] ml-2.5 text-base">
+                <span dir="rtl" lang="ar" className="font-arabic font-normal text-[#f0d99a] ml-2.5 text-base">
                   {lastReadSurah.name.replace('سُورَةُ ', '')}
                 </span>
               </p>
@@ -244,7 +244,7 @@ export function SurahDirectoryView({
           - Mobile (< 768px): Single-column clean vertical stack (exact match to screenshot!)
           - Tablet (768px–1023px): Spacious 2-column grid
           - Desktop (>= 1024px): Refined 3-column website grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 lg:gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4">
         {filtered.map((s) => {
           const isLast = lastReadSurah?.number === s.number;
           const chapter = chaptersMap.get(s.number);
@@ -294,7 +294,9 @@ export function SurahDirectoryView({
               {/* Right: Ayah count (plus Arabic calligraphy on tablet/desktop) */}
               <div className="flex flex-col items-end justify-center shrink-0">
                 <span
-                  className={`hidden md:block font-arabic text-base leading-none mb-1 ${
+                  dir="rtl"
+                  lang="ar"
+                  className={`hidden md:block font-arabic text-base leading-[1.85] mb-1 ${
                     dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'
                   }`}
                 >

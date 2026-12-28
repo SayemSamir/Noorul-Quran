@@ -21,11 +21,11 @@ export function Footer({ uiLang, onSelectTab, onOpenInfoPage }: FooterProps) {
       {/* Subtle Islamic Geometric Pattern Overlay */}
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none islamic-pattern" />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10 pb-12 border-b border-[#d6b36a]/15">
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-[calc(7rem+env(safe-area-inset-bottom))] md:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-12 border-b border-[#d6b36a]/15">
           
           {/* 1. Brand Introduction */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="md:col-span-2 lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
               <img
                 src="/icons/mipmap-xxxhdpi/ic_launcher.png"
@@ -33,7 +33,7 @@ export function Footer({ uiLang, onSelectTab, onOpenInfoPage }: FooterProps) {
                 className="w-12 h-12 rounded-xl shadow-md border-2 border-[#d6b36a]/40 object-cover"
               />
               <div>
-                <h3 className="text-xl sm:text-2xl font-bold text-[#f0d99a] tracking-wide">
+                <h3 className={`text-xl sm:text-2xl font-bold text-[#f0d99a] ${bn ? 'font-bengali leading-snug' : 'tracking-wide'}`}>
                   {bn ? 'নূরুল কুরআন' : 'Noorul Quran'}
                 </h3>
                 <p className="text-xs text-[#a8b3aa] italic font-medium">
@@ -42,20 +42,20 @@ export function Footer({ uiLang, onSelectTab, onOpenInfoPage }: FooterProps) {
               </div>
             </div>
 
-            <p className="text-sm text-[#f5f2ea]/80 leading-relaxed pr-2">
+            <p className="text-sm text-[#f5f2ea]/80 leading-relaxed max-w-md">
               {bn
                 ? 'নূরুল কুরআন একটি আধুনিক ইসলামিক প্ল্যাটফর্ম যা পবিত্র কুরআন, হাদীস, প্রামাণিক ইসলামিক জ্ঞান, তিলাওয়াত এবং শেখার সম্পদ সবার জন্য সহজলভ্য করার জন্য নিবেদিত।'
                 : 'Noorul Quran is a digital Islamic platform dedicated to making the Holy Quran, Hadith, authentic Islamic knowledge, recitations, and learning resources accessible to everyone.'}
             </p>
 
-            <div className="pt-2 flex items-center gap-2 text-xs text-[#f0d99a] bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 w-fit">
+            <div className="pt-2 flex items-center gap-2 text-xs text-[#f0d99a] bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 w-fit">
               <Globe className="w-4 h-4 text-[#d6b36a]" />
               <span>{bn ? 'বাংলা ও ইংরেজি উভয় ভাষায় উপলব্ধ' : 'Available in Bengali & English'}</span>
             </div>
           </div>
 
           {/* 2. Quran & Hadith */}
-          <div className="space-y-4">
+          <div className="lg:col-span-2 space-y-4">
             <h4 className="text-sm font-bold uppercase tracking-wider text-[#f0d99a] flex items-center gap-2">
               <BookOpen className="w-4 h-4" />
               {bn ? 'কুরআন ও হাদীস' : 'Quran & Hadith'}
@@ -137,7 +137,7 @@ export function Footer({ uiLang, onSelectTab, onOpenInfoPage }: FooterProps) {
           </div>
 
           {/* 3. Islamic Lifestyle */}
-          <div className="space-y-4">
+          <div className="lg:col-span-3 space-y-4">
             <h4 className="text-sm font-bold uppercase tracking-wider text-[#f0d99a] flex items-center gap-2">
               <MoonStar className="w-4 h-4" />
               {bn ? 'ইসলামিক লাইফস্টাইল' : 'Islamic Lifestyle'}
@@ -219,7 +219,7 @@ export function Footer({ uiLang, onSelectTab, onOpenInfoPage }: FooterProps) {
           </div>
 
           {/* 4. Help & Information (সহায়তা ও তথ্য) */}
-          <div className="space-y-4 lg:col-span-1">
+          <div className="space-y-4 lg:col-span-2">
             <h4 className="text-sm font-bold uppercase tracking-wider text-[#f0d99a] flex items-center gap-2">
               <HelpCircle className="w-4 h-4" />
               {bn ? 'সহায়তা ও তথ্য' : 'Help & Information'}

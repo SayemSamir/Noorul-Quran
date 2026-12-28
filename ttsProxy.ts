@@ -109,8 +109,8 @@ async function fetchTtsChunk(chunk: string): Promise<Buffer> {
 
 export async function handleArabicTtsProxy(req: Request, res: Response): Promise<void> {
   const rawText = String(req.query.text ?? '').trim();
-  if (!rawText) {
-    res.status(400).json({ error: 'Missing text parameter' });
+  if (!rawText || !/[\u0600-\u06FF]/.test(rawText)) {
+    res.status(400).json({ error: 'Invalid text parameter (Arabic text required)' });
     return;
   }
   const text = rawText.slice(0, MAX_TEXT_LENGTH).replace(/\s+/g, ' ').trim();
@@ -161,7 +161,8 @@ export async function handleArabicTtsProxy(req: Request, res: Response): Promise
     res.setHeader('Content-Length', String(mp3.length));
     res.send(mp3);
   } catch (err) {
-    res.status(502).json({ error: 'Arabic TTS unavailable', detail: String(err) });
+    console.error('Arabic TTS error:', err);
+    res.status(502).json({ error: 'Arabic TTS unavailable' });
   }
 }
 

@@ -4,7 +4,7 @@
 @theme {
   --font-sans: "Manrope", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
   --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Noto Serif Bengali", sans-serif;
-  --font-arabic: "Scheherazade New", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+  --font-arabic: "Scheherazade New", "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
 
   /* Brand & Light Mode Tokens */
   --color-emerald-darkest: #052e24;
@@ -57,6 +57,18 @@
   body {
     overflow-x: clip;
     -webkit-overflow-scrolling: touch;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input[type="range"] {
+    touch-action: manipulation;
+  }
+
+  [dir="rtl"] {
+    unicode-bidi: isolate;
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -81,9 +93,13 @@
 
 .font-arabic {
   font-family: var(--font-arabic);
+  font-weight: 400;
+  font-style: normal;
   line-height: 2.25;
   word-spacing: 0.06em;
   letter-spacing: 0;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
   font-feature-settings: "liga" 1, "calt" 1;
   text-rendering: optimizeLegibility;
 }
@@ -92,6 +108,9 @@
   font-family: var(--font-bengali);
   line-height: 1.85;
   letter-spacing: 0;
+  word-spacing: normal;
+  font-kerning: none;
+  font-feature-settings: "liga" 1, "clig" 1, "calt" 1;
   text-rendering: optimizeLegibility;
 }
 
@@ -145,4 +164,51 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(214, 179, 106, 0.52);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes nqHeroFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nqAmbientLight {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.nq-hero-enter {
+  animation: nqHeroFadeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nq-ambient-light {
+  animation: nqAmbientLight 8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nq-hero-enter,
+  .nq-ambient-light {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
 }

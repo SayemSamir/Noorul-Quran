@@ -299,6 +299,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   const [mode, setMode] = useState<TopMode>('books');
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('chapters');
   const [sidebarOpenMobile, setSidebarOpenMobile] = useState(false);
+  const [sidebarCollapsedDesktop, setSidebarCollapsedDesktop] = useState(false);
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [chapterTableQuery, setChapterTableQuery] = useState('');
 
@@ -693,8 +694,9 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             {h.section.prefaceArabic && (
               <p
                 dir="rtl"
-                style={{ fontFamily: '"Scheherazade New", "Amiri", serif' }}
-                className={`text-right text-[23px] sm:text-[26px] leading-[2.1] px-1 ${
+                lang="ar"
+                style={{ fontFamily: '"Scheherazade New", "Amiri Quran", "Amiri", serif', fontSynthesisWeight: 'none' }}
+                className={`text-right text-[23px] sm:text-[26px] leading-[2.15] font-normal px-1 ${
                   dark ? 'text-[#b7c0b7]' : 'text-[#2c3b32]'
                 }`}
               >
@@ -714,8 +716,8 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
           </div>
         )}
 
-        {/* Hadith Card (Matches screenshot 1!) */}
-        <article className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs ${cardBg}`}>
+        {/* Hadith Card */}
+        <article className={`rounded-2xl border p-5 sm:p-6 lg:p-7 space-y-5 shadow-xs transition-colors hover:border-[#d6b36a]/40 ${cardBg}`}>
           {/* Top bar: Book + Number on left | Grade badge + Bookmark + Copy on right */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center flex-wrap gap-2 font-bengali">
@@ -746,8 +748,9 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               <button
                 type="button"
                 onClick={() => toggleBookmark(h)}
+                aria-label={isBm ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন'}
                 title={isBm ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন'}
-                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                className={`w-10 h-10 xl:w-8 xl:h-8 rounded-xl xl:rounded-lg flex items-center justify-center transition cursor-pointer ${
                   isBm
                     ? 'text-[#22c55e]'
                     : dark
@@ -765,8 +768,9 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               <button
                 type="button"
                 onClick={() => copyHadith(h)}
+                aria-label="হাদিস কপি করুন"
                 title="হাদিস কপি করুন"
-                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                className={`w-10 h-10 xl:w-8 xl:h-8 rounded-xl xl:rounded-lg flex items-center justify-center transition cursor-pointer ${
                   dark
                     ? 'text-white/55 hover:text-white hover:bg-white/10'
                     : 'text-[#4b5e53] hover:bg-black/5'
@@ -785,21 +789,25 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
           {h.arabic && (
             <p
               dir="rtl"
+              lang="ar"
               style={{
-                fontFamily: '"Scheherazade New", "Amiri", serif',
+                fontFamily: '"Scheherazade New", "Amiri Quran", "Amiri", serif',
                 fontSize: `${arabicSize}px`,
-                lineHeight: 2.15,
+                lineHeight: 2.25,
+                letterSpacing: 0,
+                fontSynthesisWeight: 'none',
+                fontSynthesisStyle: 'none',
               }}
-              className={`text-right select-text ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}
+              className={`font-normal text-right select-text pb-4 border-b border-current/8 ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}
             >
               {h.arabic}
             </p>
           )}
 
-          {/* Narrator line in emerald green + Bangla translation */}
+          {/* Narrator line in emerald + Bangla translation */}
           <div className="space-y-2.5 font-bengali">
             {h.narrator && (
-              <p className="text-[15.5px] sm:text-[16px] font-bold text-[#22c55e]">
+              <p className={`text-[15.5px] sm:text-[16px] font-bold ${dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'}`}>
                 {h.narrator}
               </p>
             )}
@@ -1139,24 +1147,38 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   }
 
   return (
-    <div className={`-mx-3 sm:-mx-6 -my-6 min-h-[calc(100vh-4rem)] ${shellBg}`}>
-      {/* Top Mode & Search Bar */}
+    <div className={`-mx-3 sm:-mx-5 lg:-mx-6 xl:-mx-8 -my-5 sm:-my-7 lg:-my-8 min-h-[calc(100vh-4rem)] ${shellBg}`}>
+      {/* Top Mode & Search Bar (clears portrait tablet 44px sub-nav cleanly) */}
       <div
-        className={`sticky top-14 md:top-16 z-20 border-b backdrop-blur-md ${
-          dark ? 'bg-[#0b0e0b]/95 border-white/10' : 'bg-white/95 border-[#052e24]/10'
+        className={`sticky top-14 md:top-[6.75rem] lg:top-16 z-20 border-b backdrop-blur-md ${
+          dark ? 'bg-[#080f0d]/95 border-[#d6b36a]/20' : 'bg-white/95 border-[#052e24]/10'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 flex-wrap font-bengali">
             <button
               type="button"
               onClick={() => setSidebarOpenMobile(true)}
-              className={`lg:hidden p-2 rounded-lg border cursor-pointer ${
-                dark ? 'border-white/15 bg-white/5' : 'border-[#052e24]/15 bg-[#f4f3ee]'
+              className={`lg:hidden min-w-[44px] h-11 px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer text-xs font-semibold ${
+                dark ? 'border-white/15 bg-white/5 text-[#f0d99a]' : 'border-[#052e24]/15 bg-[#f4f3ee] text-[#052e24]'
               }`}
               aria-label="Open directory"
             >
               <Menu className="w-4 h-4" />
+              <span className="hidden sm:inline">{uiLang === 'bn' ? 'সূচি' : 'Index'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsedDesktop((v) => !v)}
+              title={sidebarCollapsedDesktop ? 'সূচি দেখান' : 'সূচি লুকান'}
+              className={`hidden lg:inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition ${
+                dark ? 'border-white/15 bg-white/5 hover:bg-white/10 text-[#f0d99a]' : 'border-[#052e24]/15 bg-[#f4f3ee] hover:bg-[#e7efe9] text-[#052e24]'
+              }`}
+              aria-label={sidebarCollapsedDesktop ? 'Show chapter sidebar' : 'Hide chapter sidebar'}
+            >
+              <Menu className="w-4 h-4" />
+              <span className="hidden xl:inline">{sidebarCollapsedDesktop ? (uiLang === 'bn' ? 'সূচি দেখান' : 'Show Index') : (uiLang === 'bn' ? 'সূচি' : 'Index')}</span>
             </button>
 
             <button
@@ -1168,7 +1190,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 setPage(1);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 min-h-[40px] lg:min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 mode === 'books'
                   ? 'bg-[#16a34a] text-white'
                   : dark
@@ -1188,7 +1210,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 setSelectedSubjectChapter(null);
                 setPage(1);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 min-h-[40px] lg:min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 mode === 'subjects'
                   ? 'bg-[#16a34a] text-white'
                   : dark
@@ -1203,7 +1225,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             <button
               type="button"
               onClick={() => setMode('bookmarks')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 min-h-[40px] lg:min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
                 mode === 'bookmarks'
                   ? 'bg-[#16a34a] text-white'
                   : dark
@@ -1256,7 +1278,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             </div>
             <button
               type="submit"
-              className="px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold font-bengali cursor-pointer shrink-0"
+              className="min-h-[40px] lg:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold font-bengali cursor-pointer shrink-0"
             >
               খুঁজুন
             </button>
@@ -1265,13 +1287,15 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
       </div>
 
       {/* Main Split Layout */}
-      <div className="max-w-7xl mx-auto flex items-start">
-        {/* Desktop Sticky Sidebar */}
-        <aside
-          className={`hidden lg:block w-[300px] xl:w-[320px] shrink-0 sticky top-[7.75rem] h-[calc(100vh-8rem)] border-r ${sideBg}`}
-        >
-          {renderSidebarContent()}
-        </aside>
+      <div className="max-w-[1440px] mx-auto flex items-start">
+        {/* Landscape Tablet & Desktop Collapsible Sticky Sidebar */}
+        {!sidebarCollapsedDesktop && (
+          <aside
+            className={`hidden lg:block w-[260px] xl:w-[310px] shrink-0 sticky top-[7.5rem] h-[calc(100vh-7.75rem)] border-r ${sideBg}`}
+          >
+            {renderSidebarContent()}
+          </aside>
+        )}
 
         {/* Mobile Drawer Sidebar */}
         {sidebarOpenMobile && (
@@ -1287,7 +1311,8 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
         )}
 
         {/* Right Main Content Column */}
-        <main className="flex-1 min-w-0 px-3 sm:px-6 py-5 pb-28 space-y-4">
+        <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 xl:px-10 py-6 pb-28">
+          <div className="max-w-[900px] mx-auto space-y-5">
           {/* Breadcrumbs (Matches both screenshots!) */}
           <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-bengali opacity-75 flex-wrap">
             <button
@@ -1472,20 +1497,22 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                     </button>
                   )}
                   <div
-                    className={`hidden sm:flex items-center gap-1 px-2 py-1 rounded-lg border text-xs ${subtleBox}`}
+                    className={`hidden sm:flex items-center gap-1 px-1.5 py-1 rounded-lg border text-xs ${subtleBox}`}
                   >
                     <button
                       type="button"
                       onClick={() => setArabicSize((s) => Math.max(20, s - 2))}
-                      className="px-1.5 font-bold cursor-pointer"
+                      aria-label={uiLang === 'bn' ? 'আরবি ফন্ট ছোট করুন' : 'Decrease Arabic font size'}
+                      className="min-w-[36px] min-h-[36px] xl:min-w-[30px] xl:min-h-[28px] rounded-md hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center justify-center font-bold cursor-pointer"
                     >
                       A-
                     </button>
-                    <span className="tabular-nums">{arabicSize}</span>
+                    <span className="tabular-nums px-1">{arabicSize}</span>
                     <button
                       type="button"
                       onClick={() => setArabicSize((s) => Math.min(40, s + 2))}
-                      className="px-1.5 font-bold cursor-pointer"
+                      aria-label={uiLang === 'bn' ? 'আরবি ফন্ট বড় করুন' : 'Increase Arabic font size'}
+                      className="min-w-[36px] min-h-[36px] xl:min-w-[30px] xl:min-h-[28px] rounded-md hover:bg-black/5 dark:hover:bg-white/10 inline-flex items-center justify-center font-bold cursor-pointer"
                     >
                       A+
                     </button>
@@ -1619,7 +1646,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
               <div className={`rounded-2xl border overflow-hidden shadow-xs ${cardBg}`}>
                 <div
-                  className={`grid grid-cols-12 px-5 py-3.5 text-sm font-bold ${
+                  className={`grid grid-cols-12 px-3 sm:px-5 py-3 text-xs sm:text-sm font-bold ${
                     dark
                       ? 'bg-[#112412] text-[#4ade80]'
                       : 'bg-[#ebf5ee] text-[#15803d]'
@@ -1640,7 +1667,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                         setPage(1);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className={`w-full grid grid-cols-12 items-center px-5 py-4 text-left transition cursor-pointer ${
+                      className={`w-full min-h-[48px] grid grid-cols-12 items-center px-3 sm:px-5 py-3.5 sm:py-4 text-left transition cursor-pointer ${
                         dark ? 'hover:bg-white/5' : 'hover:bg-[#f4faf5]'
                       }`}
                     >
@@ -1847,8 +1874,9 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                       {b.arabic && (
                         <p
                           dir="rtl"
-                          style={{ fontFamily: '"Scheherazade New", "Amiri", serif' }}
-                          className="text-2xl text-right leading-[2.1]"
+                          lang="ar"
+                          style={{ fontFamily: '"Scheherazade New", "Amiri Quran", "Amiri", serif', fontSynthesisWeight: 'none' }}
+                          className="text-2xl font-normal text-right leading-[2.15]"
                         >
                           {b.arabic}
                         </p>
@@ -1868,6 +1896,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               )}
             </div>
           )}
+          </div>
         </main>
       </div>
     </div>

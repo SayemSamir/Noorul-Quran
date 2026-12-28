@@ -85,6 +85,38 @@ function isAllowedMediaUrl(raw: string): URL | null {
   }
 }
 
+const MAX_REDIRECT_HOPS = 3;
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Fetches an allowlisted media URL while validating every redirect hop against
+ * ALLOWED_MEDIA_HOSTS and requiring HTTPS so upstream redirects cannot escape the allowlist.
+ */
+async function fetchAllowedMedia(
+  initialUrl: URL,
+  headers: Record<string, string>,
+  timeoutMs: number
+): Promise<globalThis.Response | null> {
+  let currentUrl = initialUrl;
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
+    const res = await fetch(currentUrl.toString(), {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location');
+      if (!location) return null;
+      const nextUrl = isAllowedMediaUrl(new URL(location, currentUrl).toString());
+      if (!nextUrl) return null;
+      currentUrl = nextUrl;
+      continue;
+    }
+    return res;
+  }
+  return null;
+}
+
 /**
  * Builds an RFC 5987 safe Content-Disposition header value.
  * Always keeps `filename="..."` strictly printable ASCII so Node.js HTTP
@@ -216,6 +248,10 @@ export async function fetchAlislamBook(slugRaw: string): Promise<ServerLibraryBo
     sourcePageUrl: pageUrl,
   };
   if (pdfUrl) {
+    if (alislamBookCache.size >= 600) {
+      const oldest = alislamBookCache.keys().next().value;
+      if (oldest) alislamBookCache.delete(oldest);
+    }
     alislamBookCache.set(slug, book);
   }
   return book;
@@ -311,7 +347,8 @@ export async function handleDiSearch(req: Request, res: Response): Promise<void>
 
     res.json({ total, page, ps, books });
   } catch (err) {
-    res.status(502).json({ error: 'Dawat-e-Islami search error', detail: String(err) });
+    console.error('DI search error:', err);
+    res.status(502).json({ error: 'Dawat-e-Islami search unavailable' });
   }
 }
 
@@ -350,7 +387,8 @@ export async function handleAlislamSearch(req: Request, res: Response): Promise<
 
     res.json({ total, page, ps, books });
   } catch (err) {
-    res.status(502).json({ error: 'Al Islam catalog error', detail: String(err) });
+    console.error('Al Islam catalog error:', err);
+    res.status(502).json({ error: 'Al Islam catalog unavailable' });
   }
 }
 
@@ -364,7 +402,8 @@ export async function handleAlislamBook(req: Request, res: Response): Promise<vo
     }
     res.json(book);
   } catch (err) {
-    res.status(502).json({ error: 'Failed to load book', detail: String(err) });
+    console.error('Al Islam book error:', err);
+    res.status(502).json({ error: 'Failed to load book' });
   }
 }
 
@@ -452,7 +491,8 @@ export async function handleDiResolvePdf(req: Request, res: Response): Promise<v
     }
     res.json({ pdfUrl: found[0] });
   } catch (err) {
-    res.status(502).json({ error: 'Resolve error', detail: String(err) });
+    console.error('DI resolve error:', err);
+    res.status(502).json({ error: 'Resolve error' });
   }
 }
 
@@ -473,10 +513,11 @@ export async function handlePdfProxy(req: Request, res: Response): Promise<void>
       headers.Range = req.headers.range;
     }
 
-    const upstream = await fetch(parsed.toString(), {
-      headers,
-      signal: AbortSignal.timeout(60_000),
-    });
+    const upstream = await fetchAllowedMedia(parsed, headers, 60_000);
+    if (!upstream) {
+      res.status(403).json({ error: 'Disallowed PDF redirect target' });
+      return;
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       res.status(upstream.status).json({ error: `Upstream PDF returned ${upstream.status}` });
@@ -497,6 +538,7 @@ export async function handlePdfProxy(req: Request, res: Response): Promise<void>
     // Prepare all headers BEFORE setting Content-Type: application/pdf
     res.setHeader('Content-Disposition', disposition);
     res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=86400');
     const contentLength = upstream.headers.get('content-length');
     if (contentLength) res.setHeader('Content-Length', contentLength);
@@ -513,8 +555,9 @@ export async function handlePdfProxy(req: Request, res: Response): Promise<void>
     });
     nodeStream.pipe(res);
   } catch (err) {
+    console.error('PDF proxy error:', err);
     if (!res.headersSent) {
-      res.status(502).json({ error: 'Failed to stream PDF', detail: String(err) });
+      res.status(502).json({ error: 'Failed to stream PDF' });
     }
   }
 }
@@ -527,10 +570,11 @@ export async function handleCoverProxy(req: Request, res: Response): Promise<voi
       res.status(400).end();
       return;
     }
-    const upstream = await fetch(parsed.toString(), {
-      headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(10_000),
-    });
+    const upstream = await fetchAllowedMedia(parsed, { 'User-Agent': USER_AGENT }, 10_000);
+    if (!upstream) {
+      res.status(403).end();
+      return;
+    }
     if (!upstream.ok) {
       res.status(upstream.status).end();
       return;
@@ -540,9 +584,19 @@ export async function handleCoverProxy(req: Request, res: Response): Promise<voi
       res.status(415).end();
       return;
     }
-    res.setHeader('Content-Type', ct);
-    res.setHeader('Cache-Control', 'public, max-age=604800');
+    const declaredLen = Number(upstream.headers.get('content-length') || 0);
+    if (declaredLen > MAX_COVER_BYTES) {
+      res.status(413).end();
+      return;
+    }
     const buf = Buffer.from(await upstream.arrayBuffer());
+    if (buf.length > MAX_COVER_BYTES) {
+      res.status(413).end();
+      return;
+    }
+    res.setHeader('Content-Type', ct);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
     res.send(buf);
   } catch {
     if (!res.headersSent) res.status(502).end();

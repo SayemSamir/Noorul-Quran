@@ -7,6 +7,7 @@ interface TafhimArabicTextProps {
   isDark: boolean;
   fontFamily: string;
   fontSize: number;
+  lineHeight?: number;
   color: string;
   align?: 'right' | 'center';
   className?: string;
@@ -18,6 +19,7 @@ export function TafhimArabicText({
   isDark,
   fontFamily,
   fontSize,
+  lineHeight = 2.15,
   color,
   align = 'right',
   className = '',
@@ -27,14 +29,18 @@ export function TafhimArabicText({
   return (
     <p
       dir="rtl"
+      lang="ar"
       style={{
         fontFamily,
         fontSize: `${fontSize}px`,
         color,
         textAlign: align,
-        lineHeight: 2.1,
+        lineHeight,
+        letterSpacing: 0,
+        fontSynthesisWeight: 'none',
+        fontSynthesisStyle: 'none',
       }}
-      className={`font-normal tracking-normal select-text ${className}`}
+      className={`font-normal not-italic tracking-normal select-text ${className}`}
     >
       {spans
         ? spans.map((sp, idx) => {

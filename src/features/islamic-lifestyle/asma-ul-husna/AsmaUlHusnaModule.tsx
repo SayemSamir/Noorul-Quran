@@ -354,7 +354,9 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                   </div>
                 </div>
                 <p
-                  className="font-arabic text-center py-2 leading-relaxed"
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-center py-2 leading-[1.9]"
                   style={{ fontSize: `${state.arabicSize}px` }}
                 >
                   {n.arabic}
@@ -385,7 +387,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
           <p className="text-xs font-bold text-[#d6b36a]">
             {numLocal(currentLearn.number, uiLang)} / ৯৯
           </p>
-          <p className="font-arabic text-5xl sm:text-6xl leading-relaxed py-2">
+          <p dir="rtl" lang="ar" className="font-arabic text-5xl sm:text-6xl leading-[1.9] py-2">
             {currentLearn.arabic}
           </p>
           <h3 className="text-xl font-bold">
@@ -470,7 +472,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             </span>
           </div>
           <div className="text-center space-y-1">
-            <p className="font-arabic text-5xl py-2">{currentQuiz.arabic}</p>
+            <p dir="rtl" lang="ar" className="font-arabic text-5xl leading-[1.9] py-2">{currentQuiz.arabic}</p>
             <p className="text-sm font-bold">
               {bn ? currentQuiz.transliterationBn : currentQuiz.transliterationEn}
             </p>
@@ -545,7 +547,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="font-arabic text-5xl text-center py-2">{selected.arabic}</p>
+            <p dir="rtl" lang="ar" className="font-arabic text-5xl text-center leading-[1.9] py-2">{selected.arabic}</p>
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold">
                 {selected.transliterationBn} · {selected.transliterationEn}

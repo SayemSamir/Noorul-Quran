@@ -344,7 +344,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                         : subtle
                     }`}
                   >
-                    <span className="font-arabic text-2xl sm:text-3xl leading-none">{l.ar}</span>
+                    <span dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl leading-[1.7]">{l.ar}</span>
                     <span className="text-[10px] mt-1 opacity-75 truncate w-full text-center">
                       {bn ? l.nameBn.split(' ')[0] : l.nameEn.split(' ')[0]}
                     </span>
@@ -372,21 +372,21 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
               </div>
 
               <div className={`rounded-2xl border p-6 text-center ${subtle}`}>
-                <p className="font-arabic text-6xl text-[#d6b36a]">{selectedLetter.ar}</p>
+                <p dir="rtl" lang="ar" className="font-arabic text-6xl leading-[1.85] text-[#d6b36a]">{selectedLetter.ar}</p>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className={`rounded-xl border p-2.5 ${subtle}`}>
                   <p className="text-[10px] opacity-65">{bn ? 'শুরুতে' : 'Initial'}</p>
-                  <p className="font-arabic text-3xl mt-1">{selectedLetter.initial}</p>
+                  <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-[1.8] mt-1">{selectedLetter.initial}</p>
                 </div>
                 <div className={`rounded-xl border p-2.5 ${subtle}`}>
                   <p className="text-[10px] opacity-65">{bn ? 'মাঝে' : 'Medial'}</p>
-                  <p className="font-arabic text-3xl mt-1">{selectedLetter.medial}</p>
+                  <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-[1.8] mt-1">{selectedLetter.medial}</p>
                 </div>
                 <div className={`rounded-xl border p-2.5 ${subtle}`}>
                   <p className="text-[10px] opacity-65">{bn ? 'শেষে' : 'Final'}</p>
-                  <p className="font-arabic text-3xl mt-1">{selectedLetter.final}</p>
+                  <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-[1.8] mt-1">{selectedLetter.final}</p>
                 </div>
               </div>
 
@@ -414,7 +414,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                   <PlayCircle className="w-4 h-4 text-[#d6b36a]" />
                   {bn ? `উদাহরণ: ${selectedLetter.exampleBn}` : `Example: ${selectedLetter.exampleBn}`}
                 </span>
-                <span className="font-arabic text-2xl">{selectedLetter.example}</span>
+                <span dir="rtl" lang="ar" className="font-arabic text-2xl leading-[1.8]">{selectedLetter.example}</span>
               </button>
             </div>
           )}
@@ -468,7 +468,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                       className={`rounded-xl border p-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-[#d6b36a]/60 ${subtle}`}
                     >
                       <span className="text-xs opacity-80">{ex.noteBn}</span>
-                      <span className="font-arabic text-2xl shrink-0">{ex.ar}</span>
+                      <span dir="rtl" lang="ar" className="font-arabic text-2xl leading-[1.8] shrink-0">{ex.ar}</span>
                     </button>
                   ))}
                 </div>
@@ -586,7 +586,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
 
                 {quizPool[quizIdx].arabic && (
                   <div className={`rounded-xl border p-4 text-center ${subtle}`}>
-                    <p className="font-arabic text-4xl text-[#d6b36a]">{quizPool[quizIdx].arabic}</p>
+                    <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-[1.9] text-[#d6b36a]">{quizPool[quizIdx].arabic}</p>
                   </div>
                 )}
 

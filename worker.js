@@ -85,9 +85,9 @@ export default {
         status: upstream.status,
         headers: { ...CORS, "Content-Type": "application/json" },
       });
-    } catch (err) {
+    } catch {
       return Response.json(
-        { error: "Proxy error", detail: String(err) },
+        { error: "Upstream service temporarily unavailable" },
         { status: 502, headers: CORS }
       );
     }

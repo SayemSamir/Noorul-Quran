@@ -442,144 +442,150 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         </form>
       </section>
 
-      {/* Source Tabs + Language Filter */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {(
-            [
-              {
-                id: 'all',
-                bn: `সব বই`,
-                en: 'All Sources',
-              },
-              {
-                id: 'dawateislami',
-                bn: `ক্লাসিক সংগ্রহ`,
-                en: 'Classic Collection',
-              },
-              {
-                id: 'ibook',
-                bn: `বাংলা সংগ্রহ`,
-                en: 'Bangla Collection',
-              },
-              {
-                id: 'alislam',
-                bn: `আর্কাইভ সংগ্রহ`,
-                en: 'Archive Collection',
-              },
-              {
-                id: 'offline',
-                bn: `অফলাইন (${offlineList.length})`,
-                en: `Saved Offline (${offlineList.length})`,
-              },
-            ] as Array<{ id: SourceTab; bn: string; en: string }>
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setSourceTab(t.id);
-                setPage(1);
-              }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                sourceTab === t.id
-                  ? 'bg-[#080f0d] text-[#f0d99a] border border-[#d6b36a]/60 shadow'
-                  : dark
-                    ? 'bg-[#101b17] text-[#a8b3aa] border border-[#d6b36a]/15 hover:border-[#d6b36a]/40'
-                    : 'bg-[#ffffff] text-[#052e24] border border-black/10 hover:border-[#d6b36a]/30'
-              }`}
-            >
-              {bn ? t.bn : t.en}
-            </button>
-          ))}
-        </div>
-
-        {sourceTab !== 'offline' && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      {/* Cohesive Filter Toolbar */}
+      <div
+        className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 ${
+          dark ? 'bg-[#101b17] border-[#d6b36a]/20' : 'bg-[#ffffff] border-[#052e24]/10'
+        }`}
+      >
+        {/* Source Tabs + Language Filter */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap pb-0.5 lg:pb-0">
             {(
               [
-                { code: 'all', label: bn ? 'সব ভাষা' : 'All Languages' },
-                { code: 'bn', label: 'বাংলা' },
-                { code: 'en', label: 'English' },
-                { code: 'ur', label: 'اردو' },
-                { code: 'ar', label: 'العربية' },
-              ] as Array<{ code: LangFilter; label: string }>
-            ).map((l) => (
+                {
+                  id: 'all',
+                  bn: `সব বই`,
+                  en: 'All Sources',
+                },
+                {
+                  id: 'dawateislami',
+                  bn: `ক্লাসিক সংগ্রহ`,
+                  en: 'Classic Collection',
+                },
+                {
+                  id: 'ibook',
+                  bn: `বাংলা সংগ্রহ`,
+                  en: 'Bangla Collection',
+                },
+                {
+                  id: 'alislam',
+                  bn: `আর্কাইভ সংগ্রহ`,
+                  en: 'Archive Collection',
+                },
+                {
+                  id: 'offline',
+                  bn: `অফলাইন (${offlineList.length})`,
+                  en: `Saved Offline (${offlineList.length})`,
+                },
+              ] as Array<{ id: SourceTab; bn: string; en: string }>
+            ).map((t) => (
               <button
-                key={l.code}
+                key={t.id}
                 type="button"
                 onClick={() => {
-                  setLangFilter(l.code);
+                  setSourceTab(t.id);
                   setPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                  langFilter === l.code
-                    ? 'bg-[#d6b36a] text-[#052e24]'
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  sourceTab === t.id
+                    ? 'bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/50 shadow-xs'
                     : dark
-                      ? 'bg-[#101b17] text-[#a8b3aa] border border-white/10'
-                      : 'bg-white text-[#052e24] border border-black/10'
+                      ? 'bg-[#080f0d] text-[#a8b3aa] border border-white/10 hover:border-[#d6b36a]/40'
+                      : 'bg-[#f8f6f0] text-[#052e24] border border-black/8 hover:border-[#d6b36a]/40'
                 }`}
               >
-                {l.label}
+                {bn ? t.bn : t.en}
+              </button>
+            ))}
+          </div>
+
+          {sourceTab !== 'offline' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap pb-0.5 lg:pb-0">
+              {(
+                [
+                  { code: 'all', label: bn ? 'সব ভাষা' : 'All Languages' },
+                  { code: 'bn', label: 'বাংলা' },
+                  { code: 'en', label: 'English' },
+                  { code: 'ur', label: 'اردو' },
+                  { code: 'ar', label: 'العربية' },
+                ] as Array<{ code: LangFilter; label: string }>
+              ).map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => {
+                    setLangFilter(l.code);
+                    setPage(1);
+                  }}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    langFilter === l.code
+                      ? 'bg-[#d6b36a] text-[#052e24]'
+                      : dark
+                        ? 'bg-white/5 text-[#a8b3aa] border border-white/10 hover:bg-white/10'
+                        : 'bg-[#f8f6f0] text-[#052e24] border border-black/8 hover:bg-[#ebe5d8]'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Category Filters */}
+        {(sourceTab === 'dawateislami' || sourceTab === 'all') && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap pt-2.5 border-t border-current/8">
+            {DI_CATEGORIES.map((c) => (
+              <button
+                key={c.id || 'all'}
+                type="button"
+                onClick={() => {
+                  setCategory(c.id);
+                  setPage(1);
+                }}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  category === c.id
+                    ? dark
+                      ? 'bg-[#0b4635] text-[#f0d99a] border border-[#d6b36a]/40'
+                      : 'bg-[#052e24] text-[#f5f2ea]'
+                    : dark
+                      ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
+                      : 'bg-[#f1ede2] text-[#052e24]/80 hover:bg-[#e3dcc9]'
+                }`}
+              >
+                {bn ? c.labelBn : c.labelEn}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {sourceTab === 'ibook' && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar lg:flex-wrap pt-2.5 border-t border-current/8">
+            {IBOOK_CATEGORIES.map((c) => (
+              <button
+                key={c.id || 'all'}
+                type="button"
+                onClick={() => {
+                  setIbookCategory(c.id);
+                  setPage(1);
+                }}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  ibookCategory === c.id
+                    ? dark
+                      ? 'bg-[#0b4635] text-[#f0d99a] border border-[#d6b36a]/40'
+                      : 'bg-[#052e24] text-[#f5f2ea]'
+                    : dark
+                      ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
+                      : 'bg-[#f1ede2] text-[#052e24]/80 hover:bg-[#e3dcc9]'
+                }`}
+              >
+                {bn ? c.labelBn : c.labelEn}
               </button>
             ))}
           </div>
         )}
       </div>
-
-      {/* Category Pills for Dawat-e-Islami */}
-      {(sourceTab === 'dawateislami' || sourceTab === 'all') && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {DI_CATEGORIES.map((c) => (
-            <button
-              key={c.id || 'all'}
-              type="button"
-              onClick={() => {
-                setCategory(c.id);
-                setPage(1);
-              }}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
-                category === c.id
-                  ? dark
-                    ? 'bg-emerald-700 text-[#f0d99a]'
-                    : 'bg-[#101b17] text-[#f5f2ea]'
-                  : dark
-                    ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
-                    : 'bg-[#ede8da] text-[#052e24]/80 hover:bg-[#e3dcc9]'
-              }`}
-            >
-              {bn ? c.labelBn : c.labelEn}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Category Pills for iBook.au */}
-      {sourceTab === 'ibook' && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {IBOOK_CATEGORIES.map((c) => (
-            <button
-              key={c.id || 'all'}
-              type="button"
-              onClick={() => {
-                setIbookCategory(c.id);
-                setPage(1);
-              }}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
-                ibookCategory === c.id
-                  ? dark
-                    ? 'bg-teal-700 text-[#f0d99a]'
-                    : 'bg-teal-800 text-white'
-                  : dark
-                    ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
-                    : 'bg-[#ede8da] text-[#052e24]/80 hover:bg-[#e3dcc9]'
-              }`}
-            >
-              {bn ? c.labelBn : c.labelEn}
-            </button>
-          ))}
-        </div>
-      )}
 
       {actionFeedback && (
         <div
@@ -657,7 +663,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
           {visibleBooks.map((book) => {
             const offlineMeta = offlineMap[book.id];
             const isSaved = Boolean(offlineMeta);
@@ -698,7 +704,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               setPage((p) => Math.max(1, p - 1));
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
               dark
                 ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
                 : 'bg-[#ffffff] border-black/10 text-[#052e24]'
@@ -707,7 +713,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             <ChevronLeft className="w-4 h-4" />
             {bn ? 'আগের পাতা' : 'Previous'}
           </button>
-          <span className="text-xs font-semibold opacity-80">
+          <span className="text-xs font-semibold opacity-80 tabular-nums">
             {bn ? `পাতা ${page} / ${totalPages}` : `Page ${page} / ${totalPages}`}
           </span>
           <button
@@ -717,7 +723,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               setPage((p) => Math.min(totalPages, p + 1));
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
               dark
                 ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
                 : 'bg-[#ffffff] border-black/10 text-[#052e24]'
@@ -788,7 +794,7 @@ function BookCard({
 
   return (
     <article
-      className={`rounded-2xl border overflow-hidden flex flex-col transition hover:shadow-lg ${
+      className={`rounded-2xl border overflow-hidden h-full flex flex-col transition-all hover:shadow-lg hover:-translate-y-0.5 ${
         dark
           ? 'bg-[#101b17] border-[#d6b36a]/20 hover:border-[#d6b36a]/50'
           : 'bg-[#ffffff] border-[#052e24]/10 hover:border-[#052e24]/30'
@@ -798,7 +804,7 @@ function BookCard({
       <button
         type="button"
         onClick={onRead}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-[#101b17] group cursor-pointer text-left"
+        className="relative aspect-[3/4] lg:aspect-[4/5] w-full overflow-hidden bg-[#101b17] group cursor-pointer text-left"
       >
         {!imgFailed && coverSrc ? (
           <img
@@ -807,7 +813,7 @@ function BookCard({
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b4635] to-[#080f0d]"
+            className="w-full h-full object-contain p-2.5 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b4635] to-[#080f0d]"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#0b4635] to-[#080f0d] text-[#f0d99a]">
@@ -871,11 +877,11 @@ function BookCard({
         )}
 
         {/* Action Buttons */}
-        <div className="mt-auto pt-2 flex items-center gap-1.5">
+        <div className="mt-auto pt-2 flex items-center gap-2 xl:gap-1.5">
           <button
             type="button"
             onClick={onRead}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#101b17] hover:bg-[#080f0d] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold cursor-pointer transition"
+            className="flex-1 min-h-[42px] xl:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#052e24] hover:bg-[#0b4635] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold cursor-pointer transition"
           >
             <BookOpen className="w-3.5 h-3.5" />
             {lastPage > 1
@@ -891,27 +897,29 @@ function BookCard({
             <button
               type="button"
               onClick={onRemoveOffline}
+              aria-label={bn ? 'অফলাইন কপি মুছুন' : 'Remove offline copy'}
               title={bn ? 'অফলাইন কপি মুছুন' : 'Remove offline copy'}
-              className="p-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-red-500/15 hover:border-red-500/40 text-emerald-500 hover:text-red-500 cursor-pointer transition"
+              className="w-11 h-11 xl:w-9 xl:h-9 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-red-500/15 hover:border-red-500/40 text-emerald-500 hover:text-red-500 flex items-center justify-center shrink-0 cursor-pointer transition"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
             </button>
           ) : (
             <button
               type="button"
               onClick={onSaveOffline}
               disabled={isSaving}
+              aria-label={bn ? 'অফলাইনে সংরক্ষণ করুন' : 'Save for offline reading'}
               title={bn ? 'অফলাইনে সংরক্ষণ করুন' : 'Save for offline reading'}
-              className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
+              className={`w-11 h-11 xl:w-9 xl:h-9 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition disabled:opacity-50 ${
                 dark
                   ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-[#d6b36a]/20 text-[#f0d99a]'
                   : 'border-black/10 bg-[#f8f6f0] hover:bg-[#eae5d8] text-[#052e24]'
               }`}
             >
               {isSaving ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 xl:w-3.5 xl:h-3.5 animate-spin" />
               ) : (
-                <HardDrive className="w-3.5 h-3.5" />
+                <HardDrive className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
               )}
             </button>
           )}
@@ -920,17 +928,18 @@ function BookCard({
             type="button"
             onClick={onDownload}
             disabled={isDownloading}
+            aria-label={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
             title={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
-            className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
+            className={`w-11 h-11 xl:w-9 xl:h-9 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition disabled:opacity-50 ${
               dark
                 ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-[#d6b36a]/20 text-[#f0d99a]'
                 : 'border-black/10 bg-[#f8f6f0] hover:bg-[#eae5d8] text-[#052e24]'
             }`}
           >
             {isDownloading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 xl:w-3.5 xl:h-3.5 animate-spin" />
             ) : (
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
             )}
           </button>
         </div>

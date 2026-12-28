@@ -72,7 +72,45 @@ const reciterFiles = listImageFiles('reciters');
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '64kb' }));
+
+  // Baseline security headers (preserve iframe preview & geolocation for prayer times/qibla)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
+
+  // Lightweight per-IP sliding-window rate limiter for external proxy routes
+  const proxyHits = new Map<string, { count: number; resetAt: number }>();
+  const proxyRateLimit = (maxPerMin: number) => {
+    return (req: Request, res: Response, next: express.NextFunction) => {
+      const now = Date.now();
+      const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+      const key = `${ip}:${req.path}`;
+      const existing = proxyHits.get(key);
+      if (!existing || existing.resetAt <= now) {
+        if (proxyHits.size > 2000) {
+          for (const [k, v] of proxyHits) {
+            if (v.resetAt <= now) proxyHits.delete(k);
+          }
+        }
+        proxyHits.set(key, { count: 1, resetAt: now + 60_000 });
+        next();
+        return;
+      }
+      if (existing.count >= maxPerMin) {
+        res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
+        return;
+      }
+      existing.count += 1;
+      next();
+    };
+  };
 
   // Serve existing imported static asset folders directly
   app.use('/assets', express.static(path.join(rootDir, 'assets'), { maxAge: '7d' }));
@@ -126,7 +164,7 @@ async function startServer() {
     }
   };
 
-  // Complete offline iHadis API (15 books, 42 subjects, 49,334 Bangla + Arabic hadiths)
+  // Complete offline Hadith API (25 books, 42 subjects, 52,856 Bangla + Arabic hadiths)
   app.get('/api/hadith/meta', async (req: Request, res: Response) => {
     try {
       const store = await getHadithStore(rootDir);
@@ -139,7 +177,8 @@ async function startServer() {
         store.metaEtag
       );
     } catch (err) {
-      res.status(500).json({ error: 'Failed to load Hadith database', detail: String(err) });
+      console.error('Hadith meta error:', err);
+      res.status(500).json({ error: 'Failed to load Hadith database' });
     }
   });
 
@@ -168,7 +207,8 @@ async function startServer() {
         'public, max-age=86400, stale-while-revalidate=604800'
       );
     } catch (err) {
-      res.status(500).json({ error: 'Failed to load book chapter', detail: String(err) });
+      console.error('Book chapter error:', err);
+      res.status(500).json({ error: 'Failed to load book chapter' });
     }
   });
 
@@ -197,15 +237,16 @@ async function startServer() {
         'public, max-age=86400, stale-while-revalidate=604800'
       );
     } catch (err) {
-      res.status(500).json({ error: 'Failed to load subject chapter', detail: String(err) });
+      console.error('Subject chapter error:', err);
+      res.status(500).json({ error: 'Failed to load subject chapter' });
     }
   });
 
   app.get('/api/hadith/search', async (req: Request, res: Response) => {
     try {
       const store = await getHadithStore(rootDir);
-      const q = String(req.query.q ?? '');
-      const book = String(req.query.book ?? 'all');
+      const q = String(req.query.q ?? '').slice(0, 200);
+      const book = String(req.query.book ?? 'all').slice(0, 64);
       const limit = Math.min(60, Math.max(1, Number.parseInt(String(req.query.limit ?? '35'), 10) || 35));
       const cacheKey = `search:${book}:${limit}:${q.trim().toLowerCase()}`;
       const payload = await getCachedJsonResponse(store, cacheKey, () =>
@@ -217,18 +258,19 @@ async function startServer() {
       }
       sendJsonBuffers(req, res, payload.json, payload.gzip, 'public, max-age=300');
     } catch (err) {
-      res.status(500).json({ error: 'Hadith search failed', detail: String(err) });
+      console.error('Hadith search error:', err);
+      res.status(500).json({ error: 'Hadith search failed' });
     }
   });
 
   // Library API (Dawat-e-Islami, Al Islam & iBook.au Digital Library with strict allowlist)
-  app.get('/api/library/di/search', handleDiSearch);
-  app.get('/api/library/di/resolve', handleDiResolvePdf);
-  app.get('/api/library/alislam/search', handleAlislamSearch);
-  app.get('/api/library/alislam/book/:slug', handleAlislamBook);
+  app.get('/api/library/di/search', proxyRateLimit(45), handleDiSearch);
+  app.get('/api/library/di/resolve', proxyRateLimit(45), handleDiResolvePdf);
+  app.get('/api/library/alislam/search', proxyRateLimit(45), handleAlislamSearch);
+  app.get('/api/library/alislam/book/:slug', proxyRateLimit(45), handleAlislamBook);
   app.get('/api/library/ibook/search', handleIbookSearch);
-  app.get('/api/library/pdf', handlePdfProxy);
-  app.get('/api/library/cover', handleCoverProxy);
+  app.get('/api/library/pdf', proxyRateLimit(30), handlePdfProxy);
+  app.get('/api/library/cover', proxyRateLimit(120), handleCoverProxy);
 
   // Quran Word-by-Word Learning API (Bangla/English meanings, real Arabic roots/lemmas, audio URLs)
   app.get('/api/quran/wbw/:surah', (req: Request, res: Response) => {
@@ -241,17 +283,17 @@ async function startServer() {
   });
 
   // Strict-allowlist audio proxy so browsers can cache all 71 reciters into IndexedDB for offline play
-  app.get('/api/audio/proxy', (req: Request, res: Response) => {
+  app.get('/api/audio/proxy', proxyRateLimit(60), (req: Request, res: Response) => {
     void handleAudioProxy(req, res);
   });
 
   // Cached Arabic TTS MP3 proxy for Islamic Lifestyle modules (Dua, Learning, 99 Names, Hajj/Umrah)
-  app.get('/api/tts/ar', (req: Request, res: Response) => {
+  app.get('/api/tts/ar', proxyRateLimit(40), (req: Request, res: Response) => {
     void handleArabicTtsProxy(req, res);
   });
 
   // Cached Adhan MP3 proxy for Prayer Reminder & Adhan Alerts
-  app.get('/api/audio/adhan', (req: Request, res: Response) => {
+  app.get('/api/audio/adhan', proxyRateLimit(20), (req: Request, res: Response) => {
     void handleAdhanAudioProxy(req, res);
   });
 
@@ -283,7 +325,8 @@ async function startServer() {
       const body = await upstream.text();
       res.status(upstream.status).type('application/json').send(body);
     } catch (err) {
-      res.status(502).json({ error: 'Proxy error', detail: String(err) });
+      console.error('Quran Foundation proxy error:', err);
+      res.status(502).json({ error: 'Upstream service unavailable' });
     }
   });
 

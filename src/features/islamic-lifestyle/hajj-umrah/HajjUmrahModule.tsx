@@ -266,7 +266,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
                         {bn ? 'শুনুন' : 'Listen'}
                       </button>
                     </div>
-                    <p className="font-arabic text-2xl sm:text-3xl leading-loose text-right" dir="rtl">
+                    <p className="font-arabic text-2xl sm:text-3xl leading-[2.15] text-right" dir="rtl" lang="ar">
                       {s.dua.arabic}
                     </p>
                     <p className="text-xs font-semibold opacity-90">{s.dua.pronunciationBn}</p>

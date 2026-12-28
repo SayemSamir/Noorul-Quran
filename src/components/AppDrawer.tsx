@@ -134,16 +134,19 @@ export function AppDrawer({
       />
 
       <aside
-        className={`relative z-10 h-full w-[82vw] max-w-[320px] sm:w-[352px] sm:max-w-[46vw] flex flex-col shadow-2xl overflow-hidden ${
+        role="dialog"
+        aria-modal="true"
+        aria-label={bn ? 'প্রধান মেনু' : 'Main menu'}
+        className={`relative z-10 h-full w-[85vw] max-w-[330px] sm:w-[352px] sm:max-w-[46vw] flex flex-col shadow-2xl overflow-hidden ${
           dark ? 'bg-[#101b17] text-[#f5f2ea]' : 'bg-[#f8f6f0] text-[#052e24]'
         }`}
       >
-        <div className={`relative shrink-0 text-[#f5f2ea] px-5 pt-7 pb-6 flex flex-col items-center justify-center border-b border-[#d6b36a]/25 ${dark ? 'bg-[#080f0d]' : 'bg-[#052e24]'}`}>
+        <div className={`relative shrink-0 text-[#f5f2ea] px-5 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-6 flex flex-col items-center justify-center border-b border-[#d6b36a]/25 ${dark ? 'bg-[#080f0d]' : 'bg-[#052e24]'}`}>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close drawer"
-            className="absolute top-3.5 right-3.5 p-2 rounded-full text-[#a8b3aa] hover:text-white hover:bg-white/10 cursor-pointer"
+            aria-label={bn ? 'মেনু বন্ধ করুন' : 'Close drawer'}
+            className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] right-3 w-11 h-11 rounded-full text-[#a8b3aa] hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -155,7 +158,7 @@ export function AppDrawer({
               className="w-full h-full rounded-full object-cover"
             />
           </div>
-          <p className="font-arabic text-lg text-[#f0d99a] mt-3 leading-none">نُورُ الْقُرْآنِ</p>
+          <p dir="rtl" lang="ar" className="font-arabic text-lg text-[#f0d99a] mt-3 leading-[1.8]">نُورُ الْقُرْآنِ</p>
           <h2 className="text-base font-bold text-[#f5f2ea] mt-1 font-bengali">
             {bn ? 'নূরুল কুরআন' : 'Noorul Quran'}
           </h2>
@@ -396,22 +399,22 @@ export function AppDrawer({
                   type="button"
                   onClick={() => onChangeArabicSize(Math.max(20, arabicSize - 2))}
                   aria-label={bn ? 'আরবি ফন্ট ছোট করুন' : 'Decrease Arabic font size'}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer ${
                     dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
                   }`}
                 >
-                  <Minus className="w-3.5 h-3.5" />
+                  <Minus className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold w-8 text-center tabular-nums">{arabicSize}</span>
+                <span className="text-sm font-bold w-8 text-center tabular-nums">{arabicSize}</span>
                 <button
                   type="button"
                   onClick={() => onChangeArabicSize(Math.min(48, arabicSize + 2))}
                   aria-label={bn ? 'আরবি ফন্ট বড় করুন' : 'Increase Arabic font size'}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer ${
                     dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
                   }`}
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -419,7 +422,7 @@ export function AppDrawer({
         </div>
 
         <footer
-          className={`shrink-0 px-4 py-3 text-center text-[11px] font-medium border-t font-bengali ${
+          className={`shrink-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center text-[11px] font-medium border-t font-bengali ${
             dark
               ? 'bg-[#080f0d] border-[#d6b36a]/20 text-[#a8b3aa]'
               : 'bg-[#f8f6f0] border-[#052e24]/10 text-[#052e24]/75'

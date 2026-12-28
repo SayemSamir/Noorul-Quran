@@ -188,8 +188,14 @@ export function WordDetailModal({
           >
             <p
               dir="rtl"
-              style={{ fontFamily: arabicFontStack }}
-              className={`text-4xl sm:text-5xl leading-[1.7] font-normal ${
+              lang="ar"
+              style={{
+                fontFamily: arabicFontStack,
+                letterSpacing: 0,
+                fontSynthesisWeight: 'none',
+                fontSynthesisStyle: 'none',
+              }}
+              className={`text-4xl sm:text-5xl leading-[2.05] font-normal ${
                 dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'
               }`}
             >
@@ -281,8 +287,9 @@ export function WordDetailModal({
               {word.root ? (
                 <span
                   dir="rtl"
-                  style={{ fontFamily: arabicFontStack }}
-                  className="text-xl font-bold text-[#0b4635] dark:text-[#f0d99a]"
+                  lang="ar"
+                  style={{ fontFamily: arabicFontStack, fontSynthesisWeight: 'none' }}
+                  className="text-xl font-normal text-[#0b4635] dark:text-[#f0d99a]"
                 >
                   {formatRootSpaced(word.root)}
                 </span>
@@ -300,8 +307,9 @@ export function WordDetailModal({
                 </span>
                 <span
                   dir="rtl"
-                  style={{ fontFamily: arabicFontStack }}
-                  className="text-lg font-medium"
+                  lang="ar"
+                  style={{ fontFamily: arabicFontStack, fontSynthesisWeight: 'none' }}
+                  className="text-lg font-normal"
                 >
                   {word.lemma}
                 </span>

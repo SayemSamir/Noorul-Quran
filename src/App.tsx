@@ -11,14 +11,13 @@ import {
   Moon,
   MoonStar,
   ScrollText,
-  Search,
   Sun,
   Trash2,
-  Play,
 } from 'lucide-react';
 import { AppDrawer } from './components/AppDrawer';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { HadithView, prefetchHadithData } from './components/HadithView';
+import { IslamicCalligraphyHero } from './components/IslamicCalligraphyHero';
 import { IslamicLifestyleView } from './features/islamic-lifestyle/IslamicLifestyleView';
 import { PrayerAlertMonitor } from './features/islamic-lifestyle/shared/PrayerAlertMonitor';
 import { Footer } from './components/Footer';
@@ -101,6 +100,7 @@ export default function App() {
   const [playingFromOffline, setPlayingFromOffline] = useState(false);
   const [activeInfoPage, setActiveInfoPage] = useState<string | null>(null);
   const [heroSearch, setHeroSearch] = useState('');
+  const [helpMenuOpen, setHelpMenuOpen] = useState(false);
 
   const [bookmarks, setBookmarks] = useState<BookmarkType[]>(() => {
     try {
@@ -113,8 +113,34 @@ export default function App() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
+  const helpMenuRef = useRef<HTMLDivElement | null>(null);
+  const helpMenuHoverTsRef = useRef<number>(0);
   const activeReciter = activeSlot === 'primary' ? primaryReciter : secondaryReciter;
   const dark = theme === 'dark';
+
+  // Keep <html lang> synced with active UI language
+  useEffect(() => {
+    document.documentElement.lang = uiLang;
+  }, [uiLang]);
+
+  // Close desktop Help & Info dropdown on outside click or Escape
+  useEffect(() => {
+    if (!helpMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (helpMenuRef.current && !helpMenuRef.current.contains(e.target as Node)) {
+        setHelpMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setHelpMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [helpMenuOpen]);
 
   // Load saved preferences once
   useEffect(() => {
@@ -717,8 +743,14 @@ export default function App() {
     <div
       className={`min-h-screen transition-colors ${
         dark ? 'bg-[#080f0d] text-[#f5f2ea]' : 'bg-[#f8f6f0] text-[#052e24]'
-      } ${playerVisible ? 'pb-52 md:pb-28' : 'pb-20 md:pb-10'}`}
+      } ${playerVisible ? 'pb-52 md:pb-24 lg:pb-28' : 'pb-20 md:pb-10'}`}
     >
+      <a
+        href="#noorul-main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#d6b36a] focus:text-[#052e24] focus:font-semibold focus:shadow-lg"
+      >
+        {uiLang === 'bn' ? 'মূল অংশে যান' : 'Skip to main content'}
+      </a>
       <OfflineIndicator uiLang={uiLang} />
 
       {/* Hidden global audio element */}
@@ -802,22 +834,25 @@ export default function App() {
           tab === 'quran' && quranViewMode === 'directory' ? 'hidden lg:block' : ''
         }`}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 h-14 md:h-16 flex items-center justify-between gap-3 lg:gap-6">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             {/* Hamburger button for Mobile & Tablet */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open menu"
-              className="lg:hidden p-2 -ml-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer shrink-0"
+              aria-label={uiLang === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
+              className="lg:hidden w-11 h-11 -ml-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
             >
               <Menu className="w-5 h-5 text-[#f0d99a]" />
             </button>
 
             <button
               type="button"
-              onClick={() => setTab('quran')}
-              className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer"
+              onClick={() => {
+                setTab('quran');
+                setQuranViewMode('reader');
+              }}
+              className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]/70"
             >
               <img
                 src="/icons/mipmap-xxxhdpi/ic_launcher.png"
@@ -825,10 +860,10 @@ export default function App() {
                 className="w-9 h-9 md:w-10 md:h-10 rounded-xl shadow border border-[#d6b36a]/40 shrink-0"
               />
               <div className="text-left min-w-0">
-                <p className="font-bold text-sm sm:text-base lg:text-lg leading-tight text-[#f0d99a] truncate">
+                <p className="font-bold text-sm sm:text-base xl:text-lg leading-tight text-[#f0d99a] whitespace-nowrap">
                   {uiLang === 'bn' ? 'নূরুল কুরআন' : 'Noorul Quran'}
                 </p>
-                <p className="text-[10px] sm:text-[11px] text-[#a8b3aa] truncate hidden lg:block">
+                <p className="text-[11px] text-[#a8b3aa] whitespace-nowrap hidden xl:block">
                   {uiLang === 'bn'
                     ? 'কুরআন · হাদীস · লাইব্রেরি · ৭১ কারী'
                     : 'Quran · Hadith · Library · 71 Reciters'}
@@ -837,64 +872,121 @@ export default function App() {
             </button>
           </div>
 
-          {/* Tablet & Desktop Horizontal Navigation */}
-          <nav className="hidden md:flex items-center gap-1 relative">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-                  tab === item.id
-                    ? 'bg-[#d6b36a] text-[#052e24] shadow'
-                    : 'text-[#f5f2ea]/85 hover:bg-white/10'
-                }`}
-              >
-                {item.icon}
-                <span>{uiLang === 'bn' ? item.labelBn : item.labelEn}</span>
-              </button>
-            ))}
-
-            {/* Help & Information Mega-Dropdown */}
-            <div className="relative group">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-2.5 lg:px-3 py-1.5 lg:py-2 rounded-xl text-[11px] lg:text-xs font-semibold text-[#f5f2ea]/85 hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
-              >
-                <HelpCircle className="w-4 h-4 text-[#f0d99a]" />
-                <span>{uiLang === 'bn' ? 'সহায়তা ও তথ্য' : 'Help & Info'}</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-70" />
-              </button>
-
-              <div className="absolute right-0 top-full pt-2 w-[470px] max-w-[92vw] hidden group-hover:block group-focus-within:block z-50">
-                <div
-                  className={`rounded-2xl border shadow-2xl p-4 font-bengali ${
-                    dark
-                      ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
-                      : 'bg-[#ffffff] border-[#052e24]/15 text-[#052e24]'
+          {/* Desktop & 1024px Landscape Tablet Navigation */}
+          <nav
+            aria-label={uiLang === 'bn' ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 h-full relative"
+          >
+            {navItems.map((item) => {
+              const isActive = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setHelpMenuOpen(false);
+                  }}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative h-full inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 text-xs xl:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
+                    isActive
+                      ? 'text-[#f0d99a]'
+                      : 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
                   }`}
                 >
-                  <div className="grid grid-cols-2 gap-4">
+                  <span className={`hidden xl:inline-flex ${isActive ? 'text-[#d6b36a]' : 'text-[#f5f2ea]/65'}`}>
+                    {item.icon}
+                  </span>
+                  <span>{uiLang === 'bn' ? item.labelBn : item.labelEn}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full bg-[#d6b36a]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Help & Information Accessible Mega-Dropdown */}
+            <div
+              ref={helpMenuRef}
+              className="relative h-full flex items-center"
+              onMouseEnter={() => {
+                helpMenuHoverTsRef.current = Date.now();
+                setHelpMenuOpen(true);
+              }}
+              onMouseLeave={() => setHelpMenuOpen(false)}
+            >
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={helpMenuOpen}
+                onClick={() => {
+                  // Prevent immediate toggle-close when mouseenter just opened the menu
+                  if (Date.now() - helpMenuHoverTsRef.current < 350) {
+                    setHelpMenuOpen(true);
+                    return;
+                  }
+                  setHelpMenuOpen((v) => !v);
+                }}
+                className={`h-full inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3.5 text-xs xl:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
+                  helpMenuOpen
+                    ? 'text-[#f0d99a]'
+                    : 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
+                }`}
+              >
+                <HelpCircle className="hidden xl:block w-4 h-4 text-[#d6b36a]" />
+                <span>{uiLang === 'bn' ? 'সহায়তা ও তথ্য' : 'Help & Info'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 opacity-75 transition-transform duration-150 ${
+                    helpMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <div
+                role="menu"
+                aria-hidden={!helpMenuOpen}
+                className={`absolute right-0 top-full pt-1.5 w-[490px] max-w-[92vw] z-50 transition-all duration-150 origin-top-right ${
+                  helpMenuOpen
+                    ? 'opacity-100 visible scale-100 pointer-events-auto'
+                    : 'opacity-0 invisible scale-95 pointer-events-none'
+                }`}
+              >
+                <div
+                  className={`rounded-2xl border shadow-2xl p-5 font-bengali ${
+                    dark
+                      ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
+                      : 'bg-[#ffffff] border-[#052e24]/12 text-[#052e24]'
+                  }`}
+                >
+                  <div className="grid grid-cols-2 gap-5">
                     <div className="space-y-3">
                       {INFO_GROUPS.filter((g) => g.id !== 'legal').map((group) => (
-                        <div key={group.id} className="space-y-1">
-                          <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#777f79] dark:text-[#a8b3aa]">
+                        <div key={group.id} className="space-y-1.5">
+                          <p className="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#777f79] dark:text-[#a8b3aa]">
                             {uiLang === 'bn' ? group.labelBn : group.labelEn}
                           </p>
                           <div className="space-y-0.5">
                             {INFO_PAGES.filter((p) => p.group === group.id).map((item) => (
                               <button
                                 key={item.id}
+                                role="menuitem"
                                 type="button"
-                                onClick={() => setActiveInfoPage(item.id)}
-                                className={`w-full text-left px-2.5 py-2 rounded-xl transition cursor-pointer ${
+                                tabIndex={helpMenuOpen ? 0 : -1}
+                                onClick={() => {
+                                  setActiveInfoPage(item.id);
+                                  setHelpMenuOpen(false);
+                                }}
+                                className={`w-full text-left px-2.5 py-2 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b36a]/60 ${
                                   dark ? 'hover:bg-white/8' : 'hover:bg-[#f8f6f0]'
                                 }`}
                               >
-                                <p className="text-xs font-bold leading-snug">
+                                <p className="text-[13px] font-bold leading-snug">
                                   {uiLang === 'bn' ? item.labelBn : item.labelEn}
                                 </p>
-                                <p className="text-[11px] text-[#777f79] dark:text-[#a8b3aa] leading-snug line-clamp-1">
+                                <p className="text-[11px] text-[#777f79] dark:text-[#a8b3aa] leading-snug line-clamp-1 mt-0.5">
                                   {uiLang === 'bn' ? item.descBn : item.descEn}
                                 </p>
                               </button>
@@ -904,26 +996,31 @@ export default function App() {
                       ))}
                     </div>
 
-                    <div className="space-y-1 border-l border-current/10 pl-3">
+                    <div className="space-y-1.5 border-l border-current/10 pl-4">
                       {INFO_GROUPS.filter((g) => g.id === 'legal').map((group) => (
-                        <div key={group.id} className="space-y-1">
-                          <p className="px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#777f79] dark:text-[#a8b3aa]">
+                        <div key={group.id} className="space-y-1.5">
+                          <p className="px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#777f79] dark:text-[#a8b3aa]">
                             {uiLang === 'bn' ? group.labelBn : group.labelEn}
                           </p>
                           <div className="space-y-0.5">
                             {INFO_PAGES.filter((p) => p.group === group.id).map((item) => (
                               <button
                                 key={item.id}
+                                role="menuitem"
                                 type="button"
-                                onClick={() => setActiveInfoPage(item.id)}
-                                className={`w-full text-left px-2.5 py-2 rounded-xl transition cursor-pointer ${
+                                tabIndex={helpMenuOpen ? 0 : -1}
+                                onClick={() => {
+                                  setActiveInfoPage(item.id);
+                                  setHelpMenuOpen(false);
+                                }}
+                                className={`w-full text-left px-2.5 py-2 rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b36a]/60 ${
                                   dark ? 'hover:bg-white/8' : 'hover:bg-[#f8f6f0]'
                                 }`}
                               >
-                                <p className="text-xs font-bold leading-snug">
+                                <p className="text-[13px] font-bold leading-snug">
                                   {uiLang === 'bn' ? item.labelBn : item.labelEn}
                                 </p>
-                                <p className="text-[11px] text-[#777f79] dark:text-[#a8b3aa] leading-snug line-clamp-1">
+                                <p className="text-[11px] text-[#777f79] dark:text-[#a8b3aa] leading-snug line-clamp-1 mt-0.5">
                                   {uiLang === 'bn' ? item.descBn : item.descEn}
                                 </p>
                               </button>
@@ -945,7 +1042,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-[#d6b36a]/30 text-[11px] sm:text-xs font-semibold cursor-pointer"
+              aria-label={uiLang === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
             >
               <Languages className="w-3.5 h-3.5 text-[#d6b36a]" />
               <span>{uiLang === 'bn' ? 'EN' : 'বাংলা'}</span>
@@ -954,164 +1052,88 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              aria-label="Toggle theme"
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
+              aria-label={uiLang === 'bn' ? 'থিম পরিবর্তন করুন' : 'Toggle theme'}
+              className="w-10 h-10 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 flex items-center justify-center cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
             >
               {dark ? <Sun className="w-4 h-4 text-[#f0d99a]" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
+
+        {/* Dedicated Tablet Portrait Navigation Strip (768px–1023px) */}
+        <nav
+          aria-label={uiLang === 'bn' ? 'ট্যাবলেট নেভিগেশন' : 'Tablet navigation'}
+          className="hidden md:flex lg:hidden items-stretch justify-around border-t border-white/10 px-3 bg-[#052e24]"
+        >
+          {navItems.map((item) => {
+            const isActive = tab === item.id;
+            const shortBn =
+              item.id === 'lifestyle'
+                ? 'লাইফস্টাইল'
+                : item.id === 'bookmarks'
+                  ? `বুকমার্ক (${bookmarks.length})`
+                  : item.labelBn;
+            const shortEn =
+              item.id === 'lifestyle' ? 'Lifestyle' : item.labelEn;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative flex-1 min-h-[44px] px-2 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
+                  isActive ? 'text-[#f0d99a]' : 'text-[#f5f2ea]/78 hover:text-[#f5f2ea]'
+                }`}
+              >
+                <span className={isActive ? 'text-[#d6b36a]' : 'text-[#f5f2ea]/65'}>{item.icon}</span>
+                <span className="truncate font-bengali">{uiLang === 'bn' ? shortBn : shortEn}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-t-full bg-[#d6b36a]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      {/* Premium Islamic Editorial Hero */}
+      {/* Premium Islamic Architectural Calligraphy Hero */}
       {tab === 'quran' && quranViewMode === 'reader' && (
-        <section className="relative overflow-hidden bg-[#052e24] text-[#f5f2ea] border-b border-[#d6b36a]/25">
-          <img
-            src="/assets/quran-hero.jpg"
-            alt="Holy Quran"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover opacity-25"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#052e24]/95 via-[#052e24]/88 to-[#0b4635]/65" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
-            <div className="max-w-2xl space-y-3.5">
-              <p className="font-arabic text-2xl sm:text-3xl text-[#f0d99a] leading-relaxed">
-                نُورُ الْقُرْآنِ الْكَرِيمِ
-              </p>
-              <h1 className="text-2xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight leading-[1.2] text-[#f5f2ea] font-bengali [text-wrap:balance]">
-                {uiLang === 'bn'
-                  ? 'কুরআনের আলোয় আলোকিত হোক প্রতিটি জীবন'
-                  : 'Illuminate Every Life with the Light of the Quran'}
-              </h1>
-              <p className="text-sm sm:text-base text-[#f5f2ea]/80 font-bengali max-w-xl leading-relaxed">
-                {uiLang === 'bn'
-                  ? 'পবিত্র আল-কুরআন পড়ুন, শুনুন এবং বুঝুন—সহজ ও সুন্দর একটি ডিজিটাল অভিজ্ঞতায়।'
-                  : 'Read, listen, and reflect upon the Holy Quran with clarity, authentic translations, and calm editorial comfort.'}
-              </p>
-
-              {/* Hero Actions */}
-              <div className="flex items-center gap-2.5 sm:gap-3 pt-1 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] font-bold text-sm transition cursor-pointer whitespace-nowrap"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>{uiLang === 'bn' ? 'কুরআন পড়ুন' : 'Read Quran'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedSurah) playFullSurahWithReciter(selectedSurah, activeReciter);
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/40 text-sm font-semibold transition cursor-pointer text-[#f5f2ea] whitespace-nowrap"
-                >
-                  <Play className="w-4 h-4 fill-current text-[#f0d99a]" />
-                  <span>{uiLang === 'bn' ? 'তিলাওয়াত শুনুন' : 'Listen to Recitation'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuranViewMode('directory');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 sm:py-3 rounded-xl text-sm font-medium text-[#f0d99a] hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
-                >
-                  <span>{uiLang === 'bn' ? '১১৪ সূরা তালিকা' : '114 Surahs'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Hero Quran Search Box */}
-            <div className="w-full lg:w-[360px] shrink-0 relative">
-              <div className="relative">
-                <Search className="w-4 h-4 text-[#f0d99a] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={heroSearch}
-                  onChange={(e) => setHeroSearch(e.target.value)}
-                  placeholder={
-                    uiLang === 'bn'
-                      ? 'সূরা খুঁজুন (যেমন: Fatiha, Yaseen, 36)...'
-                      : 'Search surah name or number...'
-                  }
-                  aria-label={uiLang === 'bn' ? 'সূরা অনুসন্ধান' : 'Search surah'}
-                  className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-[#080f0d]/75 border border-[#d6b36a]/35 text-sm text-[#f5f2ea] placeholder:text-[#a8b3aa] focus:outline-none focus:border-[#f0d99a] font-bengali"
-                />
-              </div>
-              {heroSearch.trim() && (
-                <div className="absolute inset-x-0 top-full mt-2 rounded-xl border border-[#d6b36a]/35 bg-[#101b17] text-[#f5f2ea] shadow-xl overflow-hidden z-40 max-h-64 overflow-y-auto">
-                  {surahs
-                    .filter((s) => {
-                      const q = heroSearch.trim().toLowerCase();
-                      return (
-                        String(s.number) === q ||
-                        s.englishName.toLowerCase().includes(q) ||
-                        s.englishNameTranslation.toLowerCase().includes(q) ||
-                        s.name.includes(q)
-                      );
-                    })
-                    .slice(0, 6)
-                    .map((s) => (
-                      <button
-                        key={s.number}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSurah(s);
-                          setHeroSearch('');
-                          setQuranViewMode('reader');
-                          document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#17251f] transition cursor-pointer border-b border-white/5 last:border-0"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#f5f2ea] truncate">
-                            {s.number}. {s.englishName}
-                          </p>
-                          <p className="text-[11px] text-[#a8b3aa] truncate">
-                            {s.englishNameTranslation} · {s.numberOfAyahs} {uiLang === 'bn' ? 'আয়াত' : 'Ayahs'}
-                          </p>
-                        </div>
-                        <span className="font-arabic text-lg text-[#f0d99a] shrink-0">
-                          {s.name.replace('سُورَةُ ', '')}
-                        </span>
-                      </button>
-                    ))}
-                  {surahs.filter((s) => {
-                    const q = heroSearch.trim().toLowerCase();
-                    return (
-                      String(s.number) === q ||
-                      s.englishName.toLowerCase().includes(q) ||
-                      s.englishNameTranslation.toLowerCase().includes(q) ||
-                      s.name.includes(q)
-                    );
-                  }).length === 0 && (
-                    <p className="px-4 py-3 text-xs text-[#a8b3aa] font-bengali">
-                      {uiLang === 'bn' ? 'কোনো সূরা পাওয়া যায়নি।' : 'No matching surah found.'}
-                    </p>
-                  )}
-                </div>
-              )}
-              {selectedSurah && (
-                <p className="mt-2.5 text-xs text-[#a8b3aa] font-bengali flex items-center gap-1.5 px-1">
-                  <span>{uiLang === 'bn' ? 'বর্তমান সূরা:' : 'Current Surah:'}</span>
-                  <span className="text-[#f0d99a] font-semibold">
-                    {selectedSurah.number}. {selectedSurah.englishName}
-                  </span>
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
+        <IslamicCalligraphyHero
+          uiLang={uiLang}
+          surahs={surahs}
+          selectedSurah={selectedSurah}
+          activeReciter={activeReciter}
+          heroSearch={heroSearch}
+          onChangeHeroSearch={setHeroSearch}
+          onSelectSurahFromSearch={(s) => {
+            setSelectedSurah(s);
+            setHeroSearch('');
+            setQuranViewMode('reader');
+            document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          onScrollToReader={() => {
+            document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          onListenRecitation={playFullSurahWithReciter}
+          onOpenReciters={() => {
+            setTab('reciters');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenDirectory={() => {
+            setQuranViewMode('directory');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       )}
 
       {/* Main Content */}
       <main
         id="noorul-main-content"
-        className={`max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 ${
-          tab === 'quran' && quranViewMode === 'directory' ? 'pt-3 lg:pt-6 pb-6' : 'py-5 sm:py-6'
+        className={`max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 ${
+          tab === 'quran' && quranViewMode === 'directory' ? 'pt-3 lg:pt-8 pb-8' : 'py-5 sm:py-7 lg:py-8'
         }`}
       >
         {tab === 'quran' && quranViewMode === 'directory' && (
@@ -1262,10 +1284,10 @@ export default function App() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                  <p dir="rtl" className="font-arabic text-2xl text-right">
+                  <p dir="rtl" lang="ar" className="font-arabic text-2xl text-right leading-[2.1]">
                     {b.arabicSnippet}
                   </p>
-                  <p className="font-bengali text-sm opacity-85">{b.translationSnippet}</p>
+                  <p className="font-bengali text-sm opacity-85 leading-[1.8]">{b.translationSnippet}</p>
                 </article>
               ))
             )}
@@ -1333,7 +1355,8 @@ export default function App() {
 
       {/* Native Android-style Fixed Bottom Navigation Bar (Mobile < 768px only) */}
       <nav
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 border-t h-16 pb-[env(safe-area-inset-bottom)] flex items-center justify-around px-1 backdrop-blur-md ${
+        aria-label={uiLang === 'bn' ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 border-t min-h-[64px] pb-[env(safe-area-inset-bottom)] flex items-stretch justify-around px-0.5 backdrop-blur-md ${
           dark
             ? 'bg-[#080f0d]/98 border-[#d6b36a]/20 text-[#a8b3aa]'
             : 'bg-[#052e24]/98 border-[#d6b36a]/25 text-[#a8b3aa]'
@@ -1344,13 +1367,13 @@ export default function App() {
             { id: 'quran', bn: 'কুরআন', en: 'Quran', icon: <BookOpen className="w-5 h-5" /> },
             { id: 'reciters', bn: 'কারীগণ', en: 'Reciters', icon: <Headphones className="w-5 h-5" /> },
             { id: 'hadith', bn: 'হাদীস', en: 'Hadith', icon: <ScrollText className="w-5 h-5" /> },
-            { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-4.5 h-4.5" /> },
-            { id: 'lifestyle', bn: 'লাইফস্টাইল', en: 'Lifestyle', icon: <MoonStar className="w-4.5 h-4.5" /> },
+            { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-5 h-5" /> },
+            { id: 'lifestyle', bn: 'লাইফস্টাইল', en: 'Lifestyle', icon: <MoonStar className="w-5 h-5" /> },
             {
               id: 'bookmarks',
               bn: 'বুকমার্ক',
               en: 'Saved',
-              icon: <Bookmark className="w-4.5 h-4.5" />,
+              icon: <Bookmark className="w-5 h-5" />,
             },
           ] as Array<{ id: AppTab; bn: string; en: string; icon: React.ReactNode }>
         ).map((item) => {
@@ -1360,18 +1383,22 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition cursor-pointer min-w-0 ${
-                active ? 'text-[#f0d99a]' : 'text-[#a8b3aa]'
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex-1 min-h-[56px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 transition cursor-pointer min-w-0 ${
+                active ? 'text-[#f0d99a]' : 'text-[#a8b3aa] hover:text-[#f5f2ea]'
               }`}
             >
+              {active && (
+                <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#d6b36a]" />
+              )}
               <span
-                className={`px-2 py-0.5 rounded-full transition ${
+                className={`px-2.5 py-0.5 rounded-full transition ${
                   active ? 'bg-[#d6b36a]/20 text-[#f0d99a]' : ''
                 }`}
               >
                 {item.icon}
               </span>
-              <span className="text-[9.5px] font-semibold font-bengali leading-none truncate max-w-full">
+              <span className="text-[10px] font-semibold font-bengali leading-tight truncate max-w-full">
                 {uiLang === 'bn' ? item.bn : item.en}
               </span>
             </button>

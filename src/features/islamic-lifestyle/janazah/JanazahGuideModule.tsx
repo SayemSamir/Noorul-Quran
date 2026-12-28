@@ -218,7 +218,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
         </div>
       </div>
 
-      <p dir="rtl" className="font-arabic text-2xl sm:text-[26px] leading-[2] text-right">
+      <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-[26px] leading-[2.15] text-right">
         {dua.arabic}
       </p>
       <p className="text-xs sm:text-sm opacity-85">

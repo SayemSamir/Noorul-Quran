@@ -1,4 +1,4 @@
-export type ArabicFontOption = 'Scheherazade New' | 'Amiri' | 'Noto Naskh Arabic';
+export type ArabicFontOption = 'Scheherazade New' | 'Amiri Quran' | 'Amiri' | 'Noto Naskh Arabic';
 export type BanglaFontOption = 'Hind Siliguri' | 'Noto Sans Bengali' | 'Noto Serif Bengali';
 export type LineSpacingOption = 'compact' | 'normal' | 'spacious';
 
@@ -33,6 +33,7 @@ export function loadReadingPrefs(): ReadingPrefs {
     const parsed = JSON.parse(raw) as Partial<ReadingPrefs>;
     return {
       arabicFont:
+        parsed.arabicFont === 'Amiri Quran' ||
         parsed.arabicFont === 'Amiri' ||
         parsed.arabicFont === 'Noto Naskh Arabic' ||
         parsed.arabicFont === 'Scheherazade New'
@@ -85,9 +86,10 @@ export function saveReadingPrefs(prefs: ReadingPrefs): void {
 }
 
 export function getArabicFontStack(font: ArabicFontOption): string {
-  if (font === 'Amiri') return '"Amiri", "Scheherazade New", serif';
-  if (font === 'Noto Naskh Arabic') return '"Noto Naskh Arabic", "Scheherazade New", serif';
-  return '"Scheherazade New", "Amiri", serif';
+  if (font === 'Amiri Quran') return '"Amiri Quran", "Scheherazade New", "Amiri", serif';
+  if (font === 'Amiri') return '"Amiri", "Scheherazade New", "Amiri Quran", serif';
+  if (font === 'Noto Naskh Arabic') return '"Noto Naskh Arabic", "Scheherazade New", "Amiri Quran", serif';
+  return '"Scheherazade New", "Amiri Quran", "Amiri", serif';
 }
 
 export function getBanglaFontStack(font: BanglaFontOption): string {

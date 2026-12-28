@@ -298,7 +298,8 @@ export async function handleQuranWbw(req: Request, res: Response, rootDir: strin
       res.send(json);
     }
   } catch (err) {
-    res.status(502).json({ error: 'Word-by-word data temporarily unavailable', detail: String(err) });
+    console.error('Quran WBW error:', err);
+    res.status(502).json({ error: 'Word-by-word data temporarily unavailable' });
   }
 }
 
@@ -343,26 +344,65 @@ export async function handleAudioProxy(req: Request, res: Response): Promise<voi
       upstreamHeaders.Range = req.headers.range;
     }
 
-    const upstream = await fetch(parsed.toString(), {
-      headers: upstreamHeaders,
-      redirect: 'follow',
-    });
+    let currentUrl = parsed;
+    let upstream: globalThis.Response | null = null;
+    for (let hop = 0; hop <= 3; hop++) {
+      const candidate = await fetch(currentUrl.toString(), {
+        headers: upstreamHeaders,
+        redirect: 'manual',
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (candidate.status >= 300 && candidate.status < 400) {
+        const loc = candidate.headers.get('location');
+        if (!loc) {
+          res.status(403).json({ error: 'Invalid audio redirect' });
+          return;
+        }
+        let nextParsed: URL;
+        try {
+          nextParsed = new URL(loc, currentUrl);
+        } catch {
+          res.status(403).json({ error: 'Invalid audio redirect' });
+          return;
+        }
+        if (nextParsed.protocol !== 'https:' || !isAllowedAudioHost(nextParsed.hostname)) {
+          res.status(403).json({ error: 'Redirect target not allowed' });
+          return;
+        }
+        currentUrl = nextParsed;
+        continue;
+      }
+      upstream = candidate;
+      break;
+    }
+
+    if (!upstream) {
+      res.status(502).json({ error: 'Too many audio redirects' });
+      return;
+    }
 
     if (!upstream.ok && upstream.status !== 206) {
       res.status(upstream.status).json({ error: 'Audio stream unavailable' });
       return;
     }
 
-    const finalHost = upstream.url ? new URL(upstream.url).hostname : parsed.hostname;
-    if (!isAllowedAudioHost(finalHost)) {
-      res.status(403).json({ error: 'Redirect target not allowed' });
+    const MAX_AUDIO_BYTES = 40 * 1024 * 1024;
+    const declaredLen = Number(upstream.headers.get('content-length') || 0);
+    if (declaredLen > MAX_AUDIO_BYTES) {
+      res.status(413).json({ error: 'Audio file exceeds size limit' });
+      return;
+    }
+
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (buf.length > MAX_AUDIO_BYTES) {
+      res.status(413).json({ error: 'Audio file exceeds size limit' });
       return;
     }
 
     res.status(upstream.status);
     res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
-    const contentLength = upstream.headers.get('content-length');
-    if (contentLength) res.setHeader('Content-Length', contentLength);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Length', String(buf.length));
     const contentRange = upstream.headers.get('content-range');
     if (contentRange) res.setHeader('Content-Range', contentRange);
     const acceptRanges = upstream.headers.get('accept-ranges');
@@ -370,10 +410,10 @@ export async function handleAudioProxy(req: Request, res: Response): Promise<voi
     res.setHeader('Cache-Control', 'public, max-age=604800');
     res.setHeader('Access-Control-Allow-Origin', '*');
 
-    const buf = Buffer.from(await upstream.arrayBuffer());
     res.send(buf);
   } catch (err) {
-    res.status(502).json({ error: 'Failed to proxy audio', detail: String(err) });
+    console.error('Audio proxy error:', err);
+    res.status(502).json({ error: 'Failed to proxy audio' });
   }
 }
 

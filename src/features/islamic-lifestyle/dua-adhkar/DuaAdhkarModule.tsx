@@ -440,6 +440,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                 {/* Arabic */}
                 <p
                   dir="rtl"
+                  lang="ar"
                   className="font-arabic text-right select-text"
                   style={{ fontSize: `${state.arabicSize}px`, lineHeight: 2.2 }}
                 >

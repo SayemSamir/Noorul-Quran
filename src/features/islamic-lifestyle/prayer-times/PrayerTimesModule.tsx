@@ -376,7 +376,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                   : `${today.hijriDay} ${today.hijriMonthEn} ${today.hijriYear} AH`}
               </p>
             )}
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight pt-1">
+            <h2 className="text-2xl sm:text-3xl font-bold pt-1 font-bengali">
               {bn
                 ? `পরবর্তী ওয়াক্ত: ${PRAYER_LABELS[nextPrayer].bn}`
                 : `Next Prayer: ${PRAYER_LABELS[nextPrayer].en}`}
@@ -431,16 +431,16 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
 
       {/* TODAY VIEW */}
       {view === 'today' && adjustedTimings && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 lg:gap-4">
           {ORDERED_PRAYERS.map((p) => {
             const isNext = p === nextPrayer;
             const isSun = p === 'Sunrise' || p === 'Sunset';
             return (
               <div
                 key={p}
-                className={`rounded-2xl border p-4 flex items-center justify-between transition ${
+                className={`rounded-2xl border p-4 sm:p-5 flex items-center justify-between transition ${
                   isNext
-                    ? 'bg-[#101b17] text-[#f5f2ea] border-[#d6b36a] shadow-md'
+                    ? 'bg-[#052e24] text-[#f5f2ea] border-[#d6b36a] shadow-md'
                     : card
                 }`}
               >
@@ -456,7 +456,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     <span className="font-bold text-base">
                       {bn ? PRAYER_LABELS[p].bn : PRAYER_LABELS[p].en}
                     </span>
-                    <span className="font-arabic text-sm opacity-70">{PRAYER_LABELS[p].ar}</span>
+                    <span dir="rtl" lang="ar" className="font-arabic text-sm opacity-70">{PRAYER_LABELS[p].ar}</span>
                   </div>
                   <p className={`text-[11px] ${isNext ? 'text-[#f0d99a]' : 'opacity-60'}`}>
                     {isNext

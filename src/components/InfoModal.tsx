@@ -394,7 +394,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
             {internalPage === 'about' && (
               <div className="space-y-6">
                 <div className="rounded-2xl p-6 bg-[#052e24] text-[#f5f2ea] islamic-pattern border border-[#d6b36a]/30 space-y-3">
-                  <p className="font-arabic text-2xl sm:text-3xl text-[#f0d99a]">نُورُ الْقُرْآنِ الْكَرِيمِ</p>
+                  <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl text-[#f0d99a] leading-[1.9]">نُورُ الْقُرْآنِ الْكَرِيمِ</p>
                   <h2 className="text-2xl sm:text-3xl font-bold">{bn ? 'নূরুল কুরআন' : 'Noorul Quran'}</h2>
                   <p className="text-sm italic text-[#f0d99a]">
                     {bn ? '“কুরআনের আলোয় জীবন গড়ি।”' : '“Illuminate life with the light of the Quran.”'}

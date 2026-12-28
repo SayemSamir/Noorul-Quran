@@ -24,9 +24,10 @@ import {
 import type { UiLang } from '../../types';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { stopArabicAudio, useArabicAudio } from './shared/arabicAudio';
+import { findDistrictById } from './shared/bdDistricts';
 import { formatSyncTime, numLocal } from './shared/formatters';
-import { getSyncMeta } from './shared/storage';
-import type { LifestyleModuleId } from './shared/types';
+import { DEFAULT_PRAYER_SETTINGS, getSyncMeta, KEY_PRAYER_SETTINGS, lsGet } from './shared/storage';
+import type { LifestyleModuleId, PrayerSettings } from './shared/types';
 import { DuaAdhkarModule } from './dua-adhkar/DuaAdhkarModule';
 import { IslamicCalendarModule } from './islamic-calendar/IslamicCalendarModule';
 import { IslamicLearningModule } from './islamic-learning/IslamicLearningModule';
@@ -184,6 +185,14 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
   const [activeModule, setActiveModule] = useState<LifestyleModuleId>('dashboard');
   const [search, setSearch] = useState('');
   const syncMeta = getSyncMeta();
+  const prayerSettings = useMemo(
+    () => lsGet<PrayerSettings>(KEY_PRAYER_SETTINGS, DEFAULT_PRAYER_SETTINGS),
+    [activeModule]
+  );
+  const selectedDistrict = useMemo(
+    () => findDistrictById(prayerSettings.districtId),
+    [prayerSettings.districtId]
+  );
 
   const currentMeta = MODULES.find((m) => m.id === activeModule) ?? null;
 
@@ -239,7 +248,7 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
               <button
                 type="button"
                 onClick={() => setActiveModule('dashboard')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f0d99a] hover:underline mb-1 cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-[#d6b36a]/30 text-xs font-semibold text-[#f0d99a] mb-2 cursor-pointer transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 {bn ? 'ইসলামিক লাইফস্টাইল ড্যাশবোর্ডে ফিরুন' : 'Back to Islamic Lifestyle'}
@@ -259,7 +268,7 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
                     ? 'ইসলামিক লাইফস্টাইল'
                     : 'Islamic Lifestyle'}
                 </h1>
-                <p className="font-arabic text-sm text-[#f0d99a]/90 leading-none mt-1">
+                <p dir="rtl" lang="ar" className="font-arabic text-sm text-[#f0d99a]/90 leading-[1.85] mt-1">
                   {currentMeta ? currentMeta.subtitleAr : 'نمط الحياة الإسلامي'}
                 </p>
               </div>
@@ -314,7 +323,7 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
           <button
             type="button"
             onClick={stopArabicAudio}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold shrink-0 cursor-pointer"
           >
             <Square className="w-3 h-3 fill-current" />
             {bn ? 'বন্ধ' : 'Stop'}
@@ -322,61 +331,166 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
         </div>
       )}
 
-      {/* Dashboard — Unified 12 Module Cards */}
+      {/* Dashboard — Unified 12 Module Cards with Featured Daily Essentials */}
       {activeModule === 'dashboard' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-xs sm:text-sm opacity-75">
               {bn
                 ? `মোট ${numLocal(MODULES.length, uiLang)}টি ইসলামিক লাইফস্টাইল মডিউল (সম্পূর্ণ অফলাইন-সহায়ক)`
                 : `${MODULES.length} Islamic Lifestyle modules inside one unified hub`}
             </p>
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={bn ? 'মডিউল খুঁজুন...' : 'Filter modules...'}
-                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs focus:outline-none focus:border-[#d6b36a] ${
-                  dark ? 'bg-[#101b17] border-[#d6b36a]/20 text-white' : 'bg-[#f8f6f0] border-black/10'
+                className={`w-full pl-10 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d6b36a] ${
+                  dark ? 'bg-[#101b17] border-[#d6b36a]/20 text-white' : 'bg-[#ffffff] border-black/10'
                 }`}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredModules.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setActiveModule(m.id);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`group rounded-2xl border p-5 sm:p-6 text-left transition-all hover:border-[#d6b36a] hover:shadow-md flex flex-col justify-between gap-4 cursor-pointer ${card}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="w-12 h-12 rounded-2xl bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-                    {m.icon}
-                  </span>
-                  <span className="font-arabic text-base text-[#d6b36a]">{m.subtitleAr}</span>
+          {!search.trim() ? (
+            <>
+              {/* Featured Row: Prayer Times (Emerald Anchor) + Core Daily Essentials */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5 items-stretch">
+                {MODULES.filter((m) => m.group === 'core').map((m) => {
+                  const isPrayer = m.id === 'prayer-times';
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveModule(m.id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`group rounded-2xl border p-5 sm:p-6 h-full text-left transition-all flex flex-col justify-between gap-4 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+                        isPrayer
+                          ? 'bg-[#052e24] text-[#f5f2ea] border-[#d6b36a]/45 shadow-sm'
+                          : `${card} hover:border-[#d6b36a]`
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
+                            isPrayer
+                              ? 'bg-[#d6b36a]/20 text-[#f0d99a] border-[#d6b36a]/40'
+                              : 'bg-[#052e24] text-[#f0d99a] border-[#d6b36a]/30'
+                          }`}
+                        >
+                          {m.icon}
+                        </span>
+                        <span className="font-arabic text-base text-[#f0d99a]" dir="rtl" lang="ar">{m.subtitleAr}</span>
+                      </div>
+                      <div className="space-y-1.5 flex-1">
+                        <h2
+                          className={`text-lg font-bold transition-colors ${
+                            isPrayer ? 'text-[#f5f2ea]' : 'group-hover:text-[#d6b36a]'
+                          }`}
+                        >
+                          {bn ? m.titleBn : m.titleEn}
+                        </h2>
+                        {isPrayer && (
+                          <p className="text-xs font-medium text-[#f0d99a]/90">
+                            {bn
+                              ? `নির্বাচিত জেলা: ${selectedDistrict.bn} · ${prayerSettings.school === 1 ? 'হানাফি' : 'শাফেঈ'}`
+                              : `District: ${selectedDistrict.en} · ${prayerSettings.school === 1 ? 'Hanafi' : 'Shafi'}`}
+                          </p>
+                        )}
+                        <p className={`text-xs sm:text-sm leading-relaxed ${isPrayer ? 'text-[#f5f2ea]/80' : 'opacity-75'}`}>
+                          {bn ? m.descBn : m.descEn}
+                        </p>
+                      </div>
+                      <div
+                        className={`pt-2.5 border-t flex items-center justify-between text-xs font-semibold ${
+                          isPrayer ? 'border-white/15 text-[#f0d99a]' : 'border-current/10 text-[#d6b36a]'
+                        }`}
+                      >
+                        <span>{bn ? 'মডিউল খুলুন' : 'Open Module'}</span>
+                        <span className="group-hover:translate-x-1 transition-transform">→</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Expanded Lifestyle Modules */}
+              <div className="space-y-3">
+                <h2 className="text-sm font-bold opacity-70 font-bengali">
+                  {bn ? 'আরও ইসলামিক টুলস ও গাইড' : 'More Islamic Tools & Guides'}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5 items-stretch">
+                  {MODULES.filter((m) => m.group === 'expanded').map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveModule(m.id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`group rounded-2xl border p-5 h-full text-left transition-all hover:border-[#d6b36a] hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between gap-4 cursor-pointer ${card}`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="w-11 h-11 rounded-2xl bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/30 flex items-center justify-center shrink-0">
+                          {m.icon}
+                        </span>
+                        <span className="font-arabic text-base text-[#d6b36a]" dir="rtl" lang="ar">{m.subtitleAr}</span>
+                      </div>
+                      <div className="space-y-1.5 flex-1">
+                        <h3 className="text-base sm:text-lg font-bold group-hover:text-[#d6b36a] transition-colors">
+                          {bn ? m.titleBn : m.titleEn}
+                        </h3>
+                        <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
+                          {bn ? m.descBn : m.descEn}
+                        </p>
+                      </div>
+                      <div className="pt-2.5 border-t border-current/10 flex items-center justify-between text-xs font-semibold text-[#d6b36a]">
+                        <span>{bn ? 'মডিউল খুলুন' : 'Open Module'}</span>
+                        <span className="group-hover:translate-x-1 transition-transform">→</span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-lg font-bold group-hover:text-[#d6b36a] transition">
-                    {bn ? m.titleBn : m.titleEn}
-                  </h2>
-                  <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
-                    {bn ? m.descBn : m.descEn}
-                  </p>
-                </div>
-                <div className="pt-2 border-t border-current/10 flex items-center justify-between text-xs font-semibold text-[#d6b36a]">
-                  <span>{bn ? 'মডিউল খুলুন' : 'Open Module'}</span>
-                  <span className="group-hover:translate-x-1 transition">→</span>
-                </div>
-              </button>
-            ))}
-          </div>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5 items-stretch">
+              {filteredModules.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveModule(m.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`group rounded-2xl border p-5 h-full text-left transition-all hover:border-[#d6b36a] hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between gap-4 cursor-pointer ${card}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="w-11 h-11 rounded-2xl bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/30 flex items-center justify-center shrink-0">
+                      {m.icon}
+                    </span>
+                    <span className="font-arabic text-base text-[#d6b36a]" dir="rtl" lang="ar">{m.subtitleAr}</span>
+                  </div>
+                  <div className="space-y-1.5 flex-1">
+                    <h2 className="text-base sm:text-lg font-bold group-hover:text-[#d6b36a] transition-colors">
+                      {bn ? m.titleBn : m.titleEn}
+                    </h2>
+                    <p className="text-xs sm:text-sm opacity-75 leading-relaxed">
+                      {bn ? m.descBn : m.descEn}
+                    </p>
+                  </div>
+                  <div className="pt-2.5 border-t border-current/10 flex items-center justify-between text-xs font-semibold text-[#d6b36a]">
+                    <span>{bn ? 'মডিউল খুলুন' : 'Open Module'}</span>
+                    <span className="group-hover:translate-x-1 transition-transform">→</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
