@@ -9,12 +9,17 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "src/**"
+      - "public/**"
       - "assets/**"
-      - "images/**"
       - "reciters/**"
-      - "package.json"
-      - "capacitor.config.json"
+      - "data/tafhim.json.gz"
       - "icons/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "capacitor.config.json"
       - ".github/workflows/build-android.yml"
 
 jobs:
@@ -24,10 +29,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -35,8 +40,28 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Install Capacitor dependencies
+      - name: Install dependencies
         run: npm install
+
+      - name: Build production web bundle
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+        run: npm run build
+
+      - name: Prepare www folder with compiled app and offline assets
+        run: |
+          rm -rf www && mkdir -p www www/assets www/data
+          cp -r dist/* www/
+          if [ -d assets ]; then cp -r assets/* www/assets/; fi
+          if [ -d reciters ]; then cp -r reciters www/; fi
+          if [ -d icons ]; then cp -r icons www/; fi
+          if [ -f data/tafhim.json.gz ]; then cp data/tafhim.json.gz www/data/; fi
+          if grep -q "/src/main.tsx" www/index.html; then
+            echo "ERROR: www/index.html still points to /src/main.tsx instead of compiled bundle!"
+            exit 1
+          fi
+          ls -la www
+          ls -la www/data
 
       - name: Add Android platform (if not committed)
         run: |
@@ -57,13 +82,7 @@ jobs:
             echo "No icons folder - keeping default icon"
           fi
 
-      - name: Prepare www folder from website files
-        run: |
-          rm -rf www && mkdir -p www
-          cp -r index.html assets images reciters www/ 2>/dev/null || true
-          ls www | head -20
-
-      - name: Sync Capacitor (website -> Android app)
+      - name: Sync Capacitor (compiled app -> Android app)
         run: npx cap sync android
 
       - name: Build Debug APK

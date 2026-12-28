@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AppTab, ReadingTheme, UiLang } from '../types';
+import { INFO_GROUPS, INFO_PAGES } from '../lib/infoCenterData';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppDrawerProps {
@@ -117,22 +118,11 @@ export function AppDrawer({
     },
   ];
 
-  const helpItems = [
-    { labelBn: 'নূরুল কুরআন সম্পর্কে', labelEn: 'About Noorul Quran', id: 'about' },
-    { labelBn: 'প্রজেক্ট আপডেট', labelEn: 'Project Updates', id: 'updates' },
-    { labelBn: 'তথ্যসূত্র ও কৃতজ্ঞতা', labelEn: 'Sources & Credits', id: 'sources' },
-    { labelBn: 'সাহায্য কেন্দ্র', labelEn: 'Help Center', id: 'help' },
-    { labelBn: 'জিজ্ঞাসা (FAQ)', labelEn: 'FAQ', id: 'faq' },
-    { labelBn: 'ফিচার অনুরোধ', labelEn: 'Request a Feature', id: 'feature-request' },
-    { labelBn: 'যোগাযোগ করুন', labelEn: 'Contact Us', id: 'contact' },
-    { labelBn: 'কনটেন্ট সংশোধনের অনুরোধ', labelEn: 'Report a Content Error', id: 'report-error' },
-  ];
-
   const rowClass = dark
-    ? 'bg-[#0e2a1f] border-[#d4af37]/20 text-[#f5efe2] hover:border-[#d4af37]/45'
-    : 'bg-white border-[#063120]/10 text-[#142921] hover:border-[#063120]/25';
+    ? 'bg-[#080f0d] border-[#d6b36a]/20 text-[#f5f2ea] hover:border-[#d6b36a]/40'
+    : 'bg-white border-black/8 text-[#052e24] hover:border-[#d6b36a]/30';
 
-  const iconBoxClass = dark ? 'bg-[#173f30] text-[#f0d784]' : 'bg-[#e8f1ed] text-[#0b4b33]';
+  const iconBoxClass = dark ? 'bg-[#101b17] text-[#f0d99a]' : 'bg-[#f8f6f0] text-[#052e24]';
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden flex">
@@ -145,28 +135,28 @@ export function AppDrawer({
 
       <aside
         className={`relative z-10 h-full w-[82vw] max-w-[320px] sm:w-[352px] sm:max-w-[46vw] flex flex-col shadow-2xl overflow-hidden ${
-          dark ? 'bg-[#071b13] text-[#f5efe2]' : 'bg-[#f4efe3] text-[#142921]'
+          dark ? 'bg-[#101b17] text-[#f5f2ea]' : 'bg-[#f8f6f0] text-[#052e24]'
         }`}
       >
-        <div className="relative shrink-0 bg-[#123c2d] text-[#f8f4ea] px-5 pt-7 pb-6 flex flex-col items-center justify-center border-b border-[#d4af37]/30">
+        <div className={`relative shrink-0 text-[#f5f2ea] px-5 pt-7 pb-6 flex flex-col items-center justify-center border-b border-[#d6b36a]/25 ${dark ? 'bg-[#080f0d]' : 'bg-[#052e24]'}`}>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="absolute top-3.5 right-3.5 p-2 rounded-full text-emerald-100/80 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="absolute top-3.5 right-3.5 p-2 rounded-full text-[#a8b3aa] hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 border-2 border-[#d4af37] shadow-lg bg-[#0a2b1f] flex items-center justify-center">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 border-2 border-[#d6b36a] shadow-lg bg-[#101b17] flex items-center justify-center">
             <img
               src="/icons/mipmap-xxxhdpi/ic_launcher.png"
               alt="Noorul Quran"
               className="w-full h-full rounded-full object-cover"
             />
           </div>
-          <p className="font-arabic text-lg text-[#f0d784] mt-3 leading-none">নُورُ الْقُرْآنِ</p>
-          <h2 className="text-base font-bold text-[#f8f4ea] mt-1 font-bengali">
+          <p className="font-arabic text-lg text-[#f0d99a] mt-3 leading-none">نُورُ الْقُرْآنِ</p>
+          <h2 className="text-base font-bold text-[#f5f2ea] mt-1 font-bengali">
             {bn ? 'নূরুল কুরআন' : 'Noorul Quran'}
           </h2>
         </div>
@@ -184,13 +174,13 @@ export function AppDrawer({
                   onClose();
                 }}
                 className={`w-full rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 transition cursor-pointer shadow-xs ${
-                  active ? 'bg-[#0b4b33] border-[#d4af37]/60 text-[#f8f4ea]' : rowClass
+                  active ? 'bg-[#080f0d] border-[#d6b36a]/60 text-[#f5f2ea]' : rowClass
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <span
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      active ? 'bg-[#d4af37] text-[#063120]' : iconBoxClass
+                      active ? 'bg-[#d6b36a] text-[#052e24]' : iconBoxClass
                     }`}
                   >
                     {item.icon}
@@ -202,10 +192,10 @@ export function AppDrawer({
                     <span
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                         active
-                          ? 'bg-white/15 text-[#f0d784]'
+                          ? 'bg-white/15 text-[#f0d99a]'
                           : dark
-                          ? 'bg-white/10 text-[#f0d784]'
-                          : 'bg-[#063120]/8 text-[#063120]'
+                          ? 'bg-white/10 text-[#f0d99a]'
+                          : 'bg-black/5 text-[#052e24]'
                       }`}
                     >
                       {item.badge}
@@ -238,25 +228,41 @@ export function AppDrawer({
             </button>
             {helpOpen && (
               <div
-                className={`px-3 pb-3 pt-1 space-y-1.5 border-t text-xs font-bengali ${
-                  dark ? 'border-[#d4af37]/20 bg-[#061811]/50' : 'border-[#063120]/10 bg-[#f8f5ee]'
+                className={`px-3 pb-3 pt-2 space-y-3 border-t text-xs font-bengali ${
+                  dark ? 'border-[#d6b36a]/20 bg-[#080f0d]/50' : 'border-[#052e24]/10 bg-[#f8f5ee]'
                 }`}
               >
-                {helpItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onOpenInfoPage(item.id);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl transition cursor-pointer flex items-center justify-between ${
-                      dark ? 'hover:bg-white/10 text-emerald-100/90' : 'hover:bg-[#063120]/8 text-[#142921]'
-                    }`}
-                  >
-                    <span>{bn ? item.labelBn : item.labelEn}</span>
-                    <ChevronRight className="w-3 h-3 opacity-40" />
-                  </button>
+                {INFO_GROUPS.map((group) => (
+                  <div key={group.id} className="space-y-1">
+                    <p className="px-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#777f79] dark:text-[#a8b3aa]">
+                      {bn ? group.labelBn : group.labelEn}
+                    </p>
+                    <div className="space-y-0.5">
+                      {INFO_PAGES.filter((p) => p.group === group.id).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onOpenInfoPage(item.id);
+                          }}
+                          className={`w-full text-left px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center justify-between gap-2 ${
+                            dark ? 'hover:bg-white/10 text-[#f5f2ea]/90' : 'hover:bg-[#101b17]/8 text-[#052e24]'
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-semibold truncate">
+                              {bn ? item.labelBn : item.labelEn}
+                            </span>
+                            <span className="block text-[10.5px] opacity-65 truncate">
+                              {bn ? item.descBn : item.descEn}
+                            </span>
+                          </span>
+                          <ChevronRight className="w-3 h-3 opacity-40 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
@@ -276,14 +282,14 @@ export function AppDrawer({
               </span>
               <div
                 className={`flex items-center rounded-xl p-1 text-xs font-bold shrink-0 ${
-                  dark ? 'bg-[#061811]' : 'bg-[#ede8dc]'
+                  dark ? 'bg-[#080f0d]' : 'bg-[#ede8dc]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => onChangeLang('bn')}
                   className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                    uiLang === 'bn' ? 'bg-[#0b4b33] text-[#f8f4ea] shadow' : 'opacity-65'
+                    uiLang === 'bn' ? 'bg-[#101b17] text-[#f5f2ea] shadow' : 'opacity-65'
                   }`}
                 >
                   বাংলা
@@ -292,7 +298,7 @@ export function AppDrawer({
                   type="button"
                   onClick={() => onChangeLang('en')}
                   className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                    uiLang === 'en' ? 'bg-[#0b4b33] text-[#f8f4ea] shadow' : 'opacity-65'
+                    uiLang === 'en' ? 'bg-[#101b17] text-[#f5f2ea] shadow' : 'opacity-65'
                   }`}
                 >
                   EN
@@ -315,7 +321,7 @@ export function AppDrawer({
               </span>
               <span
                 className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
-                  dark ? 'bg-[#d4af37] justify-end' : 'bg-slate-300 justify-start'
+                  dark ? 'bg-[#d6b36a] justify-end' : 'bg-slate-300 justify-start'
                 }`}
               >
                 <span className="w-5 h-5 rounded-full bg-white shadow" />
@@ -337,7 +343,7 @@ export function AppDrawer({
               </span>
               <span
                 className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
-                  playerVisible ? 'bg-[#0b4b33] justify-end' : 'bg-slate-300 justify-start'
+                  playerVisible ? 'bg-[#101b17] justify-end' : 'bg-slate-300 justify-start'
                 }`}
               >
                 <span className="w-5 h-5 rounded-full bg-white shadow" />
@@ -364,7 +370,7 @@ export function AppDrawer({
                 <span className="flex items-center gap-1.5 shrink-0">
                   <span
                     className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                      dark ? 'bg-white/10 text-[#f0d784]' : 'bg-[#063120]/8 text-[#063120]'
+                      dark ? 'bg-white/10 text-[#f0d99a]' : 'bg-[#101b17]/8 text-[#0b4635]'
                     }`}
                   >
                     {offlineAudioCount}
@@ -389,6 +395,7 @@ export function AppDrawer({
                 <button
                   type="button"
                   onClick={() => onChangeArabicSize(Math.max(20, arabicSize - 2))}
+                  aria-label={bn ? 'আরবি ফন্ট ছোট করুন' : 'Decrease Arabic font size'}
                   className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
                     dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
                   }`}
@@ -399,6 +406,7 @@ export function AppDrawer({
                 <button
                   type="button"
                   onClick={() => onChangeArabicSize(Math.min(48, arabicSize + 2))}
+                  aria-label={bn ? 'আরবি ফন্ট বড় করুন' : 'Increase Arabic font size'}
                   className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer ${
                     dark ? 'bg-white/10 hover:bg-white/20' : 'bg-[#ede8dc] hover:bg-[#e1d9c6]'
                   }`}
@@ -413,8 +421,8 @@ export function AppDrawer({
         <footer
           className={`shrink-0 px-4 py-3 text-center text-[11px] font-medium border-t font-bengali ${
             dark
-              ? 'bg-[#0b271c] border-[#d4af37]/20 text-emerald-100/70'
-              : 'bg-[#d9e7e0] border-[#063120]/10 text-[#123c2d]'
+              ? 'bg-[#080f0d] border-[#d6b36a]/20 text-[#a8b3aa]'
+              : 'bg-[#f8f6f0] border-[#052e24]/10 text-[#052e24]/75'
           }`}
         >
           {bn ? 'নূরুল কুরআন · মোবাইল, ট্যাবলেট ও ডেস্কটপ সংস্করণ' : 'Noorul Quran · Mobile, Tablet & Desktop'}

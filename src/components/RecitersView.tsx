@@ -42,8 +42,8 @@ export function RecitersView({
   }, [query, styleFilter]);
 
   const cardClass = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#080f0d] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-black/8 text-[#052e24]';
 
   return (
     <div className="space-y-6">
@@ -55,26 +55,27 @@ export function RecitersView({
         ].map((slot) => (
           <div
             key={slot.label}
-            className="rounded-2xl p-4 bg-[#063120] text-[#f8f4ea] border border-[#d4af37]/35 flex items-center justify-between gap-4 islamic-pattern"
+            className="rounded-2xl p-4 bg-[#101b17] text-[#f5f2ea] border border-[#d6b36a]/25 flex items-center justify-between gap-4 islamic-pattern"
           >
             <div className="flex items-center gap-3.5 min-w-0">
               <img
                 src={slot.reciter.image}
                 alt={slot.reciter.name}
-                className="w-14 h-14 rounded-full object-cover ring-2 ring-[#d4af37] shrink-0"
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 rounded-full object-cover ring-2 ring-[#d6b36a] shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-wider text-[#f0d784] font-semibold">
+                <p className="text-[11px] uppercase tracking-wider text-[#f0d99a] font-semibold">
                   {slot.label}
                 </p>
                 <p className="font-semibold truncate text-base">{slot.reciter.name}</p>
-                <p className="font-arabic text-sm text-emerald-100/80">{slot.reciter.arabicName}</p>
+                <p className="font-arabic text-sm text-[#a8b3aa]">{slot.reciter.arabicName}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => onAuditionReciter(slot.reciter)}
-              className="px-3.5 py-2 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition shadow-xs"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               {selectedSurah ? `#${selectedSurah.number}` : uiLang === 'bn' ? 'শুনুন' : 'Play'}
@@ -98,8 +99,8 @@ export function RecitersView({
             }
             className={`w-full pl-9 pr-3 py-2 text-sm rounded-xl border outline-none ${
               dark
-                ? 'bg-[#061811] border-white/15 focus:border-[#d4af37] text-white'
-                : 'bg-[#f6f2e8] border-[#063120]/15 focus:border-[#0b4b33]'
+                ? 'bg-[#101b17] border-white/15 focus:border-[#d6b36a] text-white'
+                : 'bg-[#f8f6f0] border-black/10 focus:border-[#d6b36a]'
             }`}
           />
         </div>
@@ -112,10 +113,10 @@ export function RecitersView({
               onClick={() => setStyleFilter(st)}
               className={`px-3 py-1.5 rounded-lg font-medium transition cursor-pointer ${
                 styleFilter === st
-                  ? 'bg-[#0b4b33] text-[#f0d784]'
+                  ? 'bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/30'
                   : dark
                   ? 'bg-white/5 hover:bg-white/10'
-                  : 'bg-[#f6f2e8] hover:bg-[#e8e1d0]'
+                  : 'bg-[#f8f6f0] hover:bg-[#eae5d8]'
               }`}
             >
               {st === 'all' ? (uiLang === 'bn' ? 'সব' : 'All') : st}
@@ -134,7 +135,7 @@ export function RecitersView({
             <div
               key={reciter.id}
               className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 transition ${cardClass} ${
-                isPrimary || isSecondary ? 'ring-2 ring-[#d4af37]' : 'hover:border-[#d4af37]/50'
+                isPrimary || isSecondary ? 'border-[#d6b36a] shadow-[0_2px_12px_rgba(214,179,106,0.18)]' : 'hover:border-[#d6b36a]/40'
               }`}
             >
               <div className="flex items-center gap-3.5">
@@ -142,11 +143,12 @@ export function RecitersView({
                   src={reciter.image}
                   alt={reciter.name}
                   loading="lazy"
-                  className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-[#d4af37]/30"
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-[#d6b36a]/30"
                 />
                 <div className="min-w-0">
                   <p className="font-semibold text-sm leading-snug line-clamp-2">{reciter.name}</p>
-                  <p className="font-arabic text-sm text-[#d4af37] truncate mt-0.5">{reciter.arabicName}</p>
+                  <p className="font-arabic text-sm text-[#d6b36a] truncate mt-0.5">{reciter.arabicName}</p>
                   <span className="inline-flex items-center gap-1 text-[11px] opacity-65 mt-0.5">
                     <Headphones className="w-3 h-3" />
                     {reciter.style}
@@ -160,13 +162,13 @@ export function RecitersView({
                   onClick={() => onSelectPrimary(reciter)}
                   className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer ${
                     isPrimary
-                      ? 'bg-[#0b4b33] text-[#f0d784]'
+                      ? 'bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/40'
                       : dark
                       ? 'bg-white/8 hover:bg-white/15'
-                      : 'bg-[#f6f2e8] hover:bg-[#e8e1d0]'
+                      : 'bg-[#f8f6f0] hover:bg-[#eae5d8]'
                   }`}
                 >
-                  {isPrimary && <CheckCircle2 className="w-3 h-3" />}
+                  {isPrimary && <CheckCircle2 className="w-3 h-3 text-[#d6b36a]" />}
                   {uiLang === 'bn' ? 'কারী A' : 'Reciter A'}
                 </button>
                 <button
@@ -174,10 +176,10 @@ export function RecitersView({
                   onClick={() => onSelectSecondary(reciter)}
                   className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer ${
                     isSecondary
-                      ? 'bg-[#d4af37] text-[#063120]'
+                      ? 'bg-[#d6b36a] text-[#052e24]'
                       : dark
                       ? 'bg-white/8 hover:bg-white/15'
-                      : 'bg-[#f6f2e8] hover:bg-[#e8e1d0]'
+                      : 'bg-[#f8f6f0] hover:bg-[#eae5d8]'
                   }`}
                 >
                   {isSecondary && <CheckCircle2 className="w-3 h-3" />}
@@ -187,7 +189,7 @@ export function RecitersView({
                   type="button"
                   onClick={() => onAuditionReciter(reciter)}
                   title={uiLang === 'bn' ? 'চালান' : 'Listen'}
-                  className="p-1.5 rounded-lg bg-[#063120] text-[#f0d784] hover:bg-[#0b4b33] cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[#101b17] text-[#f0d99a] hover:bg-[#080f0d] border border-[#d6b36a]/30 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                 </button>

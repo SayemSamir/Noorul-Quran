@@ -17,6 +17,7 @@ import {
 import * as pdfjsLib from 'pdfjs-dist';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { apiUrl } from '../lib/apiBase';
 import {
   buildPdfProxyUrl,
   downloadBookPdf,
@@ -244,13 +245,13 @@ function PdfPageSheet({
         <div
           className={`absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs ${
             tint === 'night'
-              ? 'bg-[#16201c] text-emerald-100/70'
+              ? 'bg-[#101b17] text-[#a8b3aa]'
               : tint === 'sepia'
                 ? 'bg-[#f4ead2] text-[#5e4d32]'
-                : 'bg-[#fcfbf8] text-[#142921]/60'
+                : 'bg-[#fcfbf8] text-[#052e24]/60'
           }`}
         >
-          {isRendering && <Loader2 className="w-5 h-5 animate-spin text-[#d4af37]" />}
+          {isRendering && <Loader2 className="w-5 h-5 animate-spin text-[#d6b36a]" />}
           <span className="font-semibold">
             {bn ? `পৃষ্ঠা ${pageNumber}` : `Page ${pageNumber}`}
           </span>
@@ -330,7 +331,9 @@ export function PdfBookReader({
       if (book.source === 'dawateislami' && book.slug) {
         try {
           const r = await fetch(
-            `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
+            apiUrl(
+              `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
+            )
           );
           if (r.ok) {
             const data = (await r.json()) as { pdfUrl?: string };
@@ -514,15 +517,15 @@ export function PdfBookReader({
 
   const bgClass =
     tint === 'night'
-      ? 'bg-[#081510] text-[#f5efe2]'
+      ? 'bg-[#081510] text-[#f5f2ea]'
       : tint === 'sepia'
         ? 'bg-[#e3d7bc] text-[#2c2214]'
-        : 'bg-[#dcd8cf] text-[#142921]';
+        : 'bg-[#dcd8cf] text-[#052e24]';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#061811] text-[#f8f4ea]">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#080f0d] text-[#f5f2ea]">
       {/* Top Reader Toolbar */}
-      <header className="shrink-0 bg-[#063120] border-b border-[#d4af37]/30 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+      <header className="shrink-0 bg-[#080f0d] border-b border-[#d6b36a]/25 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -533,8 +536,8 @@ export function PdfBookReader({
             <span className="hidden sm:inline">{bn ? 'ফিরে যান' : 'Back'}</span>
           </button>
           <div className="min-w-0">
-            <h2 className="text-xs sm:text-sm font-bold text-[#f0d784] truncate">{book.title}</h2>
-            <p className="text-[10px] sm:text-[11px] text-emerald-100/80 flex items-center gap-1.5 truncate font-bengali">
+            <h2 className="text-xs sm:text-sm font-bold text-[#f0d99a] truncate">{book.title}</h2>
+            <p className="text-[10px] sm:text-[11px] text-[#a8b3aa] flex items-center gap-1.5 truncate font-bengali">
               <span>{book.category || (bn ? 'ইসলামিক বই' : 'Islamic Book')}</span>
               <span>·</span>
               <span>{book.language}</span>
@@ -562,9 +565,9 @@ export function PdfBookReader({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer"
           >
             {tint === 'night' ? (
-              <Moon className="w-3.5 h-3.5 text-[#f0d784]" />
+              <Moon className="w-3.5 h-3.5 text-[#f0d99a]" />
             ) : (
-              <Sun className="w-3.5 h-3.5 text-[#f0d784]" />
+              <Sun className="w-3.5 h-3.5 text-[#f0d99a]" />
             )}
             <span className="hidden md:inline">
               {tint === 'light'
@@ -600,7 +603,7 @@ export function PdfBookReader({
               type="button"
               onClick={handleSaveOffline}
               disabled={savingOffline}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {savingOffline ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -622,12 +625,12 @@ export function PdfBookReader({
             onClick={handleDownload}
             disabled={downloading}
             title={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d4af37]/30 text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {downloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Download className="w-3.5 h-3.5 text-[#f0d784]" />
+              <Download className="w-3.5 h-3.5 text-[#f0d99a]" />
             )}
             <span className="hidden md:inline">{bn ? 'ডাউনলোড' : 'Download'}</span>
           </button>
@@ -635,7 +638,7 @@ export function PdfBookReader({
       </header>
 
       {actionMsg && (
-        <div className="bg-[#0b4b33] text-[#f0d784] text-center text-xs py-1 px-3 font-medium">
+        <div className="bg-[#101b17] text-[#f0d99a] text-center text-xs py-1 px-3 font-medium">
           {actionMsg}
         </div>
       )}
@@ -647,13 +650,13 @@ export function PdfBookReader({
       >
         {loading ? (
           <div className="h-full flex flex-col items-center justify-center gap-3 text-center max-w-xs mx-auto">
-            <Loader2 className="w-10 h-10 animate-spin text-[#d4af37]" />
+            <Loader2 className="w-10 h-10 animate-spin text-[#d6b36a]" />
             <p className="text-sm font-semibold">
               {bn ? 'আসল বইয়ের পৃষ্ঠা লোড হচ্ছে...' : 'Loading real book pages...'}
             </p>
             <div className="w-56 h-2 rounded-full bg-black/20 overflow-hidden">
               <div
-                className="h-full bg-[#d4af37] transition-all duration-200"
+                className="h-full bg-[#d6b36a] transition-all duration-200"
                 style={{ width: `${Math.max(8, loadProgress)}%` }}
               />
             </div>
@@ -661,13 +664,13 @@ export function PdfBookReader({
           </div>
         ) : error ? (
           <div className="h-full flex items-center justify-center p-4">
-            <div className="max-w-sm rounded-2xl border border-[#d4af37]/30 bg-black/15 p-6 text-center space-y-3">
+            <div className="max-w-sm rounded-2xl border border-[#d6b36a]/30 bg-black/15 p-6 text-center space-y-3">
               <p className="text-sm font-semibold">{error}</p>
               <div className="flex items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={loadDocument}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d6b36a] text-[#052e24] text-xs font-bold cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   {bn ? 'পুনরায় চেষ্টা করুন' : 'Retry'}
@@ -705,7 +708,7 @@ export function PdfBookReader({
       </div>
 
       {/* Bottom Sticky Page Jump & Zoom Bar */}
-      <footer className="shrink-0 bg-[#063120] border-t border-[#d4af37]/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <footer className="shrink-0 bg-[#080f0d] border-t border-[#d6b36a]/25 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -725,7 +728,7 @@ export function PdfBookReader({
             }}
             className="flex items-center gap-1.5 text-xs"
           >
-            <span className="hidden sm:inline text-emerald-100/75">
+            <span className="hidden sm:inline text-[#a8b3aa]">
               {bn ? 'পৃষ্ঠা' : 'Page'}
             </span>
             <input
@@ -734,9 +737,9 @@ export function PdfBookReader({
               max={Math.max(1, numPages)}
               value={pageInput}
               onChange={(e) => setPageInput(e.target.value)}
-              className="w-14 text-center px-2 py-1 rounded-lg bg-white/10 border border-[#d4af37]/40 text-[#f8f4ea] font-semibold focus:outline-none focus:border-[#d4af37]"
+              className="w-14 text-center px-2 py-1 rounded-lg bg-white/10 border border-[#d6b36a]/30 text-[#f5f2ea] font-semibold focus:outline-none focus:border-[#d6b36a]"
             />
-            <span className="text-emerald-100/80 font-medium">/ {numPages || '—'}</span>
+            <span className="text-[#a8b3aa] font-medium">/ {numPages || '—'}</span>
           </form>
 
           <button
@@ -750,7 +753,7 @@ export function PdfBookReader({
           </button>
         </div>
 
-        <span className="hidden md:inline text-[11px] text-emerald-100/65">
+        <span className="hidden md:inline text-[11px] text-[#a8b3aa]">
           {bn ? 'নিচে স্ক্রল করে পুরো বই পড়ুন' : 'Scroll continuously through all pages'}
         </span>
 

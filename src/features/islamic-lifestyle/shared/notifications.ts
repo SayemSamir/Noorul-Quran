@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from '../../../lib/apiBase';
 import type { CorePrayerName, DailyPrayerTimings, PrayerNotifMap } from './types';
 import { applyMinuteOffset, CORE_PRAYERS, hhmmToMinutes, PRAYER_LABELS } from './formatters';
 import { idbGet, idbSet, lsGet, lsSet } from './storage';
@@ -275,7 +276,7 @@ export async function playAdhanAudio(): Promise<boolean> {
   try {
     let buf = await idbGet<ArrayBuffer>(ADHAN_IDB_KEY);
     if (!buf || buf.byteLength < 4096) {
-      const res = await fetch('/api/audio/adhan');
+      const res = await fetch(apiUrl('/api/audio/adhan'));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       buf = await res.arrayBuffer();
       if (buf.byteLength < 4096) throw new Error('Invalid Adhan audio');

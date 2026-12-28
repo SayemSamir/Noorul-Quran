@@ -262,13 +262,13 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
-  const inputCls = `w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:border-[#d4af37] ${
+  const inputCls = `w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:border-[#d6b36a] ${
     dark
       ? 'bg-black/25 border-white/15 text-white placeholder:text-white/40'
-      : 'bg-white border-[#063120]/15 text-[#142921]'
+      : 'bg-white border-[#052e24]/15 text-[#052e24]'
   }`;
 
   return (
@@ -276,7 +276,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
       {/* Live Disclaimer */}
       <div className={`rounded-2xl border p-4 text-xs sm:text-sm leading-relaxed ${card}`}>
         <div className="flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-[#d6b36a] shrink-0 mt-0.5" />
           <div className="space-y-1">
             <p className="font-semibold">
               {bn ? 'গুরুত্বপূর্ণ বাজারদর ও ফিকহ নির্দেশনা' : 'Market Price & Fiqh Notice'}
@@ -304,13 +304,13 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
           <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold text-base flex items-center gap-2">
-                <Calculator className="w-5 h-5 text-[#d4af37]" />
+                <Calculator className="w-5 h-5 text-[#d6b36a]" />
                 {bn ? 'হিসাবের তথ্য ও নিসাব নির্বাচন' : 'Calculation Details & Nisab Basis'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowGuide((v) => !v)}
-                className="text-xs font-semibold text-[#d4af37] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#d6b36a] hover:underline cursor-pointer"
               >
                 {showGuide
                   ? bn
@@ -323,7 +323,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
             </div>
 
             {showGuide && (
-              <div className="rounded-xl bg-[#d4af37]/10 border border-[#d4af37]/25 p-3.5 text-xs leading-relaxed space-y-1.5">
+              <div className="rounded-xl bg-[#d6b36a]/10 border border-[#d6b36a]/25 p-3.5 text-xs leading-relaxed space-y-1.5">
                 <p>
                   <strong>{bn ? 'স্বর্ণের নিসাব:' : 'Gold Nisab:'}</strong>{' '}
                   {bn
@@ -391,13 +391,13 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
           {/* Gold & Silver */}
           <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
             <h3 className="font-bold text-base flex items-center gap-2">
-              <Coins className="w-5 h-5 text-[#d4af37]" />
+              <Coins className="w-5 h-5 text-[#d6b36a]" />
               {bn ? 'স্বর্ণ ও রুপার হিসাব (BDT)' : 'Gold & Silver (BDT)'}
             </h3>
 
             {/* Gold */}
             <div className="space-y-2 pb-3 border-b border-current/10">
-              <p className="text-xs font-bold text-[#d4af37]">
+              <p className="text-xs font-bold text-[#d6b36a]">
                 {bn ? 'স্বর্ণ (Gold)' : 'Gold'}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -465,7 +465,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
 
             {/* Silver */}
             <div className="space-y-2">
-              <p className="text-xs font-bold text-[#d4af37]">
+              <p className="text-xs font-bold text-[#d6b36a]">
                 {bn ? 'রুপা (Silver)' : 'Silver'}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -622,8 +622,8 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
 
         {/* Sticky Result Summary */}
         <aside className="space-y-4">
-          <div className="rounded-2xl bg-gradient-to-br from-[#063120] via-[#0b4b33] to-[#081b14] text-[#f8f4ea] p-5 border border-[#d4af37]/40 shadow-lg space-y-4 sticky top-20">
-            <h3 className="text-base font-bold text-[#f0d784]">
+          <div className="rounded-2xl bg-[#101b17] text-[#f5f2ea] p-5 border border-[#d6b36a]/30 space-y-4 sticky top-20">
+            <h3 className="text-base font-bold text-[#f0d99a]">
               {bn ? 'যাকাতের সারসংক্ষেপ' : 'Zakat Summary'}
             </h3>
             <div className="space-y-2.5 text-sm">
@@ -641,7 +641,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
                 <span className="opacity-90 font-semibold">
                   {bn ? 'নিট যাকাতযোগ্য সম্পদ' : 'Net Wealth'}
                 </span>
-                <span className="font-bold text-[#f0d784]">{fmtBDT(result.netWealth)}</span>
+                <span className="font-bold text-[#f0d99a]">{fmtBDT(result.netWealth)}</span>
               </div>
               <div className="flex justify-between text-xs">
                 <span className="opacity-75">
@@ -657,11 +657,11 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
               </div>
             </div>
 
-            <div className="rounded-xl bg-black/25 border border-[#d4af37]/30 p-3.5 text-center space-y-1">
-              <p className="text-[11px] uppercase tracking-wider text-emerald-100/75">
+            <div className="rounded-xl bg-black/25 border border-[#d6b36a]/30 p-3.5 text-center space-y-1">
+              <p className="text-[11px] uppercase tracking-wider text-[#a8b3aa]">
                 {bn ? 'আনুমানিক যাকাত (২.৫%)' : 'Estimated Zakat (2.5%)'}
               </p>
-              <p className="text-2xl font-bold text-[#f0d784]">{fmtBDT(result.zakatDue)}</p>
+              <p className="text-2xl font-bold text-[#f0d99a]">{fmtBDT(result.zakatDue)}</p>
               <p className="text-[11px]">
                 {!result.hasNisabPrice
                   ? bn
@@ -681,7 +681,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
               <button
                 type="button"
                 onClick={handleSave}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] font-bold text-xs cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] font-bold text-xs cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
                 {editingId ? (bn ? 'হালনাগাদ' : 'Update') : bn ? 'সংরক্ষণ' : 'Save'}
@@ -721,7 +721,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
       {/* History */}
       <section className={`rounded-2xl border p-5 space-y-3 ${card}`}>
         <h3 className="font-bold text-base flex items-center gap-2">
-          <History className="w-5 h-5 text-[#d4af37]" />
+          <History className="w-5 h-5 text-[#d6b36a]" />
           {bn ? `সংরক্ষিত হিসাবসমূহ (${numLocal(history.length, uiLang)})` : `Saved History (${history.length})`}
         </h3>
         {history.length === 0 ? (
@@ -744,7 +744,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
                   </p>
                   <p className="opacity-80">
                     {bn ? 'নিট সম্পদ:' : 'Net Wealth:'} {fmtBDT(rec.netWealth)} ·{' '}
-                    <strong className="text-[#d4af37]">
+                    <strong className="text-[#d6b36a]">
                       {bn ? 'যাকাত:' : 'Zakat:'} {fmtBDT(rec.zakatDue)}
                     </strong>
                   </p>
@@ -753,7 +753,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
                   <button
                     type="button"
                     onClick={() => handleEdit(rec)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#d4af37]/30 text-xs font-semibold hover:bg-[#d4af37]/15 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#d6b36a]/30 text-xs font-semibold hover:bg-[#d6b36a]/15 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     {bn ? 'সম্পাদনা' : 'Edit'}

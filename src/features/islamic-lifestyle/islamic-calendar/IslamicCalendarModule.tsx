@@ -199,9 +199,9 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
   const completedChecklistCount = RAMADAN_CHECKLIST_ITEMS.filter((i) => prefs.checklist[i.id]).length;
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
-  const subtle = dark ? 'bg-[#081b14] border-white/10' : 'bg-[#f4f0e5] border-[#063120]/10';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
+  const subtle = dark ? 'bg-[#080f0d] border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10';
 
   return (
     <div className="space-y-4 font-bengali">
@@ -222,10 +222,10 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
               onClick={() => setSubTab(t.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                 subTab === t.id
-                  ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]/50'
+                  ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/50'
                   : dark
                   ? 'bg-white/5 border-white/10'
-                  : 'bg-white border-[#063120]/10'
+                  : 'bg-white border-[#052e24]/10'
               }`}
             >
               {bn ? t.bn : t.en}
@@ -258,7 +258,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
 
       {/* Moon Sighting Distinction Banner */}
       <div className={`rounded-xl border px-4 py-2.5 text-xs flex items-start gap-2 ${subtle}`}>
-        <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+        <Info className="w-4 h-4 text-[#d6b36a] shrink-0 mt-0.5" />
         <span>{bn ? eventsData?.noteBn : eventsData?.noteEn}</span>
       </div>
 
@@ -281,7 +281,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
             </button>
             <div className="text-center">
               <h2 className="text-lg sm:text-xl font-bold flex items-center justify-center gap-2">
-                <Calendar className="w-4 h-4 text-[#d4af37]" />
+                <Calendar className="w-4 h-4 text-[#d6b36a]" />
                 {bn ? HIJRI_MONTHS_BN[viewMonth] : monthDays[0]?.hijriMonthEn || `Month ${viewMonth}`}{' '}
                 {numLocal(viewYear, uiLang)}
               </h2>
@@ -337,9 +337,9 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                     key={`${d.hijriYear}-${d.hijriMonth}-${d.hijriDay}`}
                     className={`rounded-xl border p-2.5 text-center space-y-1 ${
                       isToday
-                        ? 'bg-[#0b4b33] text-[#f8f4ea] border-[#d4af37]'
+                        ? 'bg-[#101b17] text-[#f5f2ea] border-[#d6b36a]'
                         : ev
-                        ? 'border-[#d4af37]/60 bg-[#d4af37]/10'
+                        ? 'border-[#d6b36a]/60 bg-[#d6b36a]/10'
                         : subtle
                     }`}
                   >
@@ -348,7 +348,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                       {numLocal(d.gregorianDay, uiLang)}/{numLocal(d.gregorianMonth, uiLang)}/{numLocal(d.gregorianYear, uiLang)}
                     </p>
                     {isAyyamBeed && (
-                      <p className="text-[9px] font-semibold text-[#d4af37]">
+                      <p className="text-[9px] font-semibold text-[#d6b36a]">
                         {bn ? 'আইয়ামে বীজ' : 'White Day'}
                       </p>
                     )}
@@ -368,9 +368,9 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
       {/* RAMADAN 30-DAY TIMETABLE & CHECKLIST */}
       {subTab === 'ramadan' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-gradient-to-br from-[#063120] via-[#0b4b33] to-[#082419] text-[#f8f4ea] p-5 border border-[#d4af37]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[#101b17] text-[#f5f2ea] p-5 border border-[#d6b36a]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[#f0d784] text-xs">
+              <div className="flex items-center gap-2 text-[#f0d99a] text-xs">
                 <MoonStar className="w-4 h-4" />
                 <span>{bn ? `${district.bn} জেলা` : `${district.en} District`}</span>
               </div>
@@ -383,7 +383,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                   ? `আনুমানিক রমজান শুরুতে বাকি ~${numLocal(ramadanDaysUntil ?? 0, 'bn')} দিন`
                   : `Estimated ~${ramadanDaysUntil ?? 0} days until Ramadan`}
               </h2>
-              <p className="text-xs text-emerald-100/75">
+              <p className="text-xs text-[#a8b3aa]">
                 {bn
                   ? 'চূড়ান্ত তারিখ স্থানীয় চাঁদ দেখার ভিত্তিতে নিশ্চিত হবে।'
                   : 'Exact start date is confirmed by local moon sighting.'}
@@ -395,7 +395,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                 onClick={() => void handleToggleRamadanReminder('sehriReminder')}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border cursor-pointer ${
                   prefs.sehriReminder
-                    ? 'bg-[#d4af37] text-[#063120] border-[#d4af37] font-bold'
+                    ? 'bg-[#d6b36a] text-[#0b4635] border-[#d6b36a] font-bold'
                     : 'bg-white/10 border-white/20 text-white'
                 }`}
               >
@@ -407,7 +407,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                 onClick={() => void handleToggleRamadanReminder('iftarReminder')}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border cursor-pointer ${
                   prefs.iftarReminder
-                    ? 'bg-[#d4af37] text-[#063120] border-[#d4af37] font-bold'
+                    ? 'bg-[#d6b36a] text-[#0b4635] border-[#d6b36a] font-bold'
                     : 'bg-white/10 border-white/20 text-white'
                 }`}
               >
@@ -421,7 +421,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
             <div className={`lg:col-span-8 rounded-2xl border overflow-hidden ${card}`}>
               <div className="overflow-x-auto max-h-96">
                 <table className="w-full text-xs sm:text-sm">
-                  <thead className="sticky top-0 bg-[#063120] text-[#f0d784]">
+                  <thead className="sticky top-0 bg-[#101b17] text-[#f0d99a]">
                     <tr>
                       <th className="px-3 py-2.5 text-left">{bn ? 'রমজান' : 'Day'}</th>
                       <th className="px-3 py-2.5 text-left">{bn ? 'তারিখ' : 'Date'}</th>
@@ -446,7 +446,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                           <td className="px-3 py-2 text-center tabular-nums font-semibold">
                             {d.fajr ? formatTimeDisplay(d.fajr, prayerSettings.timeFormat, uiLang) : '--'}
                           </td>
-                          <td className="px-3 py-2 text-center tabular-nums font-semibold text-[#d4af37]">
+                          <td className="px-3 py-2 text-center tabular-nums font-semibold text-[#d6b36a]">
                             {d.maghrib ? formatTimeDisplay(d.maghrib, prayerSettings.timeFormat, uiLang) : '--'}
                           </td>
                         </tr>
@@ -460,7 +460,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
             <div className={`lg:col-span-4 rounded-2xl border p-4 space-y-3 ${card}`}>
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm">{bn ? 'দৈনিক রমজান চেকলিস্ট' : 'Ramadan Checklist'}</h3>
-                <span className="text-xs font-bold text-[#d4af37]">
+                <span className="text-xs font-bold text-[#d6b36a]">
                   {numLocal(completedChecklistCount, uiLang)}/{numLocal(RAMADAN_CHECKLIST_ITEMS.length, uiLang)}
                 </span>
               </div>
@@ -478,7 +478,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                         }))
                       }
                       className={`w-full rounded-xl border px-3 py-2.5 flex items-center gap-2.5 text-left text-xs transition cursor-pointer ${
-                        checked ? 'bg-[#0b4b33]/15 border-[#16a34a]/50' : subtle
+                        checked ? 'bg-[#101b17]/15 border-[#16a34a]/50' : subtle
                       }`}
                     >
                       {checked ? (
@@ -517,7 +517,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-bold text-sm">{bn ? ev.nameBn : ev.nameEn}</h3>
-                    <p className="text-[11px] text-[#d4af37] font-semibold">
+                    <p className="text-[11px] text-[#d6b36a] font-semibold">
                       {numLocal(ev.day, uiLang)} {bn ? HIJRI_MONTHS_BN[ev.month] : ''} · {ev.nameAr}
                     </p>
                   </div>
@@ -544,7 +544,7 @@ export function IslamicCalendarModule({ uiLang, dark }: IslamicCalendarModulePro
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {(eventsData?.voluntaryFasting ?? []).map((item) => (
             <div key={item.id} className={`rounded-2xl border p-4 space-y-2 ${card}`}>
-              <h3 className="font-bold text-sm text-[#d4af37]">
+              <h3 className="font-bold text-sm text-[#d6b36a]">
                 {bn ? item.titleBn : item.titleEn}
               </h3>
               <p className="text-xs leading-relaxed opacity-85">{bn ? item.descBn : item.descEn}</p>

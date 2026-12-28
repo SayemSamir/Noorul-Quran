@@ -199,8 +199,8 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   return (
     <div className="space-y-5 font-bengali">
@@ -222,13 +222,13 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
             className={`rounded-xl border px-3 py-1.5 text-xs ${
-              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
             }`}
           />
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#d4af37]/30 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             {bn ? 'ব্যাকআপ' : 'Export'}
@@ -252,25 +252,25 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className={`rounded-2xl border p-4 ${card}`}>
           <p className="text-[11px] opacity-70">{bn ? 'আজকের নামাজ' : 'Salah Completed'}</p>
-          <p className="text-2xl font-bold text-[#d4af37] mt-1">
+          <p className="text-2xl font-bold text-[#d6b36a] mt-1">
             {numLocal(completedSalahToday, uiLang)} / {numLocal(5, uiLang)}
           </p>
         </div>
         <div className={`rounded-2xl border p-4 ${card}`}>
           <p className="text-[11px] opacity-70">{bn ? 'কুরআন তিলাওয়াত (মিনিট)' : 'Quran Minutes'}</p>
-          <p className="text-2xl font-bold text-[#d4af37] mt-1">
+          <p className="text-2xl font-bold text-[#d6b36a] mt-1">
             {numLocal(currentLog.quranMinutes, uiLang)} / {numLocal(store.quranGoalMinutes, uiLang)}
           </p>
         </div>
         <div className={`rounded-2xl border p-4 ${card}`}>
           <p className="text-[11px] opacity-70">{bn ? 'দোয়া ও যিকির (সংযুক্ত)' : 'Dua Module (Linked)'}</p>
-          <p className="text-2xl font-bold text-[#d4af37] mt-1">
+          <p className="text-2xl font-bold text-[#d6b36a] mt-1">
             {numLocal(duaDailyDone.done, uiLang)} / {numLocal(duaDailyDone.goal, uiLang)}
           </p>
         </div>
         <div className={`rounded-2xl border p-4 ${card}`}>
           <p className="text-[11px] opacity-70">{bn ? 'ধারাবাহিকতা (স্ট্রিক)' : 'Active Streak'}</p>
-          <p className="text-2xl font-bold text-[#d4af37] mt-1">
+          <p className="text-2xl font-bold text-[#d6b36a] mt-1">
             {numLocal(streak, uiLang)} {bn ? 'দিন' : 'days'}
           </p>
         </div>
@@ -288,7 +288,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
               <div key={p} className="rounded-xl border border-current/10 p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm">{bn ? PRAYER_LABELS[p].bn : PRAYER_LABELS[p].en}</span>
-                  <span className="font-arabic text-xs text-[#d4af37]">{PRAYER_LABELS[p].ar}</span>
+                  <span className="font-arabic text-xs text-[#d6b36a]">{PRAYER_LABELS[p].ar}</span>
                 </div>
                 <select
                   value={st}
@@ -305,7 +305,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
                       ? 'border-amber-500/40 bg-amber-500/15 text-amber-500'
                       : dark
                       ? 'bg-black/25 border-white/15'
-                      : 'bg-white border-[#063120]/15'
+                      : 'bg-white border-[#052e24]/15'
                   }`}
                 >
                   <option value="pending" className="text-black">{bn ? 'বাকি' : 'Pending'}</option>
@@ -335,7 +335,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
               value={currentLog.quranMinutes}
               onChange={(e) => updateDay((d) => ({ ...d, quranMinutes: Math.max(0, Number(e.target.value) || 0) }))}
               className={`w-24 rounded-xl border px-3 py-1.5 text-sm ${
-                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
               }`}
             />
             <span className="text-xs opacity-75">{bn ? 'মিনিট পড়া হয়েছে' : 'minutes read'}</span>
@@ -350,7 +350,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
                 setStore((s) => ({ ...s, quranGoalMinutes: Math.max(5, Number(e.target.value) || 20) }))
               }
               className={`ml-2 w-16 rounded-lg border px-2 py-0.5 text-xs ${
-                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
               }`}
             />
           </label>
@@ -379,7 +379,7 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
             value={currentLog.fasting}
             onChange={(e) => updateDay((d) => ({ ...d, fasting: e.target.value as FastType }))}
             className={`w-full rounded-xl border px-3 py-2 text-xs font-semibold ${
-              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
             }`}
           >
             <option value="none" className="text-black">{bn ? 'রোজা নেই' : 'None'}</option>
@@ -399,10 +399,10 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
         <div className="grid grid-cols-7 gap-2 items-end h-32">
           {last7Days.map((d) => (
             <div key={d.key} className="flex flex-col items-center gap-1 h-full justify-end">
-              <span className="text-[10px] font-bold text-[#d4af37]">{numLocal(d.prayers, uiLang)}</span>
+              <span className="text-[10px] font-bold text-[#d6b36a]">{numLocal(d.prayers, uiLang)}</span>
               <div className="w-full max-w-[36px] rounded-t-lg bg-current/10 h-20 flex items-end overflow-hidden">
                 <div
-                  className="w-full bg-[#d4af37] rounded-t-lg transition-all"
+                  className="w-full bg-[#d6b36a] rounded-t-lg transition-all"
                   style={{ height: `${(d.prayers / 5) * 100}%` }}
                 />
               </div>
@@ -422,12 +422,12 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
             onChange={(e) => setNewHabit(e.target.value)}
             placeholder={bn ? 'যেমন: সূরা মুলক তিলাওয়াত, সদকা...' : 'e.g. Surah Mulk before sleep, charity...'}
             className={`flex-1 rounded-xl border px-3 py-2 text-xs sm:text-sm ${
-              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
             }`}
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#d4af37] text-[#063120] font-bold text-xs cursor-pointer"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#d6b36a] text-[#0b4635] font-bold text-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             {bn ? 'যোগ করুন' : 'Add'}

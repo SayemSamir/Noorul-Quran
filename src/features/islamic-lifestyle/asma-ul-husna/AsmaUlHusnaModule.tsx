@@ -189,13 +189,13 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   if (loading && names.length === 0) {
     return (
       <div className="py-16 flex flex-col items-center justify-center gap-3 opacity-75">
-        <Loader2 className="w-7 h-7 animate-spin text-[#d4af37]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[#d6b36a]" />
         <p className="text-sm">{bn ? 'আল্লাহর ৯৯টি নাম লোড হচ্ছে...' : 'Loading 99 Names of Allah...'}</p>
       </div>
     );
@@ -231,7 +231,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${
                   mode === m
-                    ? 'bg-[#063120] text-[#f0d784] border-[#d4af37]/50'
+                    ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/50'
                     : 'border-current/15 opacity-80 hover:opacity-100'
                 }`}
               >
@@ -253,7 +253,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
 
         <div className="h-2 rounded-full bg-current/10 overflow-hidden">
           <div
-            className="h-full bg-[#d4af37] transition-all"
+            className="h-full bg-[#d6b36a] transition-all"
             style={{ width: `${Math.round((state.memorized.length / 99) * 100)}%` }}
           />
         </div>
@@ -267,8 +267,8 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={bn ? 'আরবি, বাংলা বা ইংরেজি নাম/অর্থ খুঁজুন...' : 'Search Arabic, Bangla, or English...'}
-                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d4af37] ${
-                  dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d6b36a] ${
+                  dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
                 }`}
               />
             </div>
@@ -276,7 +276,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
-                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
               }`}
             >
               <option value="number" className="text-black">{bn ? 'ক্রম (১–৯৯)' : 'Order (1–99)'}</option>
@@ -287,7 +287,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             <button
               type="button"
               onClick={() => setHideMeaning((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#d4af37]/30 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer"
             >
               {hideMeaning ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               {hideMeaning ? (bn ? 'অর্থ দেখান' : 'Show Meanings') : bn ? 'মুখস্থ মোড' : 'Hide Meanings'}
@@ -310,7 +310,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
         </div>
 
         {notice && (
-          <p className="text-xs text-[#d4af37] font-semibold">{notice}</p>
+          <p className="text-xs text-[#d6b36a] font-semibold">{notice}</p>
         )}
       </section>
 
@@ -323,11 +323,11 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             return (
               <div
                 key={n.number}
-                className={`rounded-2xl border p-4 flex flex-col justify-between gap-2 transition hover:border-[#d4af37] cursor-pointer ${card}`}
+                className={`rounded-2xl border p-4 flex flex-col justify-between gap-2 transition hover:border-[#d6b36a] cursor-pointer ${card}`}
                 onClick={() => setSelected(n)}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-[#d4af37]">
+                  <span className="text-[11px] font-bold text-[#d6b36a]">
                     {numLocal(n.number, uiLang)}
                   </span>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
@@ -368,7 +368,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                       {bn ? n.meaningBn : n.meaningEn}
                     </p>
                   ) : (
-                    <p className="text-[11px] text-[#d4af37] opacity-80">
+                    <p className="text-[11px] text-[#d6b36a] opacity-80">
                       {bn ? 'দেখতে ক্লিক করুন' : 'Tap to reveal'}
                     </p>
                   )}
@@ -382,7 +382,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
       {/* Learn Step-by-Step Mode */}
       {mode === 'learn' && currentLearn && (
         <section className={`rounded-2xl border p-6 sm:p-8 text-center space-y-4 ${card}`}>
-          <p className="text-xs font-bold text-[#d4af37]">
+          <p className="text-xs font-bold text-[#d6b36a]">
             {numLocal(currentLearn.number, uiLang)} / ৯৯
           </p>
           <p className="font-arabic text-5xl sm:text-6xl leading-relaxed py-2">
@@ -393,7 +393,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
           </h3>
           {!hideMeaning && (
             <>
-              <p className="text-base text-[#d4af37] font-semibold">
+              <p className="text-base text-[#d6b36a] font-semibold">
                 {bn ? currentLearn.meaningBn : currentLearn.meaningEn}
               </p>
               <p className="text-sm opacity-80 max-w-xl mx-auto leading-relaxed">
@@ -406,7 +406,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             <button
               type="button"
               onClick={() => handleSpeak(currentLearn.arabic)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#063120] text-[#f0d784] text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
             >
               <Volume2 className="w-4 h-4" />
               {bn ? 'উচ্চারণ শুনুন' : 'Listen'}
@@ -417,7 +417,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                 state.memorized.includes(currentLearn.number)
                   ? 'border-emerald-500 bg-emerald-500/15 text-emerald-500'
-                  : 'border-[#d4af37]/30'
+                  : 'border-[#d6b36a]/30'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -449,7 +449,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             <button
               type="button"
               onClick={() => setLearnIndex((i) => (i + 1) % names.length)}
-              className="px-4 py-2 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#d6b36a] text-[#0b4635] text-xs font-bold cursor-pointer"
             >
               {bn ? 'পরবর্তী' : 'Next'} →
             </button>
@@ -461,7 +461,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
       {mode === 'quiz' && currentQuiz && (
         <section className={`rounded-2xl border p-6 space-y-5 ${card}`}>
           <div className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#d4af37]">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#d6b36a]">
               <HelpCircle className="w-4 h-4" />
               {bn ? 'অর্থ নির্ণয় কুইজ' : 'Meaning Quiz'}
             </span>
@@ -484,7 +484,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               const picked = quizPicked === opt.number;
               const cls =
                 quizPicked === null
-                  ? 'border-current/15 hover:border-[#d4af37]'
+                  ? 'border-current/15 hover:border-[#d6b36a]'
                   : isCorrect
                   ? 'border-emerald-500 bg-emerald-500/15 text-emerald-500'
                   : picked
@@ -514,7 +514,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
                   setQuizIndex((i) => (i + 7) % names.length);
                   setQuizPicked(null);
                 }}
-                className="px-5 py-2 rounded-xl bg-[#d4af37] text-[#063120] font-bold text-xs cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#d6b36a] text-[#0b4635] font-bold text-xs cursor-pointer"
               >
                 {bn ? 'পরবর্তী প্রশ্ন →' : 'Next Question →'}
               </button>
@@ -534,7 +534,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#d4af37]">
+              <span className="text-xs font-bold text-[#d6b36a]">
                 {bn ? `নাম নং ${numLocal(selected.number, uiLang)}` : `Name #${selected.number}`}
               </span>
               <button
@@ -550,7 +550,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               <h3 className="text-lg font-bold">
                 {selected.transliterationBn} · {selected.transliterationEn}
               </h3>
-              <p className="text-base font-semibold text-[#d4af37]">{selected.meaningBn}</p>
+              <p className="text-base font-semibold text-[#d6b36a]">{selected.meaningBn}</p>
               <p className="text-xs opacity-75">{selected.meaningEn}</p>
             </div>
             <p className="text-sm leading-relaxed opacity-85 border-t border-current/10 pt-3">
@@ -563,7 +563,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               <button
                 type="button"
                 onClick={() => handleSpeak(selected.arabic)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#063120] text-[#f0d784] text-xs font-bold cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
               >
                 <Volume2 className="w-4 h-4" />
                 {bn ? 'উচ্চারণ' : 'Audio'}
@@ -571,7 +571,7 @@ export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
               <button
                 type="button"
                 onClick={() => toggleMemorized(selected.number)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#d4af37]/30 text-xs font-semibold cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 {state.memorized.includes(selected.number)

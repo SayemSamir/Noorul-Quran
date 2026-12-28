@@ -220,11 +220,11 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
-  const inputCls = `w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:border-[#d4af37] ${
-    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15 text-[#142921]'
+  const inputCls = `w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:border-[#d6b36a] ${
+    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15 text-[#052e24]'
   }`;
 
   return (
@@ -234,7 +234,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-xs opacity-70">{bn ? 'আজকের আনুমানিক হিজরি তারিখ' : 'Estimated Hijri Today'}</p>
-            <h2 className="text-lg font-bold text-[#d4af37]">
+            <h2 className="text-lg font-bold text-[#d6b36a]">
               {hijriToday
                 ? bn
                   ? `${numLocal(hijriToday.day, uiLang)} ${HIJRI_MONTHS_BN[hijriToday.month] || hijriToday.monthEn}, ${numLocal(hijriToday.year, uiLang)} হিজরি`
@@ -248,7 +248,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
             <select
               value={prefs.hijriOffset}
               onChange={(e) => setPrefs((p) => ({ ...p, hijriOffset: Number(e.target.value) }))}
-              className="rounded-xl border border-[#d4af37]/30 bg-transparent px-3 py-1.5 text-xs font-semibold"
+              className="rounded-xl border border-[#d6b36a]/30 bg-transparent px-3 py-1.5 text-xs font-semibold"
             >
               {[-2, -1, 0, 1, 2].map((d) => (
                 <option key={d} value={d} className="text-black">
@@ -259,7 +259,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
             <button
               type="button"
               onClick={handleRequestNotif}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#063120] text-[#f0d784] border border-[#d4af37]/35 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/35 text-xs font-bold cursor-pointer"
             >
               <Bell className="w-3.5 h-3.5" />
               {notifSupport.permission === 'granted'
@@ -273,7 +273,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
           </div>
         </div>
         <div className="flex items-start gap-2 text-[11px] opacity-80">
-          <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-[#d6b36a] shrink-0 mt-0.5" />
           <p>
             {bn ? noteText.bn : noteText.en}{' '}
             {bn
@@ -293,7 +293,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
       <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-base flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-[#d4af37]" />
+            <Calendar className="w-5 h-5 text-[#d6b36a]" />
             {bn ? 'গুরুত্বপূর্ণ ইসলামিক ইভেন্টসমূহ' : 'Islamic Events Calendar'}
           </h3>
           <label className="inline-flex items-center gap-2 text-xs cursor-pointer select-none">
@@ -324,7 +324,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
                     </p>
                   </div>
                   {daysLeft !== null && (
-                    <span className="shrink-0 px-2.5 py-1 rounded-lg bg-[#d4af37]/15 text-[#d4af37] text-[11px] font-bold">
+                    <span className="shrink-0 px-2.5 py-1 rounded-lg bg-[#d6b36a]/15 text-[#d6b36a] text-[11px] font-bold">
                       {daysLeft === 0
                         ? bn
                           ? 'আজ'
@@ -348,7 +348,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
       {/* Weekly Reminders */}
       <section className={`rounded-2xl border p-5 space-y-3 ${card}`}>
         <h3 className="font-bold text-base flex items-center gap-2">
-          <Clock className="w-5 h-5 text-[#d4af37]" />
+          <Clock className="w-5 h-5 text-[#d6b36a]" />
           {bn ? 'সাপ্তাহিক ইসলামিক রিমাইন্ডার' : 'Weekly Islamic Reminders'}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -361,7 +361,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#d4af37]">
+                    <span className="text-[11px] font-bold text-[#d6b36a]">
                       {bn ? r.dayBn : r.dayEn}
                     </span>
                     <button
@@ -396,7 +396,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
       {/* Personal Custom Reminders */}
       <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
         <h3 className="font-bold text-base flex items-center gap-2">
-          <Plus className="w-5 h-5 text-[#d4af37]" />
+          <Plus className="w-5 h-5 text-[#d6b36a]" />
           {bn ? 'ব্যক্তিগত রিমাইন্ডার তৈরি করুন' : 'Personal Custom Reminders'}
         </h3>
 
@@ -442,7 +442,7 @@ export function EventsRemindersModule({ uiLang, dark }: EventsRemindersModulePro
           />
           <button
             type="submit"
-            className="rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] font-bold text-sm px-4 py-2 cursor-pointer"
+            className="rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] font-bold text-sm px-4 py-2 cursor-pointer"
           >
             {bn ? 'যোগ করুন' : 'Add Reminder'}
           </button>

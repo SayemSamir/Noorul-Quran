@@ -55,11 +55,11 @@ export function OfflineAudioManagerModal({
       <div
         className={`relative z-10 w-full sm:max-w-lg max-h-[86dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden ${
           dark
-            ? 'bg-[#0b2319] border-[#d4af37]/30 text-[#f5efe2]'
-            : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+            ? 'bg-[#080f0d] border-[#d6b36a]/25 text-[#f5f2ea]'
+            : 'bg-[#ffffff] border-black/10 text-[#052e24]'
         }`}
       >
-        <div className="bg-[#063120] text-[#f0d784] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div className="bg-[#080f0d] text-[#f0d99a] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#d6b36a]/25">
           <div className="flex items-center gap-2 min-w-0">
             <HardDrive className="w-4 h-4 shrink-0" />
             <h3 className="font-bold text-sm sm:text-base font-bengali truncate">
@@ -106,7 +106,7 @@ export function OfflineAudioManagerModal({
               <div
                 key={item.key}
                 className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 ${
-                  dark ? 'bg-white/5 border-white/10' : 'bg-[#f6f2e8] border-[#063120]/10'
+                  dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10'
                 }`}
               >
                 <div className="min-w-0">
@@ -133,7 +133,7 @@ export function OfflineAudioManagerModal({
                       onClose();
                     }}
                     title={bn ? 'অফলাইনে চালান' : 'Play Offline'}
-                    className="p-2 rounded-lg bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] cursor-pointer transition"
+                    className="p-2 rounded-lg bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] cursor-pointer transition"
                   >
                     <Play className="w-4 h-4 fill-current" />
                   </button>
@@ -153,13 +153,13 @@ export function OfflineAudioManagerModal({
 
         <div
           className={`shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t ${
-            dark ? 'bg-[#081d14] border-[#d4af37]/20' : 'bg-[#f6f2e8] border-[#063120]/10'
+            dark ? 'bg-[#101b17] border-[#d6b36a]/20' : 'bg-[#f8f6f0] border-black/8'
           }`}
         >
           <button
             type="button"
             onClick={onClose}
-            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#063120] hover:bg-[#0b4b33] text-[#f0d784] text-sm font-bold cursor-pointer transition"
+            className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-sm font-bold cursor-pointer transition"
           >
             <X className="w-4 h-4" />
             <span className="font-bengali">{bn ? 'বন্ধ করুন' : 'Close'}</span>

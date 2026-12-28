@@ -1,16 +1,47 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
   --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Noto Serif Bengali", sans-serif;
   --font-arabic: "Scheherazade New", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
-  --color-emerald-deep: #063120;
-  --color-emerald-rich: #0b4b33;
-  --color-emerald-soft: #136144;
-  --color-gold: #d4af37;
-  --color-gold-light: #f0d784;
-  --color-parchment: #f6f2e8;
-  --color-parchment-card: #fffdf8;
+
+  /* Brand & Light Mode Tokens */
+  --color-emerald-darkest: #052e24;
+  --color-emerald-deep: #0b4635;
+  --color-forest: #123d2e;
+  --color-gold: #d6b36a;
+  --color-gold-light: #f0d99a;
+  --color-parchment: #f8f6f0;
+  --color-parchment-card: #ffffff;
+  --color-muted: #777f79;
+
+  /* Dark Mode Tokens */
+  --color-dark-bg: #080f0d;
+  --color-dark-surface: #101b17;
+  --color-dark-elevated: #17251f;
+  --color-dark-text: #f5f2ea;
+  --color-dark-muted: #a8b3aa;
+}
+
+:root {
+  --nq-bg: #f8f6f0;
+  --nq-surface: #ffffff;
+  --nq-elevated: #f1ede2;
+  --nq-text: #052e24;
+  --nq-muted: #777f79;
+  --nq-brand: #052e24;
+  --nq-brand-royal: #0b4635;
+  --nq-gold: #d6b36a;
+  --nq-gold-soft: #f0d99a;
+}
+
+.dark {
+  --nq-bg: #080f0d;
+  --nq-surface: #101b17;
+  --nq-elevated: #17251f;
+  --nq-text: #f5f2ea;
+  --nq-muted: #a8b3aa;
 }
 
 @layer base {
@@ -28,9 +59,22 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #d6b36a;
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
     }
   }
 }
@@ -77,11 +121,11 @@
   transform: translateY(-0.08em) scale(0.95);
 }
 
-/* Soft clean emerald/gold ambient gradient (no geometric star/diamond grid) */
+/* Restrained warm gold ambient glow for dark surfaces */
 .islamic-pattern {
   background-image:
-    radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.14) 0%, transparent 48%),
-    radial-gradient(circle at 82% 28%, rgba(212, 175, 55, 0.1) 0%, transparent 45%);
+    radial-gradient(circle at 18% 18%, rgba(214, 179, 106, 0.12) 0%, transparent 48%),
+    radial-gradient(circle at 82% 28%, rgba(214, 179, 106, 0.08) 0%, transparent 45%);
 }
 
 /* Smooth subtle scrollbars */
@@ -95,10 +139,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.32);
+  background: rgba(214, 179, 106, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 55, 0.55);
+  background: rgba(214, 179, 106, 0.52);
 }

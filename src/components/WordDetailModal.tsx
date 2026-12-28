@@ -140,12 +140,12 @@ export function WordDetailModal({
       <div
         className={`relative z-10 w-full sm:max-w-md max-h-[86dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden ${
           dark
-            ? 'bg-[#0b2319] border-[#d4af37]/30 text-[#f5efe2]'
-            : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+            ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
+            : 'bg-[#ffffff] border-[#052e24]/15 text-[#052e24]'
         }`}
       >
         {/* Pinned Top Bar (always visible on mobile & desktop) */}
-        <div className="shrink-0 bg-[#063120] text-[#f0d784] px-4 sm:px-5 pt-2.5 pb-3 border-b border-[#d4af37]/25">
+        <div className="shrink-0 bg-[#101b17] text-[#f0d99a] px-4 sm:px-5 pt-2.5 pb-3 border-b border-[#d6b36a]/25">
           <div className="sm:hidden w-10 h-1 rounded-full bg-white/30 mx-auto mb-2" />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -182,15 +182,15 @@ export function WordDetailModal({
           <div
             className={`rounded-2xl border py-4 px-4 text-center space-y-2.5 ${
               dark
-                ? 'bg-[#061811] border-[#d4af37]/20'
-                : 'bg-[#f6f2e8] border-[#063120]/10'
+                ? 'bg-[#080f0d] border-[#d6b36a]/20'
+                : 'bg-[#f8f6f0] border-[#052e24]/10'
             }`}
           >
             <p
               dir="rtl"
               style={{ fontFamily: arabicFontStack }}
               className={`text-4xl sm:text-5xl leading-[1.7] font-normal ${
-                dark ? 'text-[#f0d784]' : 'text-[#063120]'
+                dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'
               }`}
             >
               {word.arabic}
@@ -207,7 +207,7 @@ export function WordDetailModal({
                 type="button"
                 disabled={!word.audioUrl}
                 onClick={() => void playWordAudio(word.audioUrl)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] font-bold text-xs sm:text-sm shadow transition cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] font-bold text-xs sm:text-sm shadow transition cursor-pointer disabled:opacity-40"
               >
                 {loadingAudio ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -240,7 +240,7 @@ export function WordDetailModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div
               className={`rounded-xl border p-3.5 ${
-                dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f5ec] border-[#063120]/10'
+                dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f5ec] border-[#052e24]/10'
               }`}
             >
               <p className="text-[11px] font-bold uppercase tracking-wider opacity-60 font-bengali">
@@ -256,7 +256,7 @@ export function WordDetailModal({
 
             <div
               className={`rounded-xl border p-3.5 ${
-                dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f5ec] border-[#063120]/10'
+                dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f5ec] border-[#052e24]/10'
               }`}
             >
               <p className="text-[11px] font-bold uppercase tracking-wider opacity-60 font-bengali">
@@ -271,7 +271,7 @@ export function WordDetailModal({
           {/* Root Word & Morphology details */}
           <div
             className={`rounded-xl border p-4 space-y-2.5 ${
-              dark ? 'bg-[#081d14] border-[#d4af37]/20' : 'bg-[#eef4f0] border-[#063120]/10'
+              dark ? 'bg-[#081d14] border-[#d6b36a]/20' : 'bg-[#eef4f0] border-[#052e24]/10'
             }`}
           >
             <div className="flex items-center justify-between gap-3">
@@ -282,7 +282,7 @@ export function WordDetailModal({
                 <span
                   dir="rtl"
                   style={{ fontFamily: arabicFontStack }}
-                  className="text-xl font-bold text-[#0b4b33] dark:text-[#f0d784]"
+                  className="text-xl font-bold text-[#0b4635] dark:text-[#f0d99a]"
                 >
                   {formatRootSpaced(word.root)}
                 </span>
@@ -324,8 +324,8 @@ export function WordDetailModal({
         <div
           className={`shrink-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t flex items-center gap-2 ${
             dark
-              ? 'bg-[#081d14] border-[#d4af37]/20'
-              : 'bg-[#f6f2e8] border-[#063120]/10'
+              ? 'bg-[#081d14] border-[#d6b36a]/20'
+              : 'bg-[#f8f6f0] border-[#052e24]/10'
           }`}
         >
           <button
@@ -333,7 +333,7 @@ export function WordDetailModal({
             disabled={selectedIndex <= 0}
             onClick={() => onSelectIndex(selectedIndex - 1)}
             className={`flex-1 inline-flex items-center justify-center gap-1 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer disabled:opacity-35 ${
-              dark ? 'border-white/15 hover:bg-white/10' : 'bg-white border-[#063120]/15 hover:bg-[#ede8dc]'
+              dark ? 'border-white/15 hover:bg-white/10' : 'bg-white border-[#052e24]/15 hover:bg-[#ede8dc]'
             }`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -343,7 +343,7 @@ export function WordDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#063120] hover:bg-[#0b4b33] text-[#f0d784] text-xs font-bold shadow cursor-pointer transition"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#101b17] hover:bg-[#17251f] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold shadow cursor-pointer transition"
           >
             <X className="w-4 h-4" />
             <span className="font-bengali">{bn ? 'বন্ধ করুন' : 'Close'}</span>
@@ -354,7 +354,7 @@ export function WordDetailModal({
             disabled={selectedIndex >= words.length - 1}
             onClick={() => onSelectIndex(selectedIndex + 1)}
             className={`flex-1 inline-flex items-center justify-center gap-1 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer disabled:opacity-35 ${
-              dark ? 'border-white/15 hover:bg-white/10' : 'bg-white border-[#063120]/15 hover:bg-[#ede8dc]'
+              dark ? 'border-white/15 hover:bg-white/10' : 'bg-white border-[#052e24]/15 hover:bg-[#ede8dc]'
             }`}
           >
             <span className="font-bengali">{bn ? 'পরের' : 'Next'}</span>

@@ -1,3 +1,5 @@
+import { apiUrl } from './apiBase';
+
 const DB_NAME = 'noorul_quran_audio_v1';
 const DB_VERSION = 1;
 const STORE_CLIPS = 'clips';
@@ -147,8 +149,21 @@ export async function deleteOfflineSurah(
 
 export async function fetchAudioViaProxy(upstreamUrl: string, signal?: AbortSignal): Promise<Blob> {
   // Try proxy first for guaranteed CORS + byte streaming across all 71 reciters
-  const proxyUrl = `/api/audio/proxy?url=${encodeURIComponent(upstreamUrl)}`;
-  const res = await fetch(proxyUrl, { signal });
+  const proxyUrl = apiUrl(`/api/audio/proxy?url=${encodeURIComponent(upstreamUrl)}`);
+  let res: Response | null = null;
+  try {
+    const proxyRes = await fetch(proxyUrl, { signal });
+    if (proxyRes.ok && !(proxyRes.headers.get('content-type') ?? '').includes('text/html')) {
+      res = proxyRes;
+    }
+  } catch {
+    // Proxy unavailable in standalone APK / static host — fall back directly
+  }
+
+  if (!res) {
+    res = await fetch(upstreamUrl, { signal });
+  }
+
   if (!res.ok) {
     throw new Error(`Audio download failed (${res.status})`);
   }

@@ -298,9 +298,9 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
   }, [districtSearch]);
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
-  const subtle = dark ? 'bg-[#081b14] border-white/10' : 'bg-[#f4f0e5] border-[#063120]/10';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
+  const subtle = dark ? 'bg-[#080f0d] border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10';
 
   return (
     <div className="space-y-4 font-bengali">
@@ -321,10 +321,10 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
               onClick={() => setView(tab.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 view === tab.id
-                  ? 'bg-[#0b4b33] text-[#f0d784] shadow border border-[#d4af37]/40'
+                  ? 'bg-[#101b17] text-[#f0d99a] shadow border border-[#d6b36a]/40'
                   : dark
                   ? 'bg-white/5 hover:bg-white/10 border border-white/10'
-                  : 'bg-white hover:bg-[#efeadd] border border-[#063120]/10'
+                  : 'bg-white hover:bg-[#efeadd] border border-[#052e24]/10'
               }`}
             >
               {tab.icon}
@@ -344,7 +344,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
       </div>
 
       {notice && (
-        <div className="rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-2.5 text-xs flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#d6b36a]/40 bg-[#d6b36a]/10 px-4 py-2.5 text-xs flex items-center justify-between gap-2">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
             ×
@@ -353,10 +353,10 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
       )}
 
       {/* Hero Status Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#063120] via-[#0b4b33] to-[#082419] text-[#f8f4ea] p-5 sm:p-6 border border-[#d4af37]/35 shadow-lg">
+      <div className="rounded-2xl bg-[#101b17] text-[#f5f2ea] p-5 sm:p-6 border border-[#d6b36a]/30">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs text-[#f0d784]">
+            <div className="flex items-center gap-2 text-xs text-[#f0d99a]">
               <MapPin className="w-3.5 h-3.5" />
               <span>{coords.label}</span>
               <span className="opacity-50">·</span>
@@ -370,7 +370,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
               </span>
             </div>
             {today && today.hijriYear > 0 && (
-              <p className="text-xs text-emerald-100/80">
+              <p className="text-xs text-[#a8b3aa]">
                 {bn
                   ? `${numLocal(today.hijriDay, 'bn')} ${HIJRI_MONTHS_BN[today.hijriMonthNum] || today.hijriMonthEn} ${numLocal(today.hijriYear, 'bn')} হিজরি`
                   : `${today.hijriDay} ${today.hijriMonthEn} ${today.hijriYear} AH`}
@@ -381,7 +381,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                 ? `পরবর্তী ওয়াক্ত: ${PRAYER_LABELS[nextPrayer].bn}`
                 : `Next Prayer: ${PRAYER_LABELS[nextPrayer].en}`}
             </h2>
-            <p className="text-xs text-emerald-100/80">
+            <p className="text-xs text-[#a8b3aa]">
               {bn
                 ? `বর্তমান ওয়াক্ত: ${PRAYER_LABELS[currentPrayer].bn} · ${
                     settings.school === 1 ? 'হানাফি আসর' : 'শাফেঈ/অন্যান্য আসর'
@@ -392,14 +392,14 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-black/25 border border-[#d4af37]/30 px-5 py-4 text-center shrink-0 min-w-[190px]">
-            <p className="text-[11px] uppercase tracking-wider text-[#f0d784]">
+          <div className="rounded-2xl bg-black/25 border border-[#d6b36a]/30 px-5 py-4 text-center shrink-0 min-w-[190px]">
+            <p className="text-[11px] uppercase tracking-wider text-[#f0d99a]">
               {bn ? 'বাকি সময়' : 'Time Remaining'}
             </p>
             <p className="text-3xl sm:text-4xl font-bold tabular-nums mt-0.5 text-white">
               {formatCountdown(secondsToNext, uiLang)}
             </p>
-            <p className="text-[11px] text-emerald-100/75 mt-1">
+            <p className="text-[11px] text-[#a8b3aa] mt-1">
               {adjustedTimings
                 ? formatTimeDisplay(adjustedTimings[nextPrayer], settings.timeFormat, uiLang)
                 : '--:--'}
@@ -408,7 +408,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
         </div>
 
         {/* Data source / sync bar */}
-        <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-100/75">
+        <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#a8b3aa]">
           <span className="inline-flex items-center gap-1.5">
             {source === 'offline-fallback' && <WifiOff className="w-3.5 h-3.5 text-amber-300" />}
             {source === 'aladhan'
@@ -440,7 +440,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                 key={p}
                 className={`rounded-2xl border p-4 flex items-center justify-between transition ${
                   isNext
-                    ? 'bg-[#0b4b33] text-[#f8f4ea] border-[#d4af37] shadow-md'
+                    ? 'bg-[#101b17] text-[#f5f2ea] border-[#d6b36a] shadow-md'
                     : card
                 }`}
               >
@@ -451,14 +451,14 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     ) : p === 'Sunset' ? (
                       <Sunset className="w-4 h-4 text-orange-400" />
                     ) : (
-                      <Clock className={`w-4 h-4 ${isNext ? 'text-[#f0d784]' : 'text-[#d4af37]'}`} />
+                      <Clock className={`w-4 h-4 ${isNext ? 'text-[#f0d99a]' : 'text-[#d6b36a]'}`} />
                     )}
                     <span className="font-bold text-base">
                       {bn ? PRAYER_LABELS[p].bn : PRAYER_LABELS[p].en}
                     </span>
                     <span className="font-arabic text-sm opacity-70">{PRAYER_LABELS[p].ar}</span>
                   </div>
-                  <p className={`text-[11px] ${isNext ? 'text-[#f0d784]' : 'opacity-60'}`}>
+                  <p className={`text-[11px] ${isNext ? 'text-[#f0d99a]' : 'opacity-60'}`}>
                     {isNext
                       ? bn
                         ? 'আসন্ন ওয়াক্ত'
@@ -487,7 +487,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-xs sm:text-sm">
               <thead>
-                <tr className={dark ? 'bg-[#081b14] text-[#f0d784]' : 'bg-[#063120] text-[#f0d784]'}>
+                <tr className="bg-[#080f0d] text-[#f0d99a]">
                   <th className="px-3 py-3 text-left">{bn ? 'তারিখ' : 'Date'}</th>
                   <th className="px-2 py-3">{bn ? 'ফজর' : 'Fajr'}</th>
                   <th className="px-2 py-3">{bn ? 'সূর্যোদয়' : 'Sunrise'}</th>
@@ -506,8 +506,8 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                       className={
                         isToday
                           ? dark
-                            ? 'bg-[#d4af37]/15 font-bold'
-                            : 'bg-[#0b4b33]/10 font-bold'
+                            ? 'bg-[#d6b36a]/15 font-bold'
+                            : 'bg-[#101b17]/10 font-bold'
                           : ''
                       }
                     >
@@ -548,14 +548,14 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
           <div className={`rounded-2xl border p-5 space-y-3 ${card}`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-bold text-base flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#d4af37]" />
+                <MapPin className="w-4 h-4 text-[#d6b36a]" />
                 {bn ? 'বাংলাদেশের ৬৪ জেলা নির্বাচন' : 'Select Bangladesh District (64)'}
               </h3>
               <button
                 type="button"
                 onClick={() => void handleUseGps()}
                 disabled={locLoading}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <LocateFixed className={`w-3.5 h-3.5 ${locLoading ? 'animate-spin' : ''}`} />
                 {locLoading ? (bn ? 'খুঁজছে...' : 'Locating...') : bn ? 'জিপিএস' : 'Use GPS'}
@@ -585,10 +585,10 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     }}
                     className={`px-2.5 py-2 rounded-xl border text-left text-xs transition cursor-pointer ${
                       selected
-                        ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]'
+                        ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]'
                         : dark
                         ? 'bg-white/5 border-white/10 hover:bg-white/10'
-                        : 'bg-[#f8f5ee] border-[#063120]/10 hover:bg-[#efeadd]'
+                        : 'bg-[#f8f5ee] border-[#052e24]/10 hover:bg-[#efeadd]'
                     }`}
                   >
                     <div className="font-semibold truncate">{bn ? d.bn : d.en}</div>
@@ -604,7 +604,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
           {/* Calculation Settings */}
           <div className={`rounded-2xl border p-5 space-y-4 ${card}`}>
             <h3 className="font-bold text-base flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#d4af37]" />
+              <SlidersHorizontal className="w-4 h-4 text-[#d6b36a]" />
               {bn ? 'গণনা পদ্ধতি ও সময় সমন্বয়' : 'Calculation Method & Adjustments'}
             </h3>
 
@@ -633,7 +633,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     type="button"
                     onClick={() => setSettings((p) => ({ ...p, school: 1 }))}
                     className={`py-2 rounded-xl border font-semibold cursor-pointer ${
-                      settings.school === 1 ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]' : subtle
+                      settings.school === 1 ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]' : subtle
                     }`}
                   >
                     {bn ? 'হানাফি' : 'Hanafi'}
@@ -642,7 +642,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     type="button"
                     onClick={() => setSettings((p) => ({ ...p, school: 0 }))}
                     className={`py-2 rounded-xl border font-semibold cursor-pointer ${
-                      settings.school === 0 ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]' : subtle
+                      settings.school === 0 ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]' : subtle
                     }`}
                   >
                     {bn ? 'শাফেঈ' : 'Shafi'}
@@ -657,7 +657,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     type="button"
                     onClick={() => setSettings((p) => ({ ...p, timeFormat: '12' }))}
                     className={`py-2 rounded-xl border font-semibold cursor-pointer ${
-                      settings.timeFormat === '12' ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]' : subtle
+                      settings.timeFormat === '12' ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]' : subtle
                     }`}
                   >
                     {bn ? '১২ ঘণ্টা' : '12-hour'}
@@ -666,7 +666,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     type="button"
                     onClick={() => setSettings((p) => ({ ...p, timeFormat: '24' }))}
                     className={`py-2 rounded-xl border font-semibold cursor-pointer ${
-                      settings.timeFormat === '24' ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]' : subtle
+                      settings.timeFormat === '24' ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]' : subtle
                     }`}
                   >
                     {bn ? '২৪ ঘণ্টা' : '24-hour'}
@@ -732,7 +732,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-base flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#d4af37]" />
+                <Bell className="w-4 h-4 text-[#d6b36a]" />
                 {bn ? 'নামাজের রিমাইন্ডার ও আযান অ্যালার্ট' : 'Prayer Reminders & Adhan Alerts'}
               </h3>
               <p className="text-xs opacity-70 mt-0.5">
@@ -766,7 +766,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                 <button
                   type="button"
                   onClick={() => void playAdhanAudio()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#d6b36a] text-[#0b4635] text-xs font-bold cursor-pointer"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                   {bn ? 'আযান শুনুন' : 'Test Adhan'}
@@ -775,7 +775,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
               <button
                 type="button"
                 onClick={() => void handleRequestNotifs()}
-                className="px-4 py-2 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-semibold cursor-pointer"
               >
                 {notifStatus.permission === 'granted'
                   ? bn
@@ -818,7 +818,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
                     return next;
                   });
                 }}
-                className="px-3 py-1 rounded-lg bg-[#0b4b33] text-[#f0d784] font-semibold cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#101b17] text-[#f0d99a] font-semibold cursor-pointer"
               >
                 {bn ? 'সব চালু' : 'Enable All'}
               </button>

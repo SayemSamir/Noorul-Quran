@@ -166,7 +166,7 @@ export const TAFHIM_THEMES: Record<TafhimThemeId, TafhimThemeConfig> = {
     id: 'amoled',
     name: 'AMOLED Night Mode',
     headerBg: '#09090b',
-    headerText: '#f5efe2',
+    headerText: '#f5f2ea',
     headerSubBg: 'rgba(255,255,255,0.08)',
     toggleActiveBg: '#d4b483',
     toggleActiveText: '#111111',

@@ -1,4 +1,5 @@
 import type { LibraryBook, OfflineBookMeta } from '../types';
+import { apiUrl } from './apiBase';
 
 const DB_NAME = 'noorul_quran_library_v1';
 const DB_VERSION = 1;
@@ -49,12 +50,14 @@ function hasPdfMagicBytes(buffer: ArrayBuffer): boolean {
 
 export function buildPdfProxyUrl(pdfUrl: string, filenameSeed: string, download = false): string {
   const filename = makeSafeAsciiFilename(filenameSeed);
-  return `/api/library/pdf?url=${encodeURIComponent(pdfUrl)}&filename=${encodeURIComponent(filename)}&download=${download ? '1' : '0'}`;
+  return apiUrl(
+    `/api/library/pdf?url=${encodeURIComponent(pdfUrl)}&filename=${encodeURIComponent(filename)}&download=${download ? '1' : '0'}`
+  );
 }
 
 export function buildCoverProxyUrl(coverUrl: string): string {
   if (!coverUrl) return '';
-  return `/api/library/cover?url=${encodeURIComponent(coverUrl)}`;
+  return apiUrl(`/api/library/cover?url=${encodeURIComponent(coverUrl)}`);
 }
 
 export function formatBytes(bytes: number): string {
@@ -127,7 +130,9 @@ async function resolveEffectivePdfUrl(book: LibraryBook): Promise<string> {
   if (book.source === 'dawateislami' && book.slug) {
     try {
       const r = await fetch(
-        `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
+        apiUrl(
+          `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
+        )
       );
       if (r.ok) {
         const data = (await r.json()) as { pdfUrl?: string };

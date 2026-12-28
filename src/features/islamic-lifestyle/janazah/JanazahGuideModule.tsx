@@ -178,13 +178,13 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   if (loading && !data) {
     return (
       <div className={`rounded-2xl border p-8 flex items-center justify-center gap-2 ${card}`}>
-        <Loader2 className="w-5 h-5 animate-spin text-[#d4af37]" />
+        <Loader2 className="w-5 h-5 animate-spin text-[#d6b36a]" />
         <span className="text-sm">{bn ? 'জানাজা ও দাফন গাইড লোড হচ্ছে...' : 'Loading Janazah Guide...'}</span>
       </div>
     );
@@ -193,17 +193,17 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
   const renderDuaBox = (dua: JanazahDua, keyId: string) => (
     <div
       key={keyId}
-      className="rounded-xl border border-[#d4af37]/30 bg-black/5 dark:bg-black/25 p-4 space-y-2.5"
+      className="rounded-xl border border-[#d6b36a]/30 bg-black/5 dark:bg-black/25 p-4 space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-bold text-[#d4af37]">
+        <span className="text-xs font-bold text-[#d6b36a]">
           {bn ? dua.titleBn : dua.titleEn}
         </span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => speakArabic(dua.arabic)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#063120] text-[#f0d784] text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#101b17] text-[#f0d99a] text-xs font-semibold cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5" /> {bn ? 'শুনুন' : 'Listen'}
           </button>
@@ -222,7 +222,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
         {dua.arabic}
       </p>
       <p className="text-xs sm:text-sm opacity-85">
-        <strong className="text-[#d4af37]">{bn ? 'উচ্চারণ:' : 'Pronunciation:'}</strong>{' '}
+        <strong className="text-[#d6b36a]">{bn ? 'উচ্চারণ:' : 'Pronunciation:'}</strong>{' '}
         {dua.pronunciationBn}
       </p>
       <p className="text-xs sm:text-sm leading-relaxed">
@@ -237,9 +237,9 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
       {/* Fiqh Disclaimer Banner */}
       {data && (
         <section className={`rounded-2xl border p-4 flex items-start gap-3 ${card}`}>
-          <Scale className="w-5 h-5 text-[#d4af37] shrink-0 mt-0.5" />
+          <Scale className="w-5 h-5 text-[#d6b36a] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h2 className="text-sm font-bold text-[#d4af37]">
+            <h2 className="text-sm font-bold text-[#d6b36a]">
               {bn ? 'যাচাইকৃত ফিকহি নির্দেশনা ও মাযহাবগত মতভেদ' : 'Verified Fiqh Guidance & Scholarly Differences'}
             </h2>
             <p className="text-xs sm:text-sm opacity-85 leading-relaxed">
@@ -259,7 +259,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
                 tab === t.id
-                  ? 'bg-[#063120] text-[#f0d784] border border-[#d4af37]/40'
+                  ? 'bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/40'
                   : 'border border-current/15 opacity-75 hover:opacity-100'
               }`}
             >
@@ -280,8 +280,8 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                   ? 'গোসল, কাফন, ৪ তাকবীর, দোয়া বা ফিকহি মতভেদ খুঁজুন...'
                   : 'Search Ghusl, Kafan, 4 Takbirs, Duas, or Fiqh differences...'
               }
-              className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d4af37] ${
-                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d6b36a] ${
+                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
               }`}
             />
           </div>
@@ -293,11 +293,11 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
         <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-base flex items-center gap-2">
-              <ClipboardCheck className="w-5 h-5 text-[#d4af37]" />
+              <ClipboardCheck className="w-5 h-5 text-[#d6b36a]" />
               {bn ? 'জানাজা ও দাফন প্রস্তুতি চেকলিস্ট' : 'Janazah & Burial Checklist'}
             </h3>
             <div className="flex items-center gap-3 text-xs tabular-nums">
-              <span className="font-semibold text-[#d4af37]">
+              <span className="font-semibold text-[#d6b36a]">
                 {numLocal(state.checkedItems.length, uiLang)} / {numLocal(data.checklist.length, uiLang)}{' '}
                 {bn ? 'সম্পন্ন' : 'Done'}
               </span>
@@ -305,7 +305,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                 <button
                   type="button"
                   onClick={() => setState({ checkedItems: [] })}
-                  className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d4af37] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d6b36a] cursor-pointer"
                 >
                   {bn ? 'রিসেট' : 'Reset'}
                 </button>
@@ -324,7 +324,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                   className={`w-full flex items-center gap-3 rounded-xl border p-3.5 text-left text-xs sm:text-sm cursor-pointer transition ${
                     checked
                       ? 'border-emerald-500/40 bg-emerald-500/10'
-                      : 'border-current/10 hover:border-[#d4af37]/40'
+                      : 'border-current/10 hover:border-[#d6b36a]/40'
                   }`}
                 >
                   <CheckCircle2
@@ -354,7 +354,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                 <article key={sec.id} className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${card}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <p className="text-xs text-[#d4af37] font-semibold">
+                      <p className="text-xs text-[#d6b36a] font-semibold">
                         {bn ? `অধ্যায় ${numLocal(sec.order, uiLang)}` : `Section ${sec.order}`} ·{' '}
                         {bn ? sec.badgeBn : sec.badgeEn}
                       </p>
@@ -363,7 +363,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                       </h3>
                     </div>
                     <span className="inline-flex items-center gap-1 text-[11px] opacity-75">
-                      <BookOpen className="w-3.5 h-3.5 text-[#d4af37]" />
+                      <BookOpen className="w-3.5 h-3.5 text-[#d6b36a]" />
                       {sec.reference}
                     </span>
                   </div>
@@ -379,7 +379,7 @@ export function JanazahGuideModule({ uiLang, dark }: JanazahGuideModuleProps) {
                         key={idx}
                         className="flex items-start gap-3 rounded-xl border border-current/10 p-3 text-xs sm:text-sm leading-relaxed"
                       >
-                        <span className="w-6 h-6 rounded-lg bg-[#0b4b33] text-[#f0d784] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
+                        <span className="w-6 h-6 rounded-lg bg-[#101b17] text-[#f0d99a] text-xs font-bold flex items-center justify-center shrink-0 tabular-nums mt-0.5">
                           {numLocal(idx + 1, uiLang)}
                         </span>
                         <span>{stepText}</span>

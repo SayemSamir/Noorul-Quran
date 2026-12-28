@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from '../../../lib/apiBase';
 import { idbGet, idbSet } from './storage';
 
 export interface ArabicAudioSnapshot {
@@ -125,7 +126,7 @@ export async function playArabicAudio(rawText: string): Promise<boolean> {
       audioBuffer = cached;
     } else {
       // 2. Fetch real MP3 from server proxy (works on every device & Android WebView)
-      const res = await fetch(`/api/tts/ar?text=${encodeURIComponent(clean)}`);
+      const res = await fetch(apiUrl(`/api/tts/ar?text=${encodeURIComponent(clean)}`));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = await res.arrayBuffer();
       if (buf.byteLength < 128) throw new Error('Short audio');

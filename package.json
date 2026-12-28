@@ -10,7 +10,7 @@
     "start": "node server.ts",
     "lint": "tsc --noEmit",
     "app:add": "npx cap add android",
-    "app:sync": "npm run build && rm -rf www && mkdir -p www && cp -r dist/* assets images reciters www/ && npx cap sync android",
+    "app:sync": "npm run build && rm -rf www && mkdir -p www www/assets www/data && cp -r dist/* www/ && cp -r assets/* www/assets/ && cp -r reciters icons www/ && cp data/tafhim.json.gz www/data/ && npx cap sync android",
     "app:open": "npx cap open android"
   },
   "dependencies": {

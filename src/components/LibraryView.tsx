@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { FEATURED_ALISLAM_BOOKS } from '../data/featuredLibraryBooks';
+import { apiUrl } from '../lib/apiBase';
 import {
   buildCoverProxyUrl,
   downloadBookPdf,
@@ -129,7 +130,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         page: String(page),
         ps: sourceTab === 'all' ? '12' : '24',
       });
-      const r = await fetch(`/api/library/di/search?${params.toString()}`);
+      const r = await fetch(apiUrl(`/api/library/di/search?${params.toString()}`));
       if (!r.ok) throw new Error('API error');
       const data = (await r.json()) as { total: number; books: LibraryBook[] };
       setDiBooks(data.books || []);
@@ -162,7 +163,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         page: String(page),
         ps: sourceTab === 'all' ? '6' : '18',
       });
-      const r = await fetch(`/api/library/alislam/search?${params.toString()}`);
+      const r = await fetch(apiUrl(`/api/library/alislam/search?${params.toString()}`));
       if (!r.ok) throw new Error('API error');
       const data = (await r.json()) as { total: number; books: LibraryBook[] };
       const fetched = data.books || [];
@@ -219,7 +220,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         page: String(page),
         ps: sourceTab === 'all' ? '6' : '24',
       });
-      const r = await fetch(`/api/library/ibook/search?${params.toString()}`);
+      const r = await fetch(apiUrl(`/api/library/ibook/search?${params.toString()}`));
       if (!r.ok) throw new Error('API error');
       const data = (await r.json()) as { total: number; books: LibraryBook[] };
       setIbookBooks(data.books || []);
@@ -368,17 +369,17 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       <section
         className={`rounded-2xl border p-5 sm:p-6 ${
           dark
-            ? 'bg-gradient-to-br from-[#0c261c] to-[#063120] border-[#d4af37]/30'
-            : 'bg-gradient-to-br from-[#063120] to-[#0b4b33] border-[#d4af37]/40 text-[#f8f4ea]'
+            ? 'bg-gradient-to-br from-[#052e24] to-[#123d2e] border-[#d6b36a]/25 text-[#f5f2ea]'
+            : 'bg-gradient-to-br from-[#0b4635] to-[#080f0d] border-[#d6b36a]/35 text-[#f5f2ea]'
         }`}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2 text-[#f0d784]">
-              <Library className="w-6 h-6" />
+            <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2 text-[#f0d99a]">
+              <Library className="w-6 h-6 text-[#d6b36a]" />
               {bn ? 'ইসলামিক বইয়ের লাইব্রেরি' : 'Islamic Books Library'}
             </h2>
-            <p className="text-xs sm:text-sm text-emerald-100/85 font-bengali max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#a8b3aa] font-bengali max-w-2xl">
               {bn
                 ? 'কুরআন, তাফসীর, হাদীস, সীরাত, ফিকহ ও ইসলামী জ্ঞানের হাজারো বই সরাসরি স্ক্রল করে আসল পৃষ্ঠায় পড়ুন, PDF ডাউনলোড করুন অথবা অফলাইনে সংরক্ষণ করে ইন্টারনেট ছাড়াই পড়ুন।'
                 : 'Read thousands of Quran, Tafsir, Hadith, Seerat, and Fiqh books directly in continuous-scroll pages, download verified PDFs, or save them for offline reading.'}
@@ -391,9 +392,9 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
                 setSourceTab('offline');
                 setPage(1);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d4af37]/40 text-xs font-semibold text-[#f8f4ea] cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/30 text-xs font-semibold text-[#f5f2ea] cursor-pointer"
             >
-              <WifiOff className="w-4 h-4 text-[#f0d784]" />
+              <WifiOff className="w-4 h-4 text-[#f0d99a]" />
               <span>
                 {bn
                   ? `অফলাইন (${offlineList.length}) · ${formatBytes(totalOfflineBytes)}`
@@ -406,7 +407,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         {/* Search Bar */}
         <form onSubmit={handleSearchSubmit} className="mt-4 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-200/70" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#a8b3aa]" />
             <input
               type="text"
               value={searchInput}
@@ -416,7 +417,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
                   ? 'বইয়ের নাম বা বিষয় লিখে খুঁজুন (যেমন: নামায, কুরআন, bukhari, seerat)...'
                   : 'Search books by title or topic (e.g. wudu, quran, bukhari, seerat)...'
               }
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-emerald-100/60 focus:outline-none focus:border-[#d4af37]"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-[#a8b3aa] focus:outline-none focus:border-[#d6b36a]"
             />
             {searchInput && (
               <button
@@ -426,7 +427,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
                   setSearchQuery('');
                   setPage(1);
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-100/70 hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#a8b3aa] hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -434,7 +435,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] font-bold text-sm cursor-pointer shrink-0"
+            className="px-5 py-2.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] font-bold text-sm cursor-pointer shrink-0"
           >
             {bn ? 'খুঁজুন' : 'Search'}
           </button>
@@ -482,10 +483,10 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                 sourceTab === t.id
-                  ? 'bg-[#063120] text-[#f0d784] border border-[#d4af37]/50 shadow'
+                  ? 'bg-[#080f0d] text-[#f0d99a] border border-[#d6b36a]/60 shadow'
                   : dark
-                    ? 'bg-[#0c261c] text-emerald-100/80 border border-[#d4af37]/15 hover:border-[#d4af37]/40'
-                    : 'bg-[#fffdf8] text-[#142921] border border-[#063120]/10 hover:border-[#063120]/30'
+                    ? 'bg-[#101b17] text-[#a8b3aa] border border-[#d6b36a]/15 hover:border-[#d6b36a]/40'
+                    : 'bg-[#ffffff] text-[#052e24] border border-black/10 hover:border-[#d6b36a]/30'
               }`}
             >
               {bn ? t.bn : t.en}
@@ -513,10 +514,10 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                   langFilter === l.code
-                    ? 'bg-[#d4af37] text-[#063120]'
+                    ? 'bg-[#d6b36a] text-[#052e24]'
                     : dark
-                      ? 'bg-[#0c261c] text-emerald-100/75 border border-white/10'
-                      : 'bg-white text-[#142921] border border-[#063120]/15'
+                      ? 'bg-[#101b17] text-[#a8b3aa] border border-white/10'
+                      : 'bg-white text-[#052e24] border border-black/10'
                 }`}
               >
                 {l.label}
@@ -540,11 +541,11 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
                 category === c.id
                   ? dark
-                    ? 'bg-emerald-700 text-[#f0d784]'
-                    : 'bg-[#0b4b33] text-[#f8f4ea]'
+                    ? 'bg-emerald-700 text-[#f0d99a]'
+                    : 'bg-[#101b17] text-[#f5f2ea]'
                   : dark
-                    ? 'bg-white/5 text-emerald-100/75 hover:bg-white/10'
-                    : 'bg-[#ede8da] text-[#142921]/80 hover:bg-[#e3dcc9]'
+                    ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
+                    : 'bg-[#ede8da] text-[#052e24]/80 hover:bg-[#e3dcc9]'
               }`}
             >
               {bn ? c.labelBn : c.labelEn}
@@ -567,11 +568,11 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap cursor-pointer transition ${
                 ibookCategory === c.id
                   ? dark
-                    ? 'bg-teal-700 text-[#f0d784]'
+                    ? 'bg-teal-700 text-[#f0d99a]'
                     : 'bg-teal-800 text-white'
                   : dark
-                    ? 'bg-white/5 text-emerald-100/75 hover:bg-white/10'
-                    : 'bg-[#ede8da] text-[#142921]/80 hover:bg-[#e3dcc9]'
+                    ? 'bg-white/5 text-[#a8b3aa] hover:bg-white/10'
+                    : 'bg-[#ede8da] text-[#052e24]/80 hover:bg-[#e3dcc9]'
               }`}
             >
               {bn ? c.labelBn : c.labelEn}
@@ -605,11 +606,11 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       {sourceTab === 'offline' ? (
         <div
           className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
-            dark ? 'bg-[#0c261c] border-[#d4af37]/20' : 'bg-[#fffdf8] border-[#063120]/10'
+            dark ? 'bg-[#101b17] border-[#d6b36a]/20' : 'bg-[#ffffff] border-[#052e24]/10'
           }`}
         >
           <span className="font-semibold flex items-center gap-1.5">
-            <HardDrive className="w-4 h-4 text-[#d4af37]" />
+            <HardDrive className="w-4 h-4 text-[#d6b36a]" />
             {bn
               ? `মোট ${offlineList.length}টি বই অফলাইনে সংরক্ষিত (${formatBytes(totalOfflineBytes)})`
               : `${offlineList.length} books saved offline (${formatBytes(totalOfflineBytes)})`}
@@ -635,16 +636,16 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       {/* Book Grid */}
       {isLoading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3 opacity-75">
-          <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#d6b36a]" />
           <p className="text-sm font-medium">{bn ? 'বই লোড হচ্ছে...' : 'Loading books...'}</p>
         </div>
       ) : visibleBooks.length === 0 ? (
         <div
           className={`rounded-2xl border p-12 text-center space-y-2 ${
-            dark ? 'bg-[#0c261c] border-[#d4af37]/20' : 'bg-[#fffdf8] border-[#063120]/10'
+            dark ? 'bg-[#101b17] border-[#d6b36a]/20' : 'bg-[#ffffff] border-[#052e24]/10'
           }`}
         >
-          <BookOpen className="w-10 h-10 mx-auto text-[#d4af37] opacity-70" />
+          <BookOpen className="w-10 h-10 mx-auto text-[#d6b36a] opacity-70" />
           <p className="font-bold text-sm">
             {sourceTab === 'offline'
               ? bn
@@ -699,8 +700,8 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             }}
             className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
               dark
-                ? 'bg-[#0c261c] border-[#d4af37]/30 text-[#f8f4ea]'
-                : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+                ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
+                : 'bg-[#ffffff] border-black/10 text-[#052e24]'
             }`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -718,8 +719,8 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             }}
             className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 cursor-pointer ${
               dark
-                ? 'bg-[#0c261c] border-[#d4af37]/30 text-[#f8f4ea]'
-                : 'bg-[#fffdf8] border-[#063120]/15 text-[#142921]'
+                ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
+                : 'bg-[#ffffff] border-black/10 text-[#052e24]'
             }`}
           >
             {bn ? 'পরের পাতা' : 'Next'}
@@ -789,26 +790,27 @@ function BookCard({
     <article
       className={`rounded-2xl border overflow-hidden flex flex-col transition hover:shadow-lg ${
         dark
-          ? 'bg-[#0c261c] border-[#d4af37]/20 hover:border-[#d4af37]/50'
-          : 'bg-[#fffdf8] border-[#063120]/10 hover:border-[#063120]/30'
+          ? 'bg-[#101b17] border-[#d6b36a]/20 hover:border-[#d6b36a]/50'
+          : 'bg-[#ffffff] border-[#052e24]/10 hover:border-[#052e24]/30'
       }`}
     >
       {/* Cover + Badges */}
       <button
         type="button"
         onClick={onRead}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-[#063120] group cursor-pointer text-left"
+        className="relative aspect-[4/3] w-full overflow-hidden bg-[#101b17] group cursor-pointer text-left"
       >
         {!imgFailed && coverSrc ? (
           <img
             src={coverSrc}
             alt={book.title}
             loading="lazy"
+            referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b3e2b] to-[#062418]"
+            className="w-full h-full object-contain p-2 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b4635] to-[#080f0d]"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#063120] to-[#0e5237] text-[#f0d784]">
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#0b4635] to-[#080f0d] text-[#f0d99a]">
             <BookOpen className="w-10 h-10 mb-2 opacity-80" />
             <span className="text-xs font-bold line-clamp-3 font-bengali">{book.title}</span>
           </div>
@@ -850,7 +852,7 @@ function BookCard({
         )}
 
         {lastPage > 1 && (
-          <p className="text-[10px] font-semibold text-[#d4af37]">
+          <p className="text-[10px] font-semibold text-[#d6b36a]">
             {bn ? `সর্বশেষ পঠিত: পৃষ্ঠা ${lastPage}` : `Last read: page ${lastPage}`}
           </p>
         )}
@@ -860,7 +862,7 @@ function BookCard({
           <div className="space-y-1">
             <div className="h-1.5 rounded-full bg-black/15 overflow-hidden">
               <div
-                className="h-full bg-[#d4af37] transition-all duration-150"
+                className="h-full bg-[#d6b36a] transition-all duration-150"
                 style={{ width: `${Math.max(8, savePct)}%` }}
               />
             </div>
@@ -873,7 +875,7 @@ function BookCard({
           <button
             type="button"
             onClick={onRead}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#063120] hover:bg-[#0b4b33] text-[#f0d784] text-xs font-bold cursor-pointer transition"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#101b17] hover:bg-[#080f0d] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold cursor-pointer transition"
           >
             <BookOpen className="w-3.5 h-3.5" />
             {lastPage > 1
@@ -902,8 +904,8 @@ function BookCard({
               title={bn ? 'অফলাইনে সংরক্ষণ করুন' : 'Save for offline reading'}
               className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
                 dark
-                  ? 'border-[#d4af37]/30 bg-white/5 hover:bg-[#d4af37]/20 text-[#f0d784]'
-                  : 'border-[#063120]/15 bg-[#f4efe2] hover:bg-[#e8dfc8] text-[#063120]'
+                  ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-[#d6b36a]/20 text-[#f0d99a]'
+                  : 'border-black/10 bg-[#f8f6f0] hover:bg-[#eae5d8] text-[#052e24]'
               }`}
             >
               {isSaving ? (
@@ -921,8 +923,8 @@ function BookCard({
             title={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
             className={`p-2 rounded-xl border cursor-pointer transition disabled:opacity-50 ${
               dark
-                ? 'border-[#d4af37]/30 bg-white/5 hover:bg-[#d4af37]/20 text-[#f0d784]'
-                : 'border-[#063120]/15 bg-[#f4efe2] hover:bg-[#e8dfc8] text-[#063120]'
+                ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-[#d6b36a]/20 text-[#f0d99a]'
+                : 'border-black/10 bg-[#f8f6f0] hover:bg-[#eae5d8] text-[#052e24]'
             }`}
           >
             {isDownloading ? (

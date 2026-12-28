@@ -1,6 +1,13 @@
-# Netlify deploy settings - kono build command lage na, website static file
+# Netlify deploy settings — builds the React/Vite app and bundles offline assets/data
 [build]
-  publish = "."
+  command = "npm run build && mkdir -p dist/assets dist/data && cp -r assets/* dist/assets/ && cp -r reciters icons dist/ && cp data/tafhim.json.gz dist/data/"
+  publish = "dist"
+
+# SPA fallback for client routes
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
 
 # index.html cache korben na jeno update sathe sathe dekha jay
 [[headers]]
@@ -14,11 +21,11 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/images/*"
+  for = "/reciters/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/reciters/*"
+  for = "/data/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800"

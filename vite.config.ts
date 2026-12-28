@@ -21,8 +21,8 @@ export default defineConfig({
         short_name: 'NoorulQuran',
         description:
           'Bangla and English Quran reader with word-by-word learning, Tafsir, Hadith, Library, and offline audio playback.',
-        theme_color: '#063120',
-        background_color: '#063120',
+        theme_color: '#052e24',
+        background_color: '#052e24',
         display: 'standalone',
         orientation: 'any',
         start_url: '/',

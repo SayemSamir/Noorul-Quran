@@ -1,5 +1,8 @@
 node_modules/
+dist/
 www/
+.env
+.env.local
 android/app/build/
 android/build/
 android/.gradle/

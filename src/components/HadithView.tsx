@@ -19,8 +19,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { apiUrl } from '../lib/apiBase';
 import { toBnDigits } from '../lib/tafhimData';
 import type { UiLang } from '../types';
+import { StandaloneHadithFallback } from './StandaloneHadithFallback';
 
 interface HadithViewProps {
   uiLang: UiLang;
@@ -182,7 +184,7 @@ function fetchJsonDedup<T>(url: string): Promise<T> {
 function fetchHadithMetaCached(): Promise<HadithMetaPayload> {
   const cached = readCachedMeta();
   if (cached) return Promise.resolve(cached);
-  return fetchJsonDedup<HadithMetaPayload>('/api/hadith/meta').then((data) => {
+  return fetchJsonDedup<HadithMetaPayload>(apiUrl('/api/hadith/meta')).then((data) => {
     writeCachedMeta(data);
     return data;
   });
@@ -204,7 +206,7 @@ function fetchBookChapterCached(
   const key = bookFeedKey(slug, chapterNo, page);
   const cached = feedMemoryCache.get(key);
   if (cached) return Promise.resolve(cached);
-  const url = `/api/hadith/book/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`;
+  const url = apiUrl(`/api/hadith/book/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
   return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
     feedMemoryCache.set(key, data);
     return data;
@@ -219,7 +221,7 @@ function fetchSubjectChapterCached(
   const key = subjectFeedKey(slug, chapterNo, page);
   const cached = feedMemoryCache.get(key);
   if (cached) return Promise.resolve(cached);
-  const url = `/api/hadith/subject/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`;
+  const url = apiUrl(`/api/hadith/subject/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
   return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
     feedMemoryCache.set(key, data);
     return data;
@@ -280,7 +282,7 @@ function getGradeBadgeClass(grade: string, dark: boolean): string {
       : 'bg-[#b45309] text-white border-[#b45309]';
   }
   return dark
-    ? 'bg-white/10 text-emerald-100 border-white/15'
+    ? 'bg-white/10 text-[#f5f2ea] border-white/15'
     : 'bg-[#e7e5e4] text-[#292524] border-[#d6d3d1]';
 }
 
@@ -527,7 +529,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
     setSearchLoading(true);
     fetchJsonDedup<HadithSearchPayload>(
-      `/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`
+      apiUrl(`/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`)
     )
       .then((data) => {
         const result = { items: data.items ?? [], total: data.total ?? 0 };
@@ -650,13 +652,13 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   }, [books, booksOverviewQuery]);
 
   // Colors matching dark/light clean Noorul Quran theme
-  const shellBg = dark ? 'bg-[#0b0e0b] text-[#e5e7eb]' : 'bg-[#f4f3ee] text-[#18241d]';
-  const sideBg = dark ? 'bg-[#0e120e] border-white/10' : 'bg-white border-[#063120]/10';
-  const cardBg = dark ? 'bg-[#121612] border-white/10' : 'bg-white border-[#063120]/10';
-  const subtleBox = dark ? 'bg-[#191f19] border-white/8 text-[#c9d1c9]' : 'bg-[#f3f2ec] border-[#063120]/10 text-[#3c4a42]';
+  const shellBg = dark ? 'bg-[#080f0d] text-[#f5f2ea]' : 'bg-[#f8f6f0] text-[#052e24]';
+  const sideBg = dark ? 'bg-[#101b17] border-white/10' : 'bg-[#ffffff] border-black/8';
+  const cardBg = dark ? 'bg-[#101b17] border-white/10' : 'bg-[#ffffff] border-black/8';
+  const subtleBox = dark ? 'bg-[#080f0d] border-white/8 text-[#a8b3aa]' : 'bg-[#f8f6f0] border-black/8 text-[#444]';
   const activeItemBg = dark
-    ? 'bg-[#172617] border-[#2f7d3a]/40 text-white'
-    : 'bg-[#ebf5ee] border-[#15803d]/30 text-[#0c3520]';
+    ? 'bg-[#080f0d] border-[#d6b36a]/40 text-[#f0d99a]'
+    : 'bg-[#f8f6f0] border-[#d6b36a]/40 text-[#052e24]';
 
   const renderHadithCard = (h: HadithRecord, prevSectionKey?: string) => {
     const key = `${h.bookSlug}:${h.number}`;
@@ -676,12 +678,12 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               </div>
               <div className="space-y-0.5 font-bengali">
                 {h.section.label && (
-                  <p className={`text-sm font-medium ${dark ? 'text-[#c9d3c9]' : 'text-[#314438]'}`}>
+                  <p className={`text-sm font-medium ${dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/70'}`}>
                     {h.section.label}
                   </p>
                 )}
                 {h.section.title && (
-                  <h3 className={`text-[16px] sm:text-[17px] font-bold ${dark ? 'text-white' : 'text-[#0d2b1d]'}`}>
+                  <h3 className={`text-[16px] sm:text-[17px] font-bold ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}>
                     {h.section.title}
                   </h3>
                 )}
@@ -788,7 +790,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 fontSize: `${arabicSize}px`,
                 lineHeight: 2.15,
               }}
-              className={`text-right select-text ${dark ? 'text-[#f3f4f6]' : 'text-[#0c2117]'}`}
+              className={`text-right select-text ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}
             >
               {h.arabic}
             </p>
@@ -869,7 +871,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               type="button"
               onClick={() => setSidebarOpenMobile(false)}
               className={`p-1.5 rounded-lg border cursor-pointer ${
-                dark ? 'border-white/15 bg-white/5' : 'border-[#063120]/15 bg-[#f4f3ee]'
+                dark ? 'border-white/15 bg-white/5' : 'border-[#052e24]/15 bg-[#f4f3ee]'
               }`}
               aria-label="Close directory"
             >
@@ -879,7 +881,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
         )}
         <div
           className={`grid grid-cols-2 p-1 rounded-full border ${
-            dark ? 'bg-[#090c09] border-white/10' : 'bg-[#f1f2ee] border-[#063120]/10'
+            dark ? 'bg-[#090c09] border-white/10' : 'bg-[#f1f2ee] border-[#052e24]/10'
           }`}
         >
           <button
@@ -933,7 +935,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
             className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm font-bengali outline-none transition ${
               dark
                 ? 'bg-[#090c09] border-white/10 focus:border-[#22c55e] text-white placeholder:text-white/40'
-                : 'bg-[#f6f6f2] border-[#063120]/12 focus:border-[#15803d] placeholder:text-[#4b5e53]/60'
+                : 'bg-[#f6f6f2] border-[#052e24]/12 focus:border-[#15803d] placeholder:text-[#4b5e53]/60'
             }`}
           />
         </div>
@@ -1118,7 +1120,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   if (metaLoading) {
     return (
       <div className={`rounded-2xl border p-14 flex flex-col items-center gap-3 ${cardBg}`}>
-        <Loader2 className="w-8 h-8 animate-spin text-[#22c55e]" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#d6b36a]" />
         <p className="text-sm font-bengali opacity-75">
           {uiLang === 'bn' ? 'হাদিস লাইব্রেরি লোড হচ্ছে...' : 'Loading Hadith library...'}
         </p>
@@ -1128,17 +1130,11 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
 
   if (metaError) {
     return (
-      <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
-        <span>{metaError}</span>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          আবার চেষ্টা করুন
-        </button>
-      </div>
+      <StandaloneHadithFallback
+        uiLang={uiLang}
+        dark={dark}
+        onRetryBackend={() => window.location.reload()}
+      />
     );
   }
 
@@ -1147,7 +1143,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
       {/* Top Mode & Search Bar */}
       <div
         className={`sticky top-14 md:top-16 z-20 border-b backdrop-blur-md ${
-          dark ? 'bg-[#0b0e0b]/95 border-white/10' : 'bg-white/95 border-[#063120]/10'
+          dark ? 'bg-[#0b0e0b]/95 border-white/10' : 'bg-white/95 border-[#052e24]/10'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -1156,7 +1152,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               type="button"
               onClick={() => setSidebarOpenMobile(true)}
               className={`lg:hidden p-2 rounded-lg border cursor-pointer ${
-                dark ? 'border-white/15 bg-white/5' : 'border-[#063120]/15 bg-[#f4f3ee]'
+                dark ? 'border-white/15 bg-white/5' : 'border-[#052e24]/15 bg-[#f4f3ee]'
               }`}
               aria-label="Open directory"
             >
@@ -1234,7 +1230,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
               className={`hidden sm:block rounded-lg border px-2 py-1.5 text-xs font-bengali outline-none ${
                 dark
                   ? 'bg-[#141914] border-white/12 text-white'
-                  : 'bg-[#f4f3ee] border-[#063120]/15 text-[#1a2e22]'
+                  : 'bg-[#f4f3ee] border-[#052e24]/15 text-[#1a2e22]'
               }`}
             >
               <option value="all">সব গ্রন্থ</option>
@@ -1254,7 +1250,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                 className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bengali outline-none ${
                   dark
                     ? 'bg-[#141914] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
-                    : 'bg-[#f4f3ee] border-[#063120]/15 focus:border-[#15803d]'
+                    : 'bg-[#f4f3ee] border-[#052e24]/15 focus:border-[#15803d]'
                 }`}
               />
             </div>
@@ -1383,7 +1379,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                     className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
                       dark
                         ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
-                        : 'bg-white border-[#063120]/15 focus:border-[#15803d]'
+                        : 'bg-white border-[#052e24]/15 focus:border-[#15803d]'
                     }`}
                   />
                 </div>
@@ -1615,7 +1611,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                     className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
                       dark
                         ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
-                        : 'bg-white border-[#063120]/15 focus:border-[#15803d]'
+                        : 'bg-white border-[#052e24]/15 focus:border-[#15803d]'
                     }`}
                   />
                 </div>
@@ -1634,7 +1630,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
                   <span className="col-span-3 sm:col-span-2 text-right">মোট হাদিস</span>
                 </div>
 
-                <div className={`divide-y ${dark ? 'divide-white/8' : 'divide-[#063120]/8'}`}>
+                <div className={`divide-y ${dark ? 'divide-white/8' : 'divide-[#0b4635]/8'}`}>
                   {filteredSubjectTableChapters.map((c) => (
                     <button
                       key={c.n}

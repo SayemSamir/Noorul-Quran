@@ -14,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { SurahSummary, UiLang } from '../../../types';
+import { apiUrl } from '../../../lib/apiBase';
 import { fetchSurahList } from '../../../lib/quranApi';
 import { loadTafhimDataset, toBnDigits, type TafhimChapter } from '../../../lib/tafhimData';
 import { fetchSurahWbw, type WbwSurahData, type WbwWord } from '../../../lib/wordByWordApi';
@@ -285,7 +286,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
     const timer = setTimeout(async () => {
       setRootLoading(true);
       try {
-        const url = `/api/quran/dictionary/roots?q=${encodeURIComponent(rootQuery.trim())}&limit=45`;
+        const url = apiUrl(`/api/quran/dictionary/roots?q=${encodeURIComponent(rootQuery.trim())}&limit=45`);
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP');
         const json = (await res.json()) as GlobalRootsResponse;
@@ -502,21 +503,21 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   return (
     <div className="space-y-5 font-bengali">
       <audio ref={wordAudioRef} className="hidden" />
 
       {/* Primary Section Tabs */}
-      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border border-[#d4af37]/25 bg-black/5 dark:bg-black/25">
+      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl border border-[#d6b36a]/25 bg-black/5 dark:bg-black/25">
         <button
           type="button"
           onClick={() => setMainTab('quran-all')}
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition ${
             mainTab === 'quran-all'
-              ? 'bg-[#063120] text-[#f0d784] shadow-sm'
+              ? 'bg-[#101b17] text-[#f0d99a] shadow-sm'
               : 'opacity-75 hover:opacity-100'
           }`}
         >
@@ -529,7 +530,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
           onClick={() => setMainTab('roots')}
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition ${
             mainTab === 'roots'
-              ? 'bg-[#063120] text-[#f0d784] shadow-sm'
+              ? 'bg-[#101b17] text-[#f0d99a] shadow-sm'
               : 'opacity-75 hover:opacity-100'
           }`}
         >
@@ -542,7 +543,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
           onClick={() => setMainTab('terms')}
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer transition ${
             mainTab === 'terms'
-              ? 'bg-[#063120] text-[#f0d784] shadow-sm'
+              ? 'bg-[#101b17] text-[#f0d99a] shadow-sm'
               : 'opacity-75 hover:opacity-100'
           }`}
         >
@@ -560,12 +561,12 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#d4af37]" />
+                  <Sparkles className="w-4 h-4 text-[#d6b36a]" />
                   {bn
                     ? `${numLocal(currentSurahMeta.number, uiLang)}. ${currentSurahMeta.bnName}`
                     : `${currentSurahMeta.number}. ${currentSurahMeta.enName}`}
                   {currentSurahMeta.arName && (
-                    <span className="font-arabic text-lg text-[#d4af37] font-normal">
+                    <span className="font-arabic text-lg text-[#d6b36a] font-normal">
                       {currentSurahMeta.arName}
                     </span>
                   )}
@@ -589,7 +590,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     setWbwQuery('');
                     setSelectedSurah((s) => Math.max(1, s - 1));
                   }}
-                  className="p-2 rounded-xl border border-current/15 disabled:opacity-35 hover:border-[#d4af37] cursor-pointer"
+                  className="p-2 rounded-xl border border-current/15 disabled:opacity-35 hover:border-[#d6b36a] cursor-pointer"
                   aria-label={bn ? 'আগের সূরা' : 'Previous Surah'}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -602,7 +603,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     setSelectedSurah(Number(e.target.value));
                   }}
                   className={`rounded-xl border px-3 py-2 text-xs sm:text-sm font-semibold max-w-[230px] cursor-pointer ${
-                    dark ? 'bg-[#061810] border-[#d4af37]/30 text-white' : 'bg-white border-[#063120]/20'
+                    dark ? 'bg-[#061810] border-[#d6b36a]/30 text-white' : 'bg-white border-[#052e24]/20'
                   }`}
                 >
                   {surahOptions.map((s) => (
@@ -621,7 +622,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     setWbwQuery('');
                     setSelectedSurah((s) => Math.min(114, s + 1));
                   }}
-                  className="p-2 rounded-xl border border-current/15 disabled:opacity-35 hover:border-[#d4af37] cursor-pointer"
+                  className="p-2 rounded-xl border border-current/15 disabled:opacity-35 hover:border-[#d6b36a] cursor-pointer"
                   aria-label={bn ? 'পরের সূরা' : 'Next Surah'}
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -641,8 +642,8 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       ? 'এই সূরার শব্দ, বাংলা/ইংরেজি অর্থ, রুট বা আয়াত নম্বর খুঁজুন...'
                       : 'Search word, Bangla/English meaning, root, or Ayah number...'
                   }
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d4af37] ${
-                    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d6b36a] ${
+                    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
                   }`}
                 />
               </div>
@@ -653,7 +654,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                   onClick={() => setSurahSubView('unique')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     surahSubView === 'unique'
-                      ? 'bg-[#063120] text-[#f0d784]'
+                      ? 'bg-[#101b17] text-[#f0d99a]'
                       : 'opacity-75 hover:opacity-100'
                   }`}
                 >
@@ -664,7 +665,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                   onClick={() => setSurahSubView('ayah')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     surahSubView === 'ayah'
-                      ? 'bg-[#063120] text-[#f0d784]'
+                      ? 'bg-[#101b17] text-[#f0d99a]'
                       : 'opacity-75 hover:opacity-100'
                   }`}
                 >
@@ -676,7 +677,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
 
           {wbwLoading && (
             <div className={`rounded-2xl border p-8 flex items-center justify-center gap-2 ${card}`}>
-              <Loader2 className="w-5 h-5 animate-spin text-[#d4af37]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#d6b36a]" />
               <span className="text-sm">
                 {bn ? 'সূরার সকল শব্দ ও অর্থ লোড হচ্ছে...' : 'Loading Surah words...'}
               </span>
@@ -689,7 +690,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
               <button
                 type="button"
                 onClick={() => setRetryTick((t) => t + 1)}
-                className="px-4 py-2 rounded-xl bg-[#063120] text-[#f0d784] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
               >
                 {bn ? 'পুনরায় চেষ্টা করুন' : 'Retry'}
               </button>
@@ -712,7 +713,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       return (
                         <article
                           key={w.key}
-                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-2.5 transition hover:border-[#d4af37]/50 ${card}`}
+                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-2.5 transition hover:border-[#d6b36a]/50 ${card}`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="space-y-0.5 min-w-0">
@@ -721,7 +722,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                 {w.root ? ` · ${bn ? 'মূল:' : 'Root:'} ${w.root}` : ''}
                                 {` · ${numLocal(w.count, uiLang)} ${bn ? 'বার' : '×'}`}
                               </p>
-                              <p dir="rtl" className="font-arabic text-3xl text-[#d4af37] leading-relaxed">
+                              <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a] leading-relaxed">
                                 {w.arabic}
                               </p>
                             </div>
@@ -731,7 +732,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                 type="button"
                                 onClick={() => playQuranWordAudio(w)}
                                 title={bn ? 'শুনুন' : 'Listen'}
-                                className="p-2 rounded-xl bg-[#063120] text-[#f0d784] cursor-pointer"
+                                className="p-2 rounded-xl bg-[#101b17] text-[#f0d99a] cursor-pointer"
                               >
                                 <Volume2 className="w-4 h-4" />
                               </button>
@@ -746,9 +747,9 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                   )
                                 }
                                 title={bn ? 'কপি' : 'Copy'}
-                                className="p-2 rounded-xl border border-current/15 hover:border-[#d4af37] cursor-pointer"
+                                className="p-2 rounded-xl border border-current/15 hover:border-[#d6b36a] cursor-pointer"
                               >
-                                <Copy className={`w-4 h-4 ${copiedKey === w.key ? 'text-[#d4af37]' : ''}`} />
+                                <Copy className={`w-4 h-4 ${copiedKey === w.key ? 'text-[#d6b36a]' : ''}`} />
                               </button>
                               <button
                                 type="button"
@@ -772,7 +773,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                 title={bn ? 'প্রিয় তালিকায় রাখুন' : 'Save word'}
                                 className={`p-2 rounded-xl border cursor-pointer ${
                                   saved
-                                    ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#d4af37]'
+                                    ? 'bg-[#d6b36a]/20 border-[#d6b36a] text-[#d6b36a]'
                                     : 'border-current/15 opacity-70 hover:opacity-100'
                                 }`}
                               >
@@ -783,7 +784,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
 
                           <div className="space-y-1">
                             {w.transliteration && (
-                              <p className="text-xs font-semibold text-[#d4af37]">{w.transliteration}</p>
+                              <p className="text-xs font-semibold text-[#d6b36a]">{w.transliteration}</p>
                             )}
                             <p className="text-sm sm:text-base font-bold">
                               {bn ? w.meaningBn || w.meaningEn : w.meaningEn || w.meaningBn}
@@ -807,7 +808,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                               onClick={() =>
                                 setModalState({ ayah: w.firstAyah, wordIdx: w.firstPosition - 1 })
                               }
-                              className="font-semibold text-[#d4af37] hover:underline cursor-pointer shrink-0"
+                              className="font-semibold text-[#d6b36a] hover:underline cursor-pointer shrink-0"
                             >
                               {bn ? 'বিস্তারিত' : 'Details'} →
                             </button>
@@ -822,7 +823,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       <button
                         type="button"
                         onClick={() => setVisibleUniqueLimit((v) => v + 60)}
-                        className="px-5 py-2.5 rounded-xl bg-[#063120] text-[#f0d784] text-xs font-bold cursor-pointer"
+                        className="px-5 py-2.5 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
                       >
                         {bn
                           ? `আরো শব্দ দেখুন (${numLocal(filteredUniqueWords.length - visibleUniqueLimit, uiLang)} বাকি)`
@@ -840,7 +841,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
             <div className="space-y-3.5">
               {filteredAyahEntries.slice(0, visibleAyahLimit).map(([ayahNo, list]) => (
                 <section key={ayahNo} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${card}`}>
-                  <div className="flex items-center justify-between text-xs font-bold text-[#d4af37]">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#d6b36a]">
                     <span className="tabular-nums">
                       {currentSurahMeta.bnName} · {bn ? `আয়াত ${numLocal(ayahNo, uiLang)}` : `Ayah ${ayahNo}`}
                     </span>
@@ -855,7 +856,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                         key={`${ayahNo}-${w.position}`}
                         type="button"
                         onClick={() => setModalState({ ayah: ayahNo, wordIdx: idx })}
-                        className="rounded-xl border border-current/15 hover:border-[#d4af37] px-3 py-2 text-center transition cursor-pointer space-y-0.5 min-w-[78px]"
+                        className="rounded-xl border border-current/15 hover:border-[#d6b36a] px-3 py-2 text-center transition cursor-pointer space-y-0.5 min-w-[78px]"
                       >
                         <p className="font-arabic text-xl sm:text-2xl leading-relaxed">{w.arabic}</p>
                         <p dir="ltr" className="text-[11px] font-medium opacity-85">
@@ -872,7 +873,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                   <button
                     type="button"
                     onClick={() => setVisibleAyahLimit((v) => v + 25)}
-                    className="px-5 py-2.5 rounded-xl bg-[#063120] text-[#f0d784] text-xs font-bold cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
                   >
                     {bn
                       ? `আরো আয়াত দেখুন (${numLocal(filteredAyahEntries.length - visibleAyahLimit, uiLang)} বাকি)`
@@ -892,7 +893,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-bold flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#d4af37]" />
+                  <Layers className="w-4 h-4 text-[#d6b36a]" />
                   {bn ? 'সমগ্র কুরআনের মূল অক্ষর (Root) ও শব্দ অনুসন্ধান' : 'All-Quran Root & Lemma Index'}
                 </h2>
                 <p className="text-xs opacity-75 tabular-nums">
@@ -919,8 +920,8 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     ? 'আরবি মূল অক্ষর বা শব্দ লিখুন (যেমন: رحم, علم, حمد, صبر, كتب, نور)...'
                     : 'Enter Arabic root or word (e.g. رحم, علم, حمد, صبر)...'
                 }
-                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:border-[#d4af37] ${
-                  dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm focus:outline-none focus:border-[#d6b36a] ${
+                  dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
                 }`}
               />
             </div>
@@ -933,7 +934,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                   onClick={() => setRootQuery(pr.root)}
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
                     rootQuery.trim() === pr.root
-                      ? 'bg-[#063120] text-[#f0d784] border-[#d4af37]'
+                      ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]'
                       : 'border-current/15 opacity-80 hover:opacity-100'
                   }`}
                 >
@@ -954,7 +955,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
 
           {rootLoading ? (
             <div className={`rounded-2xl border p-8 flex items-center justify-center gap-2 ${card}`}>
-              <Loader2 className="w-5 h-5 animate-spin text-[#d4af37]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#d6b36a]" />
               <span className="text-sm">{bn ? 'কুরআন শব্দকোষ খোঁজা হচ্ছে...' : 'Searching Quran roots...'}</span>
             </div>
           ) : !rootsData?.items.length ? (
@@ -973,14 +974,14 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                         {numLocal(item.count, uiLang)} {bn ? 'বার কুরআনে' : 'occurrences'} ·{' '}
                         {numLocal(item.surahCount, uiLang)} {bn ? 'টি সূরায়' : 'Surahs'}
                       </p>
-                      <p dir="rtl" className="font-arabic text-3xl text-[#d4af37]">
+                      <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a]">
                         {Array.from(item.root).join(' - ')}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakArabic(item.lemmas[0] || item.root)}
-                      className="p-2 rounded-xl bg-[#063120] text-[#f0d784] cursor-pointer"
+                      className="p-2 rounded-xl bg-[#101b17] text-[#f0d99a] cursor-pointer"
                       title={bn ? 'উচ্চারণ শুনুন' : 'Listen'}
                     >
                       <Volume2 className="w-4 h-4" />
@@ -998,7 +999,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             key={l}
                             type="button"
                             onClick={() => speakArabic(l)}
-                            className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d4af37] font-arabic text-lg cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg border border-current/15 hover:border-[#d6b36a] font-arabic text-lg cursor-pointer"
                           >
                             {l}
                           </button>
@@ -1023,7 +1024,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             key={`${item.root}-${idx}`}
                             type="button"
                             onClick={() => handleJumpToSurahAyah(s.surah, s.ayah)}
-                            className="px-2.5 py-1 rounded-lg bg-[#d4af37]/15 border border-[#d4af37]/35 text-[11px] font-semibold hover:bg-[#d4af37]/25 cursor-pointer tabular-nums"
+                            className="px-2.5 py-1 rounded-lg bg-[#d6b36a]/15 border border-[#d6b36a]/35 text-[11px] font-semibold hover:bg-[#d6b36a]/25 cursor-pointer tabular-nums"
                           >
                             {bn
                               ? `${sName} ${toBnDigits(s.surah)}:${toBnDigits(s.ayah)}`
@@ -1056,8 +1057,8 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       ? 'ইসলামিক পরিভাষা, আরবি শব্দ বা বাংলা অর্থ খুঁজুন (যেমন: তাকওয়া, ফরজ, তাওহীদ)...'
                       : 'Search Islamic term, Arabic word, or meaning...'
                   }
-                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d4af37] ${
-                    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#d6b36a] ${
+                    dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
                   }`}
                 />
               </div>
@@ -1067,8 +1068,8 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                 onClick={() => setFavOnly((v) => !v)}
                 className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   favOnly
-                    ? 'bg-[#d4af37] text-[#063120] border-[#d4af37]'
-                    : 'border-current/15 hover:border-[#d4af37]'
+                    ? 'bg-[#d6b36a] text-[#0b4635] border-[#d6b36a]'
+                    : 'border-current/15 hover:border-[#d6b36a]'
                 }`}
               >
                 <Bookmark className={`w-3.5 h-3.5 ${favOnly ? 'fill-current' : ''}`} />
@@ -1085,7 +1086,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     onClick={() => setTermCategory(c.id)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition ${
                       termCategory === c.id
-                        ? 'bg-[#063120] text-[#f0d784] border border-[#d4af37]/40'
+                        ? 'bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/40'
                         : 'border border-current/15 opacity-75 hover:opacity-100'
                     }`}
                   >
@@ -1102,7 +1103,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
           {/* Saved Quran Words when Favorites Filter Active */}
           {favOnly && favQuranWords.length > 0 && (
             <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${card}`}>
-              <h3 className="text-sm font-bold text-[#d4af37]">
+              <h3 className="text-sm font-bold text-[#d6b36a]">
                 {bn ? 'সংরক্ষিত কুরআনি শব্দসমূহ' : 'Saved Quran Words'} ({numLocal(favQuranWords.length, uiLang)})
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1112,7 +1113,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     className="rounded-xl border border-current/15 p-3.5 flex items-start justify-between gap-2"
                   >
                     <div className="space-y-1 min-w-0">
-                      <p dir="rtl" className="font-arabic text-2xl text-[#d4af37]">
+                      <p dir="rtl" className="font-arabic text-2xl text-[#d6b36a]">
                         {qw.arabic}
                       </p>
                       <p className="text-xs font-semibold">
@@ -1121,7 +1122,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       <button
                         type="button"
                         onClick={() => handleJumpToSurahAyah(qw.surah, qw.ayah)}
-                        className="text-[11px] text-[#d4af37] hover:underline cursor-pointer tabular-nums"
+                        className="text-[11px] text-[#d6b36a] hover:underline cursor-pointer tabular-nums"
                       >
                         {qw.surahLabel} {numLocal(qw.surah, uiLang)}:{numLocal(qw.ayah, uiLang)} →
                       </button>
@@ -1130,14 +1131,14 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       <button
                         type="button"
                         onClick={() => playQuranWordAudio(qw)}
-                        className="p-2 rounded-lg bg-[#063120] text-[#f0d784] cursor-pointer"
+                        className="p-2 rounded-lg bg-[#101b17] text-[#f0d99a] cursor-pointer"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => toggleFavQuranWord(qw)}
-                        className="p-2 rounded-lg border border-[#d4af37] text-[#d4af37] cursor-pointer"
+                        className="p-2 rounded-lg border border-[#d6b36a] text-[#d6b36a] cursor-pointer"
                       >
                         <Bookmark className="w-3.5 h-3.5 fill-current" />
                       </button>
@@ -1150,7 +1151,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
 
           {termsLoading && !termsData ? (
             <div className={`rounded-2xl border p-8 flex items-center justify-center gap-2 ${card}`}>
-              <Loader2 className="w-5 h-5 animate-spin text-[#d4af37]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#d6b36a]" />
               <span className="text-sm">{bn ? 'পরিভাষা লোড হচ্ছে...' : 'Loading terms...'}</span>
             </div>
           ) : filteredTerms.length === 0 && !(favOnly && favQuranWords.length > 0) ? (
@@ -1165,7 +1166,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                 return (
                   <article
                     key={w.id}
-                    className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 transition hover:border-[#d4af37]/50 ${card}`}
+                    className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 transition hover:border-[#d6b36a]/50 ${card}`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -1174,7 +1175,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             {catMeta ? (bn ? catMeta.bn : catMeta.en) : w.category}
                             {w.root ? ` · ${bn ? 'মূল:' : 'Root:'} ${w.root}` : ''}
                           </p>
-                          <p dir="rtl" className="font-arabic text-3xl text-[#d4af37] leading-relaxed">
+                          <p dir="rtl" className="font-arabic text-3xl text-[#d6b36a] leading-relaxed">
                             {w.arabic}
                           </p>
                         </div>
@@ -1183,7 +1184,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                           <button
                             type="button"
                             onClick={() => speakArabic(w.arabic)}
-                            className="p-2 rounded-xl bg-[#063120] text-[#f0d784] cursor-pointer"
+                            className="p-2 rounded-xl bg-[#101b17] text-[#f0d99a] cursor-pointer"
                           >
                             <Volume2 className="w-4 h-4" />
                           </button>
@@ -1195,9 +1196,9 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                                 `${w.arabic} (${w.pronBn} / ${w.pronEn})\n${w.bn}\n${w.noteBn} — ${w.ref}`
                               )
                             }
-                            className="p-2 rounded-xl border border-current/15 hover:border-[#d4af37] cursor-pointer"
+                            className="p-2 rounded-xl border border-current/15 hover:border-[#d6b36a] cursor-pointer"
                           >
-                            <Copy className={`w-4 h-4 ${copiedKey === w.id ? 'text-[#d4af37]' : ''}`} />
+                            <Copy className={`w-4 h-4 ${copiedKey === w.id ? 'text-[#d6b36a]' : ''}`} />
                           </button>
                           <button
                             type="button"
@@ -1210,7 +1211,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                             }
                             className={`p-2 rounded-xl border cursor-pointer ${
                               isFav
-                                ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#d4af37]'
+                                ? 'bg-[#d6b36a]/20 border-[#d6b36a] text-[#d6b36a]'
                                 : 'border-current/15 opacity-70 hover:opacity-100'
                             }`}
                           >
@@ -1220,7 +1221,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold text-[#d4af37]">
+                        <p className="text-xs font-semibold text-[#d6b36a]">
                           {bn ? 'উচ্চারণ:' : 'Pronunciation:'} {w.pronBn} ({w.pronEn})
                         </p>
                         <h3 className="text-sm sm:text-base font-bold leading-snug">
@@ -1235,7 +1236,7 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
                     </div>
 
                     <p className="text-[11px] opacity-70 flex items-center gap-1.5">
-                      <BookOpenText className="w-3.5 h-3.5 text-[#d4af37] shrink-0" />
+                      <BookOpenText className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
                       <span>{w.ref}</span>
                     </p>
                   </article>

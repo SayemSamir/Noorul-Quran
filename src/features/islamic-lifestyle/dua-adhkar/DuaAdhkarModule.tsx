@@ -227,9 +227,9 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
   }, [data, category, query, state.favourites, state.recent]);
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
-  const subtle = dark ? 'bg-[#081b14] border-white/10' : 'bg-[#f4f0e5] border-[#063120]/10';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
+  const subtle = dark ? 'bg-[#080f0d] border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10';
   const goalPct = Math.min(100, Math.round((state.dailyCompleted / Math.max(1, state.dailyGoal)) * 100));
 
   if (loading && !data) {
@@ -254,13 +254,13 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
         <div className="space-y-1.5 flex-1">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>{bn ? 'দৈনিক যিকির লক্ষ্যমাত্রা' : 'Daily Dhikr Goal'}</span>
-            <span className="text-[#d4af37] tabular-nums">
+            <span className="text-[#d6b36a] tabular-nums">
               {numLocal(state.dailyCompleted, uiLang)} / {numLocal(state.dailyGoal, uiLang)} ({numLocal(goalPct, uiLang)}%)
             </span>
           </div>
           <div className="h-2.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-[#0b4b33] to-[#d4af37] transition-all duration-300"
+              className="h-full bg-gradient-to-r from-[#0b4635] to-[#d6b36a] transition-all duration-300"
               style={{ width: `${goalPct}%` }}
             />
           </div>
@@ -309,7 +309,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
             type="button"
             onClick={() => setState((p) => ({ ...p, showPronunciation: !p.showPronunciation }))}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border font-semibold cursor-pointer ${
-              state.showPronunciation ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]/40' : subtle
+              state.showPronunciation ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/40' : subtle
             }`}
           >
             {state.showPronunciation ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -344,10 +344,10 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
               onClick={() => setCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
                 category === cat.id
-                  ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]/60'
+                  ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/60'
                   : dark
                   ? 'bg-white/5 border-white/10 hover:bg-white/10'
-                  : 'bg-white border-[#063120]/10 hover:bg-[#efeadd]'
+                  : 'bg-white border-[#052e24]/10 hover:bg-[#efeadd]'
               }`}
             >
               {bn ? cat.bn : cat.en}
@@ -357,7 +357,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
       </div>
 
       {speechNotice && (
-        <div className="rounded-xl border border-[#d4af37]/30 bg-[#d4af37]/10 px-4 py-2 text-xs">
+        <div className="rounded-xl border border-[#d6b36a]/30 bg-[#d6b36a]/10 px-4 py-2 text-xs">
           {speechNotice}
         </div>
       )}
@@ -396,7 +396,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                       title={bn ? 'উচ্চারণ শুনুন' : 'Listen pronunciation'}
                       className={`p-2 rounded-xl border cursor-pointer ${subtle}`}
                     >
-                      <Volume2 className="w-4 h-4 text-[#d4af37]" />
+                      <Volume2 className="w-4 h-4 text-[#d6b36a]" />
                     </button>
                     <button
                       type="button"
@@ -449,7 +449,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                 {/* Pronunciation */}
                 {state.showPronunciation && dua.pronunciationBn && (
                   <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${subtle}`}>
-                    <span className="text-[11px] font-bold text-[#d4af37] block mb-0.5">
+                    <span className="text-[11px] font-bold text-[#d6b36a] block mb-0.5">
                       {bn ? 'বাংলা উচ্চারণ:' : 'Pronunciation (BN):'}
                     </span>
                     {dua.pronunciationBn}
@@ -497,7 +497,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                       className={`px-4 py-2 rounded-xl font-bold text-xs tabular-nums transition cursor-pointer ${
                         done
                           ? 'bg-[#16a34a] text-white'
-                          : 'bg-[#0b4b33] text-[#f0d784] hover:bg-[#0f5e41]'
+                          : 'bg-[#101b17] text-[#f0d99a] hover:bg-[#0f5e41]'
                       }`}
                     >
                       {bn ? 'পড়েছি' : 'Count'} ({numLocal(cnt, uiLang)} / {numLocal(dua.repeat, uiLang)})

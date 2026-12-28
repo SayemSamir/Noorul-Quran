@@ -312,8 +312,8 @@ export function QuranReader({
   const nextSurah = selectedSurah ? surahs.find((s) => s.number === selectedSurah.number + 1) : null;
 
   const cardClass = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#080f0d] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
@@ -325,7 +325,7 @@ export function QuranReader({
           className={`w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 shadow-xs cursor-pointer ${cardClass}`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-[#063120] text-[#f0d784] text-xs font-bold flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-[#101b17] text-[#f0d99a] text-xs font-bold flex items-center justify-center shrink-0">
               {selectedSurah?.number ?? 1}
             </span>
             <span className="min-w-0 text-left">
@@ -341,7 +341,7 @@ export function QuranReader({
               </span>
             </span>
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-[#d4af37]/20 text-[#0b4b33] dark:text-[#f0d784] text-xs font-bold shrink-0">
+          <span className="px-2.5 py-1 rounded-lg bg-[#d6b36a]/20 text-[#0b4635] dark:text-[#f0d99a] text-xs font-bold shrink-0">
             {mobileSurahOpen
               ? uiLang === 'bn'
                 ? 'বন্ধ করুন'
@@ -369,8 +369,8 @@ export function QuranReader({
               placeholder={uiLang === 'bn' ? 'সূরা খুঁজুন (নাম বা নম্বর)...' : 'Search Surah name or #...'}
               className={`w-full pl-9 pr-3 py-2 text-sm rounded-xl border outline-none transition ${
                 dark
-                  ? 'bg-[#061811] border-white/15 focus:border-[#d4af37] text-white placeholder:text-white/40'
-                  : 'bg-[#f6f2e8] border-[#063120]/15 focus:border-[#0b4b33] placeholder:text-[#142921]/45'
+                  ? 'bg-[#080f0d] border-white/15 focus:border-[#d6b36a] text-white placeholder:text-white/40'
+                  : 'bg-[#f8f6f0] border-[#052e24]/15 focus:border-[#052e24] placeholder:text-[#052e24]/45'
               }`}
             />
           </div>
@@ -383,10 +383,10 @@ export function QuranReader({
                 onClick={() => setRevelationFilter(f)}
                 className={`flex-1 py-1.5 rounded-lg font-medium transition cursor-pointer ${
                   revelationFilter === f
-                    ? 'bg-[#0b4b33] text-[#f0d784]'
+                    ? 'bg-[#101b17] text-[#f0d99a]'
                     : dark
                     ? 'bg-white/5 hover:bg-white/10 opacity-75'
-                    : 'bg-[#f6f2e8] hover:bg-[#e8e1d0] opacity-80'
+                    : 'bg-[#f8f6f0] hover:bg-[#e8e1d0] opacity-80'
                 }`}
               >
                 {f === 'all'
@@ -419,21 +419,21 @@ export function QuranReader({
                 className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition cursor-pointer ${
                   active
                     ? dark
-                      ? 'bg-[#d4af37]/15 border-l-4 border-[#d4af37]'
-                      : 'bg-[#063120] text-[#f8f4ea]'
+                      ? 'bg-[#d6b36a]/15 text-[#f0d99a] font-semibold border-r-2 border-[#d6b36a]'
+                      : 'bg-[#101b17] text-[#f5f2ea]'
                     : dark
                     ? 'hover:bg-white/5'
-                    : 'hover:bg-[#f6f2e8]'
+                    : 'hover:bg-[#f8f6f0]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
                       active
-                        ? 'bg-[#d4af37] text-[#063120]'
+                        ? 'bg-[#d6b36a] text-[#052e24]'
                         : dark
-                        ? 'bg-white/10 text-[#f0d784]'
-                        : 'bg-[#063120]/8 text-[#063120]'
+                        ? 'bg-white/10 text-[#f0d99a]'
+                        : 'bg-[#101b17]/8 text-[#0b4635]'
                     }`}
                   >
                     {s.number}
@@ -442,7 +442,7 @@ export function QuranReader({
                     <p className="text-sm font-semibold truncate">{s.englishName}</p>
                     <p
                       className={`text-xs truncate ${
-                        active && !dark ? 'text-emerald-100/75' : 'opacity-60'
+                        active && !dark ? 'text-[#a8b3aa]' : 'opacity-60'
                       }`}
                     >
                       {s.englishNameTranslation} · {s.numberOfAyahs}{' '}
@@ -452,7 +452,7 @@ export function QuranReader({
                 </div>
                 <span
                   className={`font-arabic text-base shrink-0 ${
-                    active ? 'text-[#f0d784]' : dark ? 'text-[#d4af37]' : 'text-[#0b4b33]'
+                    active ? 'text-[#f0d99a]' : dark ? 'text-[#d6b36a]' : 'text-[#0b4635]'
                   }`}
                 >
                   {s.name.replace('سُورَةُ ', '')}
@@ -466,20 +466,20 @@ export function QuranReader({
       {/* Main Ayah Reader */}
       <section className="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
         {selectedSurah && (
-          <div className="rounded-2xl overflow-hidden shadow-md bg-[#063120] text-[#f8f4ea] islamic-pattern border border-[#d4af37]/30">
+          <div className="rounded-2xl overflow-hidden shadow-md bg-[#052e24] text-[#f5f2ea] islamic-pattern border border-[#d6b36a]/30">
             <div className="px-4 sm:px-6 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 {onBackToDirectory && (
                   <button
                     type="button"
                     onClick={onBackToDirectory}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 mb-3 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d4af37]/30 text-xs font-semibold text-[#f0d784] cursor-pointer transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 mb-3 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/30 text-xs font-semibold text-[#f0d99a] cursor-pointer transition"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     {uiLang === 'bn' ? '১১৪ সূরার তালিকা' : 'All 114 Surahs'}
                   </button>
                 )}
-                <p className="text-xs uppercase tracking-[0.2em] text-[#f0d784] font-semibold">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#f0d99a] font-semibold">
                   {selectedSurah.revelationType === 'Meccan'
                     ? uiLang === 'bn'
                       ? 'মাক্কী সূরা'
@@ -493,11 +493,11 @@ export function QuranReader({
                   <span>
                     {selectedSurah.number}. {selectedSurah.englishName}
                   </span>
-                  <span className="font-arabic text-[#f0d784] font-normal text-3xl">
+                  <span className="font-arabic text-[#f0d99a] font-normal text-3xl">
                     {selectedSurah.name}
                   </span>
                 </h2>
-                <p className="text-sm text-emerald-100/80 mt-0.5">
+                <p className="text-sm text-[#a8b3aa] mt-0.5">
                   {selectedSurah.englishNameTranslation}
                 </p>
               </div>
@@ -506,7 +506,7 @@ export function QuranReader({
                 <button
                   type="button"
                   onClick={onPlayFullSurah}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] text-sm font-semibold shadow transition cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] text-sm font-semibold shadow transition cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   {uiLang === 'bn' ? 'সম্পূর্ণ সূরা শুনুন' : 'Play Full Surah'}
@@ -534,11 +534,11 @@ export function QuranReader({
                     }`}
                   >
                     {offlineDownloading ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#f0d784]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#f0d99a]" />
                     ) : isSurahOfflineSaved ? (
                       <Trash2 className="w-4 h-4" />
                     ) : (
-                      <Download className="w-4 h-4 text-[#f0d784]" />
+                      <Download className="w-4 h-4 text-[#f0d99a]" />
                     )}
                     <span className="hidden sm:inline font-bengali text-xs font-semibold">
                       {offlineDownloading
@@ -579,7 +579,7 @@ export function QuranReader({
                       type="checkbox"
                       checked={showBangla}
                       onChange={(e) => setShowBangla(e.target.checked)}
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>{uiLang === 'bn' ? 'বাংলা অনুবাদ' : 'Bangla Translation'}</span>
                   </label>
@@ -588,7 +588,7 @@ export function QuranReader({
                       type="checkbox"
                       checked={showEnglish}
                       onChange={(e) => setShowEnglish(e.target.checked)}
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>{uiLang === 'bn' ? 'ইংরেজি অনুবাদ' : 'English Translation'}</span>
                   </label>
@@ -597,7 +597,7 @@ export function QuranReader({
                       type="checkbox"
                       checked={showTranslit}
                       onChange={(e) => setShowTranslit(e.target.checked)}
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>{uiLang === 'bn' ? 'উচ্চারণ' : 'Transliteration'}</span>
                   </label>
@@ -606,7 +606,7 @@ export function QuranReader({
                       type="checkbox"
                       checked={tajweed}
                       onChange={(e) => handleToggleTajweed(e.target.checked)}
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>{uiLang === 'bn' ? 'কালার তাজবীদ' : 'Tajweed Colors'}</span>
                   </label>
@@ -620,7 +620,7 @@ export function QuranReader({
                           autoScrollFollow: e.target.checked,
                         })
                       }
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>
                       {uiLang === 'bn' ? 'অডিও ফলো-অ্যালং স্ক্রোল' : 'Auto-Scroll with Audio'}
@@ -636,7 +636,7 @@ export function QuranReader({
                           wordByWordMode: e.target.checked,
                         })
                       }
-                      className="accent-[#d4af37]"
+                      className="accent-[#d6b36a]"
                     />
                     <span>
                       {uiLang === 'bn' ? 'শব্দভিত্তিক শেখা (ক্লিকেবল)' : 'Word Learning Mode'}
@@ -648,7 +648,7 @@ export function QuranReader({
                         type="checkbox"
                         checked={showInlineGloss}
                         onChange={(e) => setShowInlineGloss(e.target.checked)}
-                        className="accent-[#d4af37]"
+                        className="accent-[#d6b36a]"
                       />
                       <span>
                         {uiLang === 'bn' ? 'শব্দের নিচে অর্থ দেখান' : 'Show Word Meanings'}
@@ -660,7 +660,7 @@ export function QuranReader({
                 {/* Font Customization Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-3 border-t border-white/10">
                   <div className="space-y-1.5">
-                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                    <label className="block font-semibold text-[#f0d99a] font-bengali">
                       {uiLang === 'bn' ? 'আরবি ফন্ট' : 'Arabic Font'}
                     </label>
                     <select
@@ -671,7 +671,7 @@ export function QuranReader({
                           arabicFont: e.target.value as ArabicFontOption,
                         })
                       }
-                      className="w-full rounded-lg bg-[#063120] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d4af37]"
+                      className="w-full rounded-lg bg-[#101b17] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d6b36a]"
                     >
                       <option value="Scheherazade New">Scheherazade New (Classic)</option>
                       <option value="Amiri">Amiri (Naskh)</option>
@@ -691,14 +691,14 @@ export function QuranReader({
                           onChangeArabicSize(v);
                           onChangeReadingPrefs({ ...readingPrefs, arabicSize: v });
                         }}
-                        className="flex-1 accent-[#d4af37]"
+                        className="flex-1 accent-[#d6b36a]"
                       />
                       <span className="tabular-nums w-9 text-right">{arabicSize}px</span>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                    <label className="block font-semibold text-[#f0d99a] font-bengali">
                       {uiLang === 'bn' ? 'বাংলা ফন্ট' : 'Bangla Font'}
                     </label>
                     <select
@@ -709,7 +709,7 @@ export function QuranReader({
                           banglaFont: e.target.value as BanglaFontOption,
                         })
                       }
-                      className="w-full rounded-lg bg-[#063120] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d4af37]"
+                      className="w-full rounded-lg bg-[#101b17] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d6b36a]"
                     >
                       <option value="Hind Siliguri">Hind Siliguri (Clear)</option>
                       <option value="Noto Sans Bengali">Noto Sans Bengali</option>
@@ -730,14 +730,14 @@ export function QuranReader({
                             banglaSize: Number(e.target.value),
                           })
                         }
-                        className="flex-1 accent-[#d4af37]"
+                        className="flex-1 accent-[#d6b36a]"
                       />
                       <span className="tabular-nums w-9 text-right">{readingPrefs.banglaSize}px</span>
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block font-semibold text-[#f0d784] font-bengali">
+                    <label className="block font-semibold text-[#f0d99a] font-bengali">
                       {uiLang === 'bn' ? 'ইংরেজি ও লাইন ফাঁকা' : 'English & Spacing'}
                     </label>
                     <div className="flex items-center gap-2">
@@ -755,7 +755,7 @@ export function QuranReader({
                             englishSize: Number(e.target.value),
                           })
                         }
-                        className="flex-1 accent-[#d4af37]"
+                        className="flex-1 accent-[#d6b36a]"
                       />
                       <span className="tabular-nums w-9 text-right">
                         {readingPrefs.englishSize}px
@@ -771,8 +771,8 @@ export function QuranReader({
                           }
                           className={`flex-1 py-1 rounded-md font-semibold cursor-pointer font-bengali ${
                             readingPrefs.lineSpacing === sp
-                              ? 'bg-[#d4af37] text-[#063120]'
-                              : 'text-emerald-100/80 hover:text-white'
+                              ? 'bg-[#d6b36a] text-[#0b4635]'
+                              : 'text-[#a8b3aa] hover:text-white'
                           }`}
                         >
                           {sp === 'compact'
@@ -802,8 +802,8 @@ export function QuranReader({
                         onClick={() => handleSetNoteStyle(st)}
                         className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer font-bengali ${
                           noteStyle === st
-                            ? 'bg-[#d4af37] text-[#063120]'
-                            : 'text-emerald-100/80 hover:text-white'
+                            ? 'bg-[#d6b36a] text-[#0b4635]'
+                            : 'text-[#a8b3aa] hover:text-white'
                         }`}
                       >
                         {st === 'inline'
@@ -843,7 +843,7 @@ export function QuranReader({
               isDark={dark}
               fontFamily={arabicFontStack}
               fontSize={Math.max(24, arabicSize)}
-              color={dark ? '#f0d784' : '#0b291e'}
+              color={dark ? '#f0d99a' : '#052e24'}
               align="center"
             />
             <div className="text-sm mt-1.5 font-bengali text-center leading-relaxed">
@@ -865,9 +865,9 @@ export function QuranReader({
                   }
                   className={`tafhim-badge border ${
                     activeInlineNote[0]
-                      ? 'bg-[#063120] border-[#063120] text-[#f0d784]'
+                      ? 'bg-[#101b17] border-[#052e24] text-[#f0d99a]'
                       : dark
-                      ? 'bg-[#d4af37]/15 border-[#d4af37]/60 text-[#f0d784]'
+                      ? 'bg-[#d6b36a]/15 border-[#d6b36a]/60 text-[#f0d99a]'
                       : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f]'
                   }`}
                 >
@@ -879,7 +879,7 @@ export function QuranReader({
               <div
                 className={`mt-4 rounded-xl border p-4 text-left ${
                   dark
-                    ? 'bg-[#061811] border-[#d4af37]/25'
+                    ? 'bg-[#080f0d] border-[#d6b36a]/25'
                     : 'bg-[#f0eee8] border-[#d8d2c3]'
                 }`}
               >
@@ -906,7 +906,7 @@ export function QuranReader({
                   fontFamily='"Hind Siliguri", "Noto Serif Bengali", serif'
                   fontSize={15}
                   textColor={dark ? '#e6efe9' : '#1e2b27'}
-                  headingColor={dark ? '#f0d784' : '#0b4b33'}
+                  headingColor={dark ? '#f0d99a' : '#0b4635'}
                 />
               </div>
             )}
@@ -915,7 +915,7 @@ export function QuranReader({
 
         {loading && (
           <div className={`rounded-2xl border p-12 flex flex-col items-center justify-center gap-3 ${cardClass}`}>
-            <Loader2 className="w-8 h-8 animate-spin text-[#d4af37]" />
+            <Loader2 className="w-8 h-8 animate-spin text-[#d6b36a]" />
             <p className="text-sm opacity-75">
               {uiLang === 'bn' ? 'আয়াত ও অনুবাদ লোড হচ্ছে...' : 'Loading verses and translations...'}
             </p>
@@ -946,22 +946,22 @@ export function QuranReader({
                   className={`rounded-2xl border p-5 sm:p-6 transition-all scroll-mt-24 ${cardClass} ${
                     isCurrent
                       ? dark
-                        ? 'ring-2 ring-[#d4af37] bg-[#103526] border-l-4 border-l-[#d4af37] shadow-lg'
-                        : 'ring-2 ring-[#d4af37] bg-[#f4efe0] border-l-4 border-l-[#0b4b33] shadow-lg'
-                      : 'hover:border-[#d4af37]/45 shadow-sm'
+                        ? 'border-[#d6b36a] bg-[#101b17] shadow-[0_4px_24px_rgba(0,0,0,0.5)]'
+                        : 'border-[#d6b36a] bg-[#f8f6f0] shadow-[0_4px_20px_rgba(214,179,106,0.18)]'
+                      : 'hover:border-[#d6b36a]/40 shadow-xs'
                   }`}
                 >
                   {/* Top action row */}
                   <div className="flex items-center justify-between gap-2 pb-4 border-b border-current/8">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="inline-flex items-center justify-center min-w-[2.2rem] h-8 px-2 rounded-lg bg-[#063120] text-[#f0d784] text-xs font-bold tabular-nums">
+                      <span className="inline-flex items-center justify-center min-w-[2.2rem] h-8 px-2 rounded-lg bg-[#052e24] text-[#f0d99a] text-xs font-bold tabular-nums">
                         {selectedSurah?.number}:{ayah.numberInSurah}
                       </span>
-                      <span className="text-[11px] opacity-55">
+                      <span className="text-[11px] opacity-60">
                         {uiLang === 'bn' ? `পারা ${ayah.juz} · পৃষ্ঠা ${ayah.page}` : `Juz ${ayah.juz} · Page ${ayah.page}`}
                       </span>
                       {isCurrent && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4af37] text-[#063120] font-bengali">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#d6b36a]/20 text-[#d6b36a] border border-[#d6b36a]/30 font-bengali">
                           {isPlaying
                             ? uiLang === 'bn'
                               ? 'চলছে'
@@ -980,10 +980,10 @@ export function QuranReader({
                         title={uiLang === 'bn' ? 'আয়াত শুনুন' : 'Play Ayah'}
                         className={`p-2 rounded-lg transition cursor-pointer ${
                           isCurrent && isPlaying
-                            ? 'bg-[#d4af37] text-[#063120]'
+                            ? 'bg-[#d6b36a] text-[#0b4635]'
                             : dark
-                            ? 'hover:bg-white/10 text-[#f0d784]'
-                            : 'hover:bg-[#063120]/8 text-[#0b4b33]'
+                            ? 'hover:bg-white/10 text-[#f0d99a]'
+                            : 'hover:bg-[#101b17]/8 text-[#0b4635]'
                         }`}
                       >
                         {isCurrent && isPlaying ? (
@@ -1000,10 +1000,10 @@ export function QuranReader({
                           title={uiLang === 'bn' ? 'বুকমার্ক' : 'Bookmark'}
                           className={`p-2 rounded-lg transition cursor-pointer ${
                             isBookmarked
-                              ? 'text-[#d4af37]'
+                              ? 'text-[#d6b36a]'
                               : dark
                               ? 'hover:bg-white/10 opacity-70'
-                              : 'hover:bg-[#063120]/8 opacity-70'
+                              : 'hover:bg-[#101b17]/8 opacity-70'
                           }`}
                         >
                           {isBookmarked ? (
@@ -1019,7 +1019,7 @@ export function QuranReader({
                         onClick={() => handleCopy(ayah)}
                         title={uiLang === 'bn' ? 'কপি করুন' : 'Copy Ayah'}
                         className={`p-2 rounded-lg transition cursor-pointer ${
-                          dark ? 'hover:bg-white/10 opacity-70' : 'hover:bg-[#063120]/8 opacity-70'
+                          dark ? 'hover:bg-white/10 opacity-70' : 'hover:bg-[#101b17]/8 opacity-70'
                         }`}
                       >
                         {copiedId === ayah.numberInSurah ? (
@@ -1059,10 +1059,10 @@ export function QuranReader({
                               }
                               className={`group flex flex-col items-center rounded-xl px-2 py-1 transition cursor-pointer border ${
                                 isWordSelected
-                                  ? 'bg-[#d4af37]/25 border-[#d4af37] shadow-xs'
+                                  ? 'bg-[#d6b36a]/25 border-[#d6b36a] shadow-xs'
                                   : dark
-                                  ? 'border-transparent hover:bg-white/10 hover:border-[#d4af37]/35'
-                                  : 'border-transparent hover:bg-[#063120]/6 hover:border-[#0b4b33]/25'
+                                  ? 'border-transparent hover:bg-white/10 hover:border-[#d6b36a]/35'
+                                  : 'border-transparent hover:bg-[#101b17]/6 hover:border-[#052e24]/25'
                               }`}
                             >
                               <span
@@ -1073,8 +1073,8 @@ export function QuranReader({
                                 }}
                                 className={
                                   dark
-                                    ? 'text-[#f8f3e6] group-hover:text-[#f0d784]'
-                                    : 'text-[#0b291e] group-hover:text-[#063120]'
+                                    ? 'text-[#f8f3e6] group-hover:text-[#f0d99a]'
+                                    : 'text-[#052e24] group-hover:text-[#0b4635]'
                                 }
                               >
                                 {word.arabic}
@@ -1107,7 +1107,7 @@ export function QuranReader({
                       isDark={dark}
                       fontFamily={arabicFontStack}
                       fontSize={arabicSize}
-                      color={dark ? '#f8f3e6' : '#0b291e'}
+                      color={dark ? '#f8f3e6' : '#052e24'}
                       align="right"
                       className="pt-5 pb-4"
                     />
@@ -1136,7 +1136,7 @@ export function QuranReader({
                               fontSize: `${readingPrefs.banglaSize}px`,
                               lineHeight: bnLineHeight,
                             }}
-                            className={dark ? 'text-emerald-50/92' : 'text-[#142921]'}
+                            className={dark ? 'text-emerald-50/92' : 'text-[#052e24]'}
                           >
                             {tv.segments.map((seg, idx) => {
                               const txt = cleanTranslationSegment(seg[1]);
@@ -1163,9 +1163,9 @@ export function QuranReader({
                                       }
                                       className={`tafhim-badge border ${
                                         isActive
-                                          ? 'bg-[#063120] border-[#063120] text-[#f0d784]'
+                                          ? 'bg-[#101b17] border-[#052e24] text-[#f0d99a]'
                                           : dark
-                                          ? 'bg-[#d4af37]/15 border-[#d4af37]/60 text-[#f0d784]'
+                                          ? 'bg-[#d6b36a]/15 border-[#d6b36a]/60 text-[#f0d99a]'
                                           : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f]'
                                       }`}
                                     >
@@ -1183,7 +1183,7 @@ export function QuranReader({
                             <div
                               className={`mt-3.5 rounded-xl border p-4 sm:p-5 ${
                                 dark
-                                  ? 'bg-[#061811] border-[#d4af37]/25'
+                                  ? 'bg-[#080f0d] border-[#d6b36a]/25'
                                   : 'bg-[#f0eee8] border-[#d8d2c3]'
                               }`}
                             >
@@ -1210,7 +1210,7 @@ export function QuranReader({
                                 fontFamily='"Hind Siliguri", "Noto Serif Bengali", serif'
                                 fontSize={15}
                                 textColor={dark ? '#e6efe9' : '#1e2b27'}
-                                headingColor={dark ? '#f0d784' : '#0b4b33'}
+                                headingColor={dark ? '#f0d99a' : '#0b4635'}
                               />
                             </div>
                           )}
@@ -1224,7 +1224,7 @@ export function QuranReader({
                           fontSize: `${readingPrefs.banglaSize}px`,
                           lineHeight: bnLineHeight,
                         }}
-                        className={`pb-3 ${dark ? 'text-emerald-50/90' : 'text-[#142921]'}`}
+                        className={`pb-3 ${dark ? 'text-emerald-50/90' : 'text-[#052e24]'}`}
                       >
                         {ayah.bangla}
                       </p>
@@ -1238,7 +1238,7 @@ export function QuranReader({
                         fontSize: `${readingPrefs.englishSize}px`,
                         lineHeight: enLineHeight,
                       }}
-                      className={dark ? 'text-emerald-100/70' : 'text-[#314a3f]'}
+                      className={dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/80'}
                     >
                       {ayah.english}
                     </p>
@@ -1287,7 +1287,7 @@ export function QuranReader({
           <div
             className={`relative z-10 w-full max-w-xl max-h-[86dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${cardClass}`}
           >
-            <div className="bg-[#063120] text-[#f0d784] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+            <div className="bg-[#052e24] text-[#f0d99a] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
               <h3 className="font-bold text-base font-bengali">
                 তাফহীম টীকা {toBnDigits(popupNote.marker)}
               </h3>
@@ -1303,8 +1303,8 @@ export function QuranReader({
             <div className="p-5 overflow-y-auto space-y-4 font-bengali">
               {popupNote.clauseText && (
                 <div
-                  className={`rounded-xl border-l-4 border-[#d4af37] px-4 py-2.5 italic text-[15px] ${
-                    dark ? 'bg-[#061811]' : 'bg-[#f6f2e8]'
+                  className={`rounded-lg border-l-2 border-[#d6b36a] pl-4 pr-3 py-2 italic text-[15px] ${
+                    dark ? 'bg-[#080f0d]' : 'bg-[#f8f6f0]'
                   }`}
                 >
                   “{popupNote.clauseText}”
@@ -1314,8 +1314,8 @@ export function QuranReader({
                 html={popupNote.html}
                 fontFamily='"Hind Siliguri", "Noto Serif Bengali", serif'
                 fontSize={15}
-                textColor={dark ? '#e6efe9' : '#1e2b27'}
-                headingColor={dark ? '#f0d784' : '#0b4b33'}
+                textColor={dark ? '#f5f2ea' : '#052e24'}
+                headingColor={dark ? '#f0d99a' : '#0b4635'}
               />
             </div>
           </div>

@@ -2,6 +2,18 @@
   "version": "1.1.0",
   "themes": [
     {
+      "id": "noorul-emerald",
+      "nameBn": "নূরুল এমেরাল্ড ও সোনালি",
+      "nameEn": "Noorul Emerald & Gold",
+      "bgFrom": "#052e24",
+      "bgVia": "#0b4635",
+      "bgTo": "#123d2e",
+      "accent": "#d6b36a",
+      "textColor": "#f5f2ea",
+      "subColor": "#a8b3aa",
+      "borderStyle": "classic"
+    },
+    {
       "id": "emerald-gold",
       "nameBn": "রয়েল এমেরাল্ড ও সোনালি",
       "nameEn": "Royal Emerald & Gold",
@@ -20,7 +32,7 @@
       "bgFrom": "#09131e",
       "bgVia": "#10283d",
       "bgTo": "#060e16",
-      "accent": "#d4af37",
+      "accent": "#d6b36a",
       "textColor": "#f5f3ee",
       "subColor": "#cbd8e3",
       "borderStyle": "minimal"

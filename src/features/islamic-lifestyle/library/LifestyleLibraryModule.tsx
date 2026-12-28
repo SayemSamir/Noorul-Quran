@@ -58,8 +58,8 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   return (
     <div className="space-y-5 font-bengali">
@@ -67,7 +67,7 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${card}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold">
-            <HardDrive className="w-4 h-4 text-[#d4af37]" />
+            <HardDrive className="w-4 h-4 text-[#d6b36a]" />
             <span>
               {bn
                 ? `অফলাইনে সংরক্ষিত বই: ${numLocal(offlineBooks.length, uiLang)}টি (${formatBytes(totalBytes)})`
@@ -86,7 +86,7 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
             {offlineBooks.slice(0, 4).map((m) => (
               <span
                 key={m.book.id}
-                className="px-2.5 py-1 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/25 text-[11px]"
+                className="px-2.5 py-1 rounded-lg bg-[#d6b36a]/10 border border-[#d6b36a]/25 text-[11px]"
               >
                 {m.book.title.slice(0, 28)} · {bn ? 'পৃষ্ঠা' : 'p.'} {getBookLastPage(m.book.id)}
               </span>
@@ -98,7 +98,7 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
       {/* Personal Reading Notes */}
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${card}`}>
         <h3 className="text-sm font-bold flex items-center gap-2">
-          <BookMarked className="w-4 h-4 text-[#d4af37]" />
+          <BookMarked className="w-4 h-4 text-[#d6b36a]" />
           {bn ? 'ব্যক্তিগত পাঠ নোট' : 'Personal Reading Notes'}
         </h3>
         <form onSubmit={handleAddNote} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -108,7 +108,7 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
             value={bookTitle}
             onChange={(e) => setBookTitle(e.target.value)}
             className={`rounded-xl border px-3 py-2 text-xs ${
-              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
             }`}
           />
           <input
@@ -118,12 +118,12 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             className={`sm:col-span-2 rounded-xl border px-3 py-2 text-xs ${
-              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+              dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
             }`}
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#d4af37] text-[#063120] font-bold text-xs cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#d6b36a] text-[#0b4635] font-bold text-xs cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             {bn ? 'নোট যোগ' : 'Add Note'}
@@ -137,7 +137,7 @@ export function LifestyleLibraryModule({ uiLang, dark }: LifestyleLibraryModuleP
                 className="flex items-start justify-between gap-2 rounded-lg border border-current/10 px-3 py-2 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="font-bold text-[11px] text-[#d4af37]">
+                  <p className="font-bold text-[11px] text-[#d6b36a]">
                     {n.bookTitle} <span className="font-normal opacity-60">· {n.createdAt}</span>
                   </p>
                   <p className="opacity-85 break-words">{n.note}</p>

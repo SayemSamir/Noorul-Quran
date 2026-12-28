@@ -129,14 +129,14 @@ export function PrayerAlertMonitor({ uiLang }: PrayerAlertMonitorProps) {
   if (!banner) return null;
 
   return (
-    <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[70] w-[94vw] max-w-md rounded-2xl bg-[#063120] text-[#f8f4ea] border-2 border-[#d4af37] shadow-2xl p-4 font-bengali">
+    <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[70] w-[94vw] max-w-md rounded-2xl bg-[#101b17] text-[#f5f2ea] border-2 border-[#d6b36a] shadow-2xl p-4 font-bengali">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-xl bg-[#d4af37]/20 text-[#f0d784] flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-xl bg-[#d6b36a]/20 text-[#f0d99a] flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" />
           </span>
           <div>
-            <p className="text-xs font-bold text-[#f0d784]">
+            <p className="text-xs font-bold text-[#f0d99a]">
               {banner.mode === 'adhan'
                 ? bn
                   ? 'আযান ও ওয়াক্ত অ্যালার্ট'
@@ -178,7 +178,7 @@ export function PrayerAlertMonitor({ uiLang }: PrayerAlertMonitorProps) {
           <button
             type="button"
             onClick={() => void playAdhanAudio()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d6b36a] text-[#0b4635] text-xs font-bold cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5" />
             {bn ? 'আযান শুনুন' : 'Play Adhan'}

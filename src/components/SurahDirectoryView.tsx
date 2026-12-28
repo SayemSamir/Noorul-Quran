@@ -28,12 +28,12 @@ function CleanNumberBadge({
 }) {
   return (
     <div
-      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors ${
+      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
         active
-          ? 'bg-[#d4af37] border-[#d4af37] text-[#063120] shadow-sm'
+          ? 'bg-[#d6b36a] border-[#d6b36a] text-[#052e24] shadow-sm'
           : dark
-            ? 'bg-[#123828] border-[#d4af37]/50 text-[#f5df8e]'
-            : 'bg-[#f4efe0] border-[#0b4b33]/25 text-[#063120]'
+            ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f0d99a]'
+            : 'bg-[#f8f6f0] border-black/10 text-[#052e24]'
       }`}
     >
       <span className="text-xs sm:text-[13px] font-bold leading-none tabular-nums font-bengali">
@@ -96,8 +96,8 @@ export function SurahDirectoryView({
 
   return (
     <div className="space-y-4">
-      {/* Emerald Directory Header (mirrors reference screenshot on Mobile/Tablet & scales elegantly on Desktop) */}
-      <div className="-mx-3 -mt-3 sm:mx-0 sm:mt-0 rounded-none sm:rounded-2xl overflow-hidden bg-[#0c3c2b] text-[#f8f4ea] shadow-md border-b sm:border border-[#d4af37]/30">
+      {/* Emerald Directory Header */}
+      <div className="-mx-3 -mt-3 sm:mx-0 sm:mt-0 rounded-none sm:rounded-2xl overflow-hidden bg-[#052e24] text-[#f5f2ea] shadow-sm border-b sm:border border-[#d6b36a]/25">
         <div className="px-3.5 sm:px-5 lg:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
           {/* Left: Hamburger button on Mobile/Tablet, Resume badge icon spacer on Desktop */}
           <button
@@ -108,18 +108,18 @@ export function SurahDirectoryView({
           >
             <Menu className="w-5 h-5" />
           </button>
-          <div className="hidden lg:flex items-center gap-2 shrink-0 text-xs text-emerald-100/80 font-medium">
-            <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-[#d4af37]/30 text-[#f0d784] font-bold">
+          <div className="hidden lg:flex items-center gap-2 shrink-0 text-xs text-[#a8b3aa] font-medium">
+            <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-[#d6b36a]/30 text-[#f0d99a] font-bold">
               {bn ? '১১৪ সূরা' : '114 Surahs'}
             </span>
           </div>
 
           {/* Centered Title & Subtitle */}
           <div className="text-center min-w-0 flex-1">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#e2be52] tracking-wide leading-tight truncate font-bengali">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#f0d99a] tracking-wide leading-tight truncate font-bengali">
               {bn ? 'তাফহীমুল কুরআন' : 'Tafhimul Quran'}
             </h1>
-            <p className="text-[11px] sm:text-xs text-emerald-100/85 truncate font-bengali mt-0.5">
+            <p className="text-[11px] sm:text-xs text-[#a8b3aa] truncate font-bengali mt-0.5">
               {bn ? 'সাইয়েদ আবুল আ’লা মওদূদী · ১১৪টি সূরা' : 'Complete Directory of 114 Surahs'}
             </p>
           </div>
@@ -131,7 +131,7 @@ export function SurahDirectoryView({
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search surah"
               className={`p-2 rounded-xl transition cursor-pointer ${
-                searchOpen ? 'bg-[#d4af37] text-[#063120]' : 'hover:bg-white/10 text-white'
+                searchOpen ? 'bg-[#d6b36a] text-[#052e24]' : 'hover:bg-white/10 text-white'
               }`}
             >
               {searchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
@@ -145,7 +145,7 @@ export function SurahDirectoryView({
                     ? `সর্বশেষ পঠিত: ${chaptersMap.get(lastReadSurah.number)?.n ?? lastReadSurah.englishName}`
                     : `Continue: ${lastReadSurah.englishName}`
                 }
-                className="p-2 rounded-xl hover:bg-white/10 text-[#e2be52] cursor-pointer"
+                className="p-2 rounded-xl hover:bg-white/10 text-[#f0d99a] cursor-pointer"
               >
                 <CornerDownRight className="w-5 h-5" />
               </button>
@@ -157,7 +157,7 @@ export function SurahDirectoryView({
         {(searchOpen || query || revelation !== 'all') && (
           <div className="px-3.5 sm:px-5 lg:px-6 pb-3.5 pt-1 border-t border-white/10 flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-emerald-200/70" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#a8b3aa]" />
               <input
                 type="text"
                 autoFocus={searchOpen}
@@ -168,13 +168,13 @@ export function SurahDirectoryView({
                     ? 'সূরার নাম বা নম্বর লিখুন (যেমন: ফাতিহা, ৩৬, Yaseen)...'
                     : 'Search surah name or number...'
                 }
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-emerald-100/60 focus:outline-none focus:border-[#d4af37]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-[#a8b3aa] focus:outline-none focus:border-[#d6b36a]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-100/70 hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#a8b3aa] hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -188,8 +188,8 @@ export function SurahDirectoryView({
                   onClick={() => setRevelation(r)}
                   className={`px-3 py-2 rounded-xl font-semibold transition cursor-pointer ${
                     revelation === r
-                      ? 'bg-[#d4af37] text-[#063120]'
-                      : 'bg-white/10 text-emerald-100/85 hover:bg-white/15'
+                      ? 'bg-[#d6b36a] text-[#0b4635]'
+                      : 'bg-white/10 text-[#f5f2ea]/85 hover:bg-white/15'
                   }`}
                 >
                   {r === 'all'
@@ -212,18 +212,18 @@ export function SurahDirectoryView({
 
       {/* Desktop/Tablet Subtle Filter & Resume Bar */}
       {lastReadSurah && (
-        <div className="hidden md:flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 bg-gradient-to-r from-[#063120]/95 to-[#0d4a33]/90 text-[#f8f4ea] border-[#d4af37]/30 shadow-sm">
+        <div className="hidden md:flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 bg-gradient-to-r from-[#052e24]/95 to-[#123d2e]/90 text-[#f5f2ea] border-[#d6b36a]/25 shadow-sm">
           <div className="flex items-center gap-3 min-w-0">
             <CleanNumberBadge number={lastReadSurah.number} bn={bn} dark={true} active={true} />
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-[#f0d784] font-semibold">
+              <p className="text-[11px] uppercase tracking-wider text-[#f0d99a] font-semibold">
                 {bn ? 'সর্বশেষ পঠিত সূরা' : 'Continue Reading'}
               </p>
               <p className="text-sm sm:text-base font-bold truncate font-bengali">
                 {bn
                   ? chaptersMap.get(lastReadSurah.number)?.n ?? lastReadSurah.englishName
                   : lastReadSurah.englishName}
-                <span className="font-arabic font-normal text-[#f0d784] ml-2.5 text-base">
+                <span className="font-arabic font-normal text-[#f0d99a] ml-2.5 text-base">
                   {lastReadSurah.name.replace('سُورَةُ ', '')}
                 </span>
               </p>
@@ -232,7 +232,7 @@ export function SurahDirectoryView({
           <button
             type="button"
             onClick={() => onOpenSurah(lastReadSurah)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d4af37] hover:bg-[#f0d784] text-[#063120] text-xs font-bold cursor-pointer shrink-0 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold cursor-pointer shrink-0 transition"
           >
             {bn ? 'পড়া চালিয়ে যান' : 'Resume'}
             <CornerDownRight className="w-3.5 h-3.5" />
@@ -261,11 +261,11 @@ export function SurahDirectoryView({
               className={`w-full rounded-2xl border px-3.5 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 text-left transition cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-md ${
                 dark
                   ? isLast
-                    ? 'bg-[#103325] border-[#d4af37]/60 text-[#f5efe2]'
-                    : 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2] hover:border-[#d4af37]/50 hover:bg-[#103024]'
+                    ? 'bg-[#101b17] border-[#d6b36a]/60 text-[#f5f2ea]'
+                    : 'bg-[#080f0d] border-white/8 text-[#f5f2ea] hover:border-[#d6b36a]/40 hover:bg-[#101b17]'
                   : isLast
-                    ? 'bg-[#fffaf0] border-[#c9a227] text-[#142921]'
-                    : 'bg-white border-[#e5dfd1] text-[#182922] hover:border-[#c9a227]/70 hover:bg-[#fffdf8]'
+                    ? 'bg-[#f8f6f0] border-[#d6b36a] text-[#052e24]'
+                    : 'bg-white border-black/8 text-[#052e24] hover:border-[#d6b36a]/60 hover:bg-[#f8f6f0]'
               }`}
             >
               {/* Left: Clean circular number badge + Surah Name */}
@@ -295,14 +295,14 @@ export function SurahDirectoryView({
               <div className="flex flex-col items-end justify-center shrink-0">
                 <span
                   className={`hidden md:block font-arabic text-base leading-none mb-1 ${
-                    dark ? 'text-[#f0d784]' : 'text-[#0c3c2b]'
+                    dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'
                   }`}
                 >
                   {s.name.replace('سُورَةُ ', '')}
                 </span>
                 <span
                   className={`text-xs font-medium whitespace-nowrap font-bengali ${
-                    dark ? 'text-emerald-100/65' : 'text-[#6c7571]'
+                    dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/65'
                   }`}
                 >
                   {ayahLabel}
@@ -316,7 +316,7 @@ export function SurahDirectoryView({
       {filtered.length === 0 && (
         <div
           className={`rounded-2xl border p-10 text-center text-sm opacity-75 ${
-            dark ? 'bg-[#0c261c] border-[#d4af37]/20' : 'bg-white border-[#e5dfd1]'
+            dark ? 'bg-[#101b17] border-[#d6b36a]/20' : 'bg-white border-[#e5dfd1]'
           }`}
         >
           {bn ? 'কোনো সূরা খুঁজে পাওয়া যায়নি।' : 'No matching surahs found.'}

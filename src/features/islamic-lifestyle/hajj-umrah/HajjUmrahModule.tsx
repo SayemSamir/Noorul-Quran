@@ -144,13 +144,13 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
   };
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
 
   if (loading && !data) {
     return (
       <div className="py-16 flex flex-col items-center gap-3 opacity-75">
-        <Loader2 className="w-7 h-7 animate-spin text-[#d4af37]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[#d6b36a]" />
         <p className="text-sm">{bn ? 'হজ ও উমরাহ গাইড লোড হচ্ছে...' : 'Loading Hajj & Umrah guide...'}</p>
       </div>
     );
@@ -162,7 +162,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
     <div className="space-y-5 font-bengali">
       {/* Disclaimer */}
       <div className={`rounded-2xl border p-4 text-xs leading-relaxed flex items-start gap-2.5 ${card}`}>
-        <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
+        <Info className="w-4 h-4 text-[#d6b36a] shrink-0 mt-0.5" />
         <p className="opacity-85">{bn ? data?.disclaimerBn : data?.disclaimerEn}</p>
       </div>
 
@@ -182,7 +182,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
               onClick={() => setTab(t.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer border ${
                 tab === t.id
-                  ? 'bg-[#063120] text-[#f0d784] border-[#d4af37]/50'
+                  ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/50'
                   : 'border-current/15 opacity-80 hover:opacity-100'
               }`}
             >
@@ -200,7 +200,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={bn ? 'ধাপ খুঁজুন...' : 'Search steps...'}
               className={`w-full pl-9 pr-3 py-2 rounded-xl border text-xs ${
-                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#063120]/15'
+                dark ? 'bg-black/25 border-white/15 text-white' : 'bg-white border-[#052e24]/15'
               }`}
             />
           </div>
@@ -223,7 +223,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      <span className="font-bold text-[#d4af37]">
+                      <span className="font-bold text-[#d6b36a]">
                         {bn ? `ধাপ ${numLocal(s.order, uiLang)}` : `Step ${s.order}`} ·{' '}
                         {bn ? s.dayLabelBn : s.dayLabelEn}
                       </span>
@@ -252,15 +252,15 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
                 <p className="text-xs sm:text-sm opacity-80 leading-relaxed">{s.detailsBn}</p>
 
                 {s.dua && (
-                  <div className="rounded-xl bg-[#d4af37]/10 border border-[#d4af37]/25 p-4 space-y-2">
+                  <div className="rounded-xl bg-[#d6b36a]/10 border border-[#d6b36a]/25 p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-[#d4af37]">
+                      <span className="text-[11px] font-bold text-[#d6b36a]">
                         {bn ? 'প্রমাণিত দোয়া' : 'Authentic Dua'}
                       </span>
                       <button
                         type="button"
                         onClick={() => speakArabic(s.dua!.arabic)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#d4af37] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#d6b36a] hover:underline cursor-pointer"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                         {bn ? 'শুনুন' : 'Listen'}
@@ -289,7 +289,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {data?.checklistCategories.map((cat) => (
             <section key={cat.id} className={`rounded-2xl border p-5 space-y-3 ${card}`}>
-              <h3 className="font-bold text-sm flex items-center gap-2 text-[#d4af37]">
+              <h3 className="font-bold text-sm flex items-center gap-2 text-[#d6b36a]">
                 <ClipboardCheck className="w-4 h-4" />
                 {bn ? cat.titleBn : cat.titleEn}
               </h3>

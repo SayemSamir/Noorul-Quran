@@ -185,9 +185,9 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
   }, [courses, progress.lastLessonId, bn]);
 
   const card = dark
-    ? 'bg-[#0c261c] border-[#d4af37]/20 text-[#f5efe2]'
-    : 'bg-[#fffdf8] border-[#063120]/10 text-[#142921]';
-  const subtle = dark ? 'bg-[#081b14] border-white/10' : 'bg-[#f4f0e5] border-[#063120]/10';
+    ? 'bg-[#101b17] border-[#d6b36a]/20 text-[#f5f2ea]'
+    : 'bg-[#ffffff] border-[#052e24]/10 text-[#052e24]';
+  const subtle = dark ? 'bg-[#080f0d] border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10';
   const pctDone = Math.round((progress.completedLessons.length / Math.max(1, totalLessons)) * 100);
 
   if (loading && courses.length === 0) {
@@ -219,10 +219,10 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
             onClick={() => setSection(t.id)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition cursor-pointer ${
               section === t.id
-                ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]/50'
+                ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/50'
                 : dark
                 ? 'bg-white/5 border-white/10'
-                : 'bg-white border-[#063120]/10'
+                : 'bg-white border-[#052e24]/10'
             }`}
           >
             {bn ? t.bn : t.en}
@@ -246,7 +246,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
             </div>
             <div className={`rounded-2xl border p-4 space-y-1 ${card}`}>
               <p className="text-[11px] opacity-65">{bn ? 'সর্বোচ্চ কুইজ স্কোর' : 'Best Quiz Score'}</p>
-              <p className="text-2xl font-bold tabular-nums text-[#d4af37]">
+              <p className="text-2xl font-bold tabular-nums text-[#d6b36a]">
                 {numLocal(progress.bestQuizScore, uiLang)}%
               </p>
             </div>
@@ -261,11 +261,11 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
           <div className={`rounded-2xl border p-5 space-y-2.5 ${card}`}>
             <div className="flex items-center justify-between text-sm font-semibold">
               <span>{bn ? 'সামগ্রিক অগ্রগতি' : 'Overall Progress'}</span>
-              <span className="text-[#d4af37]">{numLocal(pctDone, uiLang)}%</span>
+              <span className="text-[#d6b36a]">{numLocal(pctDone, uiLang)}%</span>
             </div>
             <div className="h-3 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#0b4b33] to-[#d4af37] transition-all"
+                className="h-full bg-gradient-to-r from-[#0b4635] to-[#d6b36a] transition-all"
                 style={{ width: `${pctDone}%` }}
               />
             </div>
@@ -284,11 +284,11 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                   key={c.id}
                   type="button"
                   onClick={() => setSection(c.id as SectionTab)}
-                  className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d4af37] transition cursor-pointer ${card}`}
+                  className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d6b36a] transition cursor-pointer ${card}`}
                 >
                   <div className="flex items-center justify-between">
-                    <GraduationCap className="w-5 h-5 text-[#d4af37]" />
-                    <span className="text-xs font-bold text-[#d4af37]">
+                    <GraduationCap className="w-5 h-5 text-[#d6b36a]" />
+                    <span className="text-xs font-bold text-[#d6b36a]">
                       {numLocal(doneCount, uiLang)}/{numLocal(c.lessons.length, uiLang)}
                     </span>
                   </div>
@@ -300,9 +300,9 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
             <button
               type="button"
               onClick={() => setSection('alphabet')}
-              className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d4af37] transition cursor-pointer ${card}`}
+              className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d6b36a] transition cursor-pointer ${card}`}
             >
-              <BookOpen className="w-5 h-5 text-[#d4af37]" />
+              <BookOpen className="w-5 h-5 text-[#d6b36a]" />
               <h3 className="font-bold text-base">{bn ? 'আরবি বর্ণমালা একাডেমি' : 'Arabic Alphabet Academy'}</h3>
               <p className="text-xs opacity-75 leading-relaxed">
                 {bn ? '২৮টি হরফ, যুক্ত রূপ ও মাখরাজসহ উচ্চারণ।' : 'All 28 letters, connected forms, and Makharij.'}
@@ -311,9 +311,9 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
             <button
               type="button"
               onClick={() => setSection('quiz')}
-              className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d4af37] transition cursor-pointer ${card}`}
+              className={`rounded-2xl border p-4 text-left space-y-2 hover:border-[#d6b36a] transition cursor-pointer ${card}`}
             >
-              <Award className="w-5 h-5 text-[#d4af37]" />
+              <Award className="w-5 h-5 text-[#d6b36a]" />
               <h3 className="font-bold text-base">{bn ? 'কুইজ ও অনুশীলন পরীক্ষা' : 'Quiz & Practice Test'}</h3>
               <p className="text-xs opacity-75 leading-relaxed">
                 {bn ? 'বর্ণমালা, তাজবীদ, কায়দা ও নামাজ বিষয়ক পরীক্ষা।' : 'Test your Arabic, Tajweed, Qaida, and Salah knowledge.'}
@@ -340,7 +340,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                     }}
                     className={`rounded-xl border p-2.5 flex flex-col items-center justify-center transition cursor-pointer ${
                       active
-                        ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37] scale-105 shadow'
+                        ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a] scale-105 shadow'
                         : subtle
                     }`}
                   >
@@ -364,7 +364,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                 <button
                   type="button"
                   onClick={() => speakArabic(selectedLetter.ar)}
-                  className="p-2.5 rounded-xl bg-[#0b4b33] text-[#f0d784] cursor-pointer"
+                  className="p-2.5 rounded-xl bg-[#101b17] text-[#f0d99a] cursor-pointer"
                   title={bn ? 'উচ্চারণ শুনুন' : 'Listen'}
                 >
                   <Volume2 className="w-4 h-4" />
@@ -372,7 +372,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
               </div>
 
               <div className={`rounded-2xl border p-6 text-center ${subtle}`}>
-                <p className="font-arabic text-6xl text-[#d4af37]">{selectedLetter.ar}</p>
+                <p className="font-arabic text-6xl text-[#d6b36a]">{selectedLetter.ar}</p>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -391,7 +391,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
               </div>
 
               <div className={`rounded-xl border p-3.5 text-xs space-y-1 ${subtle}`}>
-                <p className="font-bold text-[#d4af37]">{bn ? 'মাখরাজ (উচ্চারণ স্থান):' : 'Makhraj (Articulation):'}</p>
+                <p className="font-bold text-[#d6b36a]">{bn ? 'মাখরাজ (উচ্চারণ স্থান):' : 'Makhraj (Articulation):'}</p>
                 <p>{bn ? selectedLetter.makhrajBn : selectedLetter.makhrajEn}</p>
                 <p className="opacity-70 pt-1">
                   {bn ? 'যুক্ত হওয়ার ধরন:' : 'Connecting:'}{' '}
@@ -411,7 +411,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                 className={`w-full rounded-xl border p-3 flex items-center justify-between cursor-pointer ${subtle}`}
               >
                 <span className="text-xs font-semibold flex items-center gap-1.5">
-                  <PlayCircle className="w-4 h-4 text-[#d4af37]" />
+                  <PlayCircle className="w-4 h-4 text-[#d6b36a]" />
                   {bn ? `উদাহরণ: ${selectedLetter.exampleBn}` : `Example: ${selectedLetter.exampleBn}`}
                 </span>
                 <span className="font-arabic text-2xl">{selectedLetter.example}</span>
@@ -441,7 +441,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       done
                         ? 'bg-[#16a34a] text-white border-[#16a34a]'
-                        : 'bg-[#0b4b33]/10 border-[#0b4b33]/30 hover:bg-[#0b4b33]/20'
+                        : 'bg-[#101b17]/10 border-[#052e24]/30 hover:bg-[#101b17]/20'
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
@@ -465,7 +465,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                       key={i}
                       type="button"
                       onClick={() => speakArabic(ex.ar)}
-                      className={`rounded-xl border p-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-[#d4af37]/60 ${subtle}`}
+                      className={`rounded-xl border p-3 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-[#d6b36a]/60 ${subtle}`}
                     >
                       <span className="text-xs opacity-80">{ex.noteBn}</span>
                       <span className="font-arabic text-2xl shrink-0">{ex.ar}</span>
@@ -493,7 +493,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                     startQuiz(filtered, false);
                   }}
                   className={`px-3 py-1.5 rounded-xl border font-semibold cursor-pointer ${
-                    quizCat === cat ? 'bg-[#0b4b33] text-[#f0d784] border-[#d4af37]/50' : subtle
+                    quizCat === cat ? 'bg-[#101b17] text-[#f0d99a] border-[#d6b36a]/50' : subtle
                   }`}
                 >
                   {cat === 'all'
@@ -524,7 +524,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                 const filtered = quizCat === 'all' ? questions : questions.filter((q) => q.category === quizCat);
                 startQuiz(filtered, true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d4af37] text-[#063120] text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#d6b36a] text-[#0b4635] text-xs font-bold cursor-pointer"
             >
               <Shuffle className="w-3.5 h-3.5" />
               {bn ? 'র‍্যান্ডম মোড' : 'Randomize'}
@@ -533,7 +533,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
 
           {quizDone ? (
             <div className={`rounded-2xl border p-8 text-center space-y-4 ${card}`}>
-              <Award className="w-12 h-12 mx-auto text-[#d4af37]" />
+              <Award className="w-12 h-12 mx-auto text-[#d6b36a]" />
               <h3 className="text-2xl font-bold">
                 {bn ? 'কুইজ সম্পন্ন!' : 'Quiz Complete!'}
               </h3>
@@ -559,7 +559,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                 <button
                   type="button"
                   onClick={() => startQuiz(quizCat === 'all' ? questions : questions.filter((q) => q.category === quizCat), true)}
-                  className="px-4 py-2 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
                 >
                   {bn ? 'পুনরায় শুরু করুন' : 'Restart Quiz'}
                 </button>
@@ -570,7 +570,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
               <div className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${card}`}>
                 <div className="flex items-center justify-between text-xs opacity-70">
                   <span className="inline-flex items-center gap-1.5">
-                    <HelpCircle className="w-4 h-4 text-[#d4af37]" />
+                    <HelpCircle className="w-4 h-4 text-[#d6b36a]" />
                     {bn
                       ? `প্রশ্ন ${numLocal(quizIdx + 1, 'bn')} / ${numLocal(quizPool.length, 'bn')}`
                       : `Question ${quizIdx + 1} / ${quizPool.length}`}
@@ -586,7 +586,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
 
                 {quizPool[quizIdx].arabic && (
                   <div className={`rounded-xl border p-4 text-center ${subtle}`}>
-                    <p className="font-arabic text-4xl text-[#d4af37]">{quizPool[quizIdx].arabic}</p>
+                    <p className="font-arabic text-4xl text-[#d6b36a]">{quizPool[quizIdx].arabic}</p>
                   </div>
                 )}
 
@@ -620,7 +620,7 @@ export function IslamicLearningModule({ uiLang, dark }: IslamicLearningModulePro
                     <button
                       type="button"
                       onClick={handleNextQuestion}
-                      className="px-5 py-2.5 rounded-xl bg-[#0b4b33] text-[#f0d784] text-xs font-bold cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-[#101b17] text-[#f0d99a] text-xs font-bold cursor-pointer"
                     >
                       {quizIdx + 1 >= quizPool.length
                         ? bn
