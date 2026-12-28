@@ -6,11 +6,11 @@
   "description": "Noorul Quran - Bangla/English Quran, Tafsir, Hadith and dual reciters app",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-static-data.mjs",
     "start": "node server.ts",
     "lint": "tsc --noEmit",
     "app:add": "npx cap add android",
-    "app:sync": "npm run build && rm -rf www && mkdir -p www www/assets www/data && cp -r dist/* www/ && cp -r assets/* www/assets/ && cp -r reciters icons www/ && cp data/tafhim.json.gz www/data/ && npx cap sync android",
+    "app:sync": "npm run build && rm -rf www && mkdir -p www www/assets www/data && cp -r dist/* www/ && cp -r assets/* www/assets/ && cp -r reciters icons www/ && npx cap sync android",
     "app:open": "npx cap open android"
   },
   "dependencies": {

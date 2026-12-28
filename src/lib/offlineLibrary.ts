@@ -1,5 +1,13 @@
 import type { LibraryBook, OfflineBookMeta } from '../types';
-import { apiUrl } from './apiBase';
+import {
+  apiUrl,
+  detectBackendAvailable,
+  isBackendAvailableSync,
+  isNativeApp,
+  markBackendUnavailable,
+  nativeHttpGetBytes,
+} from './apiBase';
+import { resolveClientDiPdfUrl } from './clientLibrary';
 
 const DB_NAME = 'noorul_quran_library_v1';
 const DB_VERSION = 1;
@@ -36,9 +44,9 @@ function makeSafeAsciiFilename(raw: string): string {
   return `${cleaned || 'islamic-book'}.pdf`;
 }
 
-function hasPdfMagicBytes(buffer: ArrayBuffer): boolean {
-  if (buffer.byteLength < 5) return false;
-  const bytes = new Uint8Array(buffer, 0, 5);
+export function hasPdfMagicBytes(buffer: ArrayBuffer | Uint8Array): boolean {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  if (bytes.byteLength < 5) return false;
   return (
     bytes[0] === 0x25 && // %
     bytes[1] === 0x50 && // P
@@ -57,7 +65,19 @@ export function buildPdfProxyUrl(pdfUrl: string, filenameSeed: string, download 
 
 export function buildCoverProxyUrl(coverUrl: string): string {
   if (!coverUrl) return '';
+  if (isNativeApp() || isBackendAvailableSync() === false) {
+    return coverUrl;
+  }
   return apiUrl(`/api/library/cover?url=${encodeURIComponent(coverUrl)}`);
+}
+
+export function getCoverCandidates(coverUrl: string): string[] {
+  if (!coverUrl) return [];
+  if (isNativeApp() || isBackendAvailableSync() === false) {
+    return [coverUrl];
+  }
+  const proxied = apiUrl(`/api/library/cover?url=${encodeURIComponent(coverUrl)}`);
+  return proxied === coverUrl ? [coverUrl] : [proxied, coverUrl];
 }
 
 export function formatBytes(bytes: number): string {
@@ -126,36 +146,40 @@ export async function getOfflinePdfBuffer(bookId: string): Promise<ArrayBuffer |
   }
 }
 
-async function resolveEffectivePdfUrl(book: LibraryBook): Promise<string> {
+export async function resolveEffectivePdfUrl(book: LibraryBook): Promise<string> {
   if (book.source === 'dawateislami' && book.slug) {
-    try {
-      const r = await fetch(
-        apiUrl(
-          `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
-        )
-      );
-      if (r.ok) {
-        const data = (await r.json()) as { pdfUrl?: string };
-        if (data.pdfUrl) return data.pdfUrl;
+    const hasBackend = await detectBackendAvailable();
+    if (hasBackend) {
+      try {
+        const r = await fetch(
+          apiUrl(
+            `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
+          )
+        );
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (r.ok && ct.includes('application/json')) {
+          const data = (await r.json()) as { pdfUrl?: string };
+          if (data.pdfUrl) return data.pdfUrl;
+        } else if (ct.includes('text/html')) {
+          markBackendUnavailable();
+        }
+      } catch {
+        // fall through to client resolve
       }
-    } catch {
-      // fall back to book.pdfUrl
     }
+    return resolveClientDiPdfUrl(book);
   }
   return book.pdfUrl;
 }
 
-export async function saveBookOffline(
-  book: LibraryBook,
+async function readResponsePdfWithProgress(
+  res: Response,
   onProgress?: (pct: number, receivedBytes: number, totalBytes: number) => void
-): Promise<OfflineBookMeta> {
-  const effectivePdfUrl = await resolveEffectivePdfUrl(book);
-  const proxyUrl = buildPdfProxyUrl(effectivePdfUrl, book.slug || book.title, false);
-  const res = await fetch(proxyUrl);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
+): Promise<ArrayBuffer> {
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('text/html') || ct.includes('application/json')) {
+    throw new Error('Unexpected non-PDF response');
   }
-
   const totalBytes = Number(res.headers.get('content-length') || 0);
   let buffer: ArrayBuffer;
 
@@ -187,6 +211,68 @@ export async function saveBookOffline(
   if (!hasPdfMagicBytes(buffer)) {
     throw new Error('Downloaded file is not a valid PDF document');
   }
+  return buffer;
+}
+
+/**
+ * Fetches raw PDF bytes cleanly across every runtime:
+ * 1) Express proxy if available
+ * 2) Direct CORS fetch (Al-Islam / iBook)
+ * 3) Capacitor native HTTP bypass on Android APK (Dawat-e-Islami / redirects)
+ */
+export async function fetchPdfBufferResilient(
+  effectivePdfUrl: string,
+  book: LibraryBook,
+  downloadFlag = false,
+  onProgress?: (pct: number, receivedBytes: number, totalBytes: number) => void
+): Promise<ArrayBuffer> {
+  const hasBackend = await detectBackendAvailable();
+
+  // 1) Server proxy when Express backend exists
+  if (hasBackend) {
+    try {
+      const proxyUrl = buildPdfProxyUrl(effectivePdfUrl, book.slug || book.title, downloadFlag);
+      const res = await fetch(proxyUrl);
+      if (res.ok) {
+        return await readResponsePdfWithProgress(res, onProgress);
+      }
+    } catch {
+      // fall back to direct fetch
+    }
+  }
+
+  // 2) Direct CORS fetch (works on Al-Islam files*.alislam.cloud & iBook *.filesusr.com)
+  try {
+    const directRes = await fetch(effectivePdfUrl);
+    if (directRes.ok) {
+      return await readResponsePdfWithProgress(directRes, onProgress);
+    }
+  } catch {
+    // CORS or network error — try Capacitor native HTTP if on Android/iOS APK
+  }
+
+  // 3) Native Capacitor HTTP (bypasses WebView CORS on Android APK)
+  if (isNativeApp()) {
+    if (onProgress) onProgress(35, 0, 0);
+    const bytes = await nativeHttpGetBytes(effectivePdfUrl);
+    if (!hasPdfMagicBytes(bytes)) {
+      throw new Error('Native HTTP payload is not a valid PDF');
+    }
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    if (onProgress) onProgress(95, copy.byteLength, copy.byteLength);
+    return copy.buffer;
+  }
+
+  throw new Error('Could not fetch PDF document');
+}
+
+export async function saveBookOffline(
+  book: LibraryBook,
+  onProgress?: (pct: number, receivedBytes: number, totalBytes: number) => void
+): Promise<OfflineBookMeta> {
+  const effectivePdfUrl = await resolveEffectivePdfUrl(book);
+  const buffer = await fetchPdfBufferResilient(effectivePdfUrl, book, false, onProgress);
 
   const meta: OfflineBookMeta = {
     book: { ...book, pdfUrl: effectivePdfUrl },
@@ -237,14 +323,7 @@ export async function downloadBookPdf(book: LibraryBook): Promise<void> {
   }
 
   const effectivePdfUrl = await resolveEffectivePdfUrl(book);
-  const res = await fetch(buildPdfProxyUrl(effectivePdfUrl, book.slug || book.title, true));
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
-  }
-  const buf = await res.arrayBuffer();
-  if (!hasPdfMagicBytes(buf)) {
-    throw new Error('Invalid PDF response');
-  }
+  const buf = await fetchPdfBufferResilient(effectivePdfUrl, book, true);
 
   const blob = new Blob([buf], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);

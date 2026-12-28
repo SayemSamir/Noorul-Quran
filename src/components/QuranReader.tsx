@@ -335,7 +335,7 @@ export function QuranReader({
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-[#101b17] text-[#f0d99a] text-xs font-bold flex items-center justify-center shrink-0">
-              {selectedSurah?.number ?? 1}
+              {selectedSurah ? (uiLang === 'bn' ? toBnDigits(selectedSurah.number) : selectedSurah.number) : 1}
             </span>
             <span className="min-w-0 text-left">
               <span className="block text-sm font-bold truncate">
@@ -343,7 +343,7 @@ export function QuranReader({
               </span>
               <span className="block text-[11px] opacity-65 truncate">
                 {selectedSurah
-                  ? `${selectedSurah.englishNameTranslation} · ${selectedSurah.numberOfAyahs} ${
+                  ? `${selectedSurah.englishNameTranslation} · ${uiLang === 'bn' ? toBnDigits(selectedSurah.numberOfAyahs) : selectedSurah.numberOfAyahs} ${
                       uiLang === 'bn' ? 'আয়াত' : 'ayahs'
                     }`
                   : ''}
@@ -508,11 +508,11 @@ export function QuranReader({
                     : uiLang === 'bn'
                     ? 'মাদানী সূরা'
                     : 'Medinan Surah'}{' '}
-                  · {selectedSurah.numberOfAyahs} {uiLang === 'bn' ? 'আয়াত' : 'Ayahs'}
+                  · {uiLang === 'bn' ? toBnDigits(selectedSurah.numberOfAyahs) : selectedSurah.numberOfAyahs} {uiLang === 'bn' ? 'আয়াত' : 'Ayahs'}
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-bold mt-1 flex items-center gap-3 flex-wrap">
                   <span>
-                    {selectedSurah.number}. {selectedSurah.englishName}
+                    {uiLang === 'bn' ? toBnDigits(selectedSurah.number) : selectedSurah.number}. {selectedSurah.englishName}
                   </span>
                   <span dir="rtl" lang="ar" className="font-arabic text-[#f0d99a] font-normal text-3xl">
                     {selectedSurah.name}

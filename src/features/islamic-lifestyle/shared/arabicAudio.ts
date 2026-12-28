@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiUrl } from '../../../lib/apiBase';
+import { apiUrl, detectBackendAvailable, isNativeApp, markBackendUnavailable, nativeHttpGetBytes } from '../../../lib/apiBase';
 import { idbGet, idbSet } from './storage';
 
 export interface ArabicAudioSnapshot {
@@ -125,11 +125,31 @@ export async function playArabicAudio(rawText: string): Promise<boolean> {
     if (cached && cached.byteLength > 128) {
       audioBuffer = cached;
     } else {
-      // 2. Fetch real MP3 from server proxy (works on every device & Android WebView)
-      const res = await fetch(apiUrl(`/api/tts/ar?text=${encodeURIComponent(clean)}`));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength < 128) throw new Error('Short audio');
+      let buf: ArrayBuffer | null = null;
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        try {
+          const res = await fetch(apiUrl(`/api/tts/ar?text=${encodeURIComponent(clean)}`));
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !ct.includes('text/html')) {
+            buf = await res.arrayBuffer();
+          } else if (ct.includes('text/html')) {
+            markBackendUnavailable();
+          }
+        } catch {
+          buf = null;
+        }
+      }
+      if (!buf && isNativeApp()) {
+        const ttsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=gtx&q=${encodeURIComponent(
+          clean.slice(0, 165)
+        )}`;
+        const bytes = await nativeHttpGetBytes(ttsUrl);
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        buf = copy.buffer;
+      }
+      if (!buf || buf.byteLength < 128) throw new Error('Short audio');
       audioBuffer = buf;
       // Save for offline playback in the background
       idbSet(idbKey, buf).catch(() => {});

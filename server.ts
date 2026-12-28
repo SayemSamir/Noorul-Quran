@@ -119,17 +119,21 @@ async function startServer() {
   app.use('/icons', express.static(path.join(rootDir, 'icons'), { maxAge: '7d' }));
 
   // Serve extracted offline gzip payloads (raw bytes so proxies never double-decompress)
+  const dataStaticOpts = {
+    maxAge: '1d',
+    setHeaders: (res: Response, filePath: string) => {
+      if (filePath.endsWith('.gz')) {
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.removeHeader('Content-Encoding');
+      }
+    },
+  };
+  app.use('/data', express.static(path.join(rootDir, 'data'), dataStaticOpts));
+  app.use('/data', express.static(path.join(rootDir, 'dist', 'data'), dataStaticOpts));
+  app.use('/pdfjs', express.static(path.join(rootDir, 'dist', 'pdfjs'), { maxAge: '7d' }));
   app.use(
-    '/data',
-    express.static(path.join(rootDir, 'data'), {
-      maxAge: '1d',
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.gz')) {
-          res.setHeader('Content-Type', 'application/octet-stream');
-          res.removeHeader('Content-Encoding');
-        }
-      },
-    })
+    '/pdfjs',
+    express.static(path.join(rootDir, 'node_modules', 'pdfjs-dist'), { maxAge: '7d' })
   );
 
   // Available local reciter portrait assets

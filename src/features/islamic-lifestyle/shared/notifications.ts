@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiUrl } from '../../../lib/apiBase';
+import { apiUrl, detectBackendAvailable, isNativeApp, markBackendUnavailable, nativeHttpGetBytes } from '../../../lib/apiBase';
 import type { CorePrayerName, DailyPrayerTimings, PrayerNotifMap } from './types';
 import { applyMinuteOffset, CORE_PRAYERS, hhmmToMinutes, PRAYER_LABELS } from './formatters';
 import { idbGet, idbSet, lsGet, lsSet } from './storage';
@@ -276,10 +276,51 @@ export async function playAdhanAudio(): Promise<boolean> {
   try {
     let buf = await idbGet<ArrayBuffer>(ADHAN_IDB_KEY);
     if (!buf || buf.byteLength < 4096) {
-      const res = await fetch(apiUrl('/api/audio/adhan'));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      buf = await res.arrayBuffer();
-      if (buf.byteLength < 4096) throw new Error('Invalid Adhan audio');
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        try {
+          const res = await fetch(apiUrl('/api/audio/adhan'));
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && !ct.includes('text/html')) {
+            buf = await res.arrayBuffer();
+          } else if (ct.includes('text/html')) {
+            markBackendUnavailable();
+          }
+        } catch {
+          buf = null;
+        }
+      }
+      if (!buf || buf.byteLength < 4096) {
+        const directSources = [
+          'https://cdn.aladhan.com/audio/adhans/a1.mp3',
+          'https://www.islamcan.com/audio/adhan/azan1.mp3',
+        ];
+        for (const src of directSources) {
+          try {
+            if (isNativeApp()) {
+              const bytes = await nativeHttpGetBytes(src);
+              if (bytes.byteLength >= 4096) {
+                const copy = new Uint8Array(bytes.byteLength);
+                copy.set(bytes);
+                buf = copy.buffer;
+                break;
+              }
+            } else {
+              const r = await fetch(src);
+              if (r.ok && !(r.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+                const arr = await r.arrayBuffer();
+                if (arr.byteLength >= 4096) {
+                  buf = arr;
+                  break;
+                }
+              }
+            }
+          } catch {
+            // try next source
+          }
+        }
+      }
+      if (!buf || buf.byteLength < 4096) throw new Error('Invalid Adhan audio');
       idbSet(ADHAN_IDB_KEY, buf).catch(() => {});
     }
 

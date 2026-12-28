@@ -14,12 +14,13 @@ import {
   X,
 } from 'lucide-react';
 import { FEATURED_ALISLAM_BOOKS } from '../data/featuredLibraryBooks';
-import { apiUrl } from '../lib/apiBase';
+import { apiUrl, detectBackendAvailable, isNativeApp, markBackendUnavailable } from '../lib/apiBase';
+import { searchClientAlislam, searchClientDi, searchClientIbook } from '../lib/clientLibrary';
 import {
-  buildCoverProxyUrl,
   downloadBookPdf,
   formatBytes,
   getBookLastPage,
+  getCoverCandidates,
   listOfflineBooks,
   removeOfflineBook,
   saveBookOffline,
@@ -118,30 +119,65 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     [offlineList]
   );
 
-  // Fetch Dawat-e-Islami live books (supports ALL languages = 7,576 books!)
+  // Fetch Dawat-e-Islami live books (server proxy OR direct CORS / CapacitorHttp)
   const fetchDiBooks = useCallback(async () => {
     setDiLoading(true);
     setDiError(null);
+    const ps = sourceTab === 'all' ? 12 : 24;
     try {
-      const params = new URLSearchParams({
-        q: searchQuery,
-        lang: langFilter,
-        category,
-        page: String(page),
-        ps: sourceTab === 'all' ? '12' : '24',
-      });
-      const r = await fetch(apiUrl(`/api/library/di/search?${params.toString()}`));
-      if (!r.ok) throw new Error('API error');
-      const data = (await r.json()) as { total: number; books: LibraryBook[] };
-      setDiBooks(data.books || []);
-      setDiTotal(data.total || 0);
-    } catch {
-      setDiError(
-        bn
-          ? 'অনলাইন লাইব্রেরির সাথে সংযোগ করা যায়নি। অফলাইন ট্যাবে সংরক্ষিত বই পড়তে পারবেন।'
-          : 'Could not reach the online library. Saved books remain available offline.'
-      );
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        const params = new URLSearchParams({
+          q: searchQuery,
+          lang: langFilter,
+          category,
+          page: String(page),
+          ps: String(ps),
+        });
+        const r = await fetch(apiUrl(`/api/library/di/search?${params.toString()}`));
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (r.ok && ct.includes('application/json')) {
+          const data = (await r.json()) as { total: number; books: LibraryBook[] };
+          setDiBooks(data.books || []);
+          setDiTotal(data.total || 0);
+          return;
+        }
+        if (ct.includes('text/html')) markBackendUnavailable();
+      }
+
+      // On native Android/iOS APK, CapacitorHttp bypasses WebView CORS
+      if (isNativeApp()) {
+        const directData = await searchClientDi({
+          q: searchQuery,
+          lang: langFilter,
+          category,
+          page,
+          ps,
+        });
+        setDiBooks(directData.books || []);
+        setDiTotal(directData.total || 0);
+        return;
+      }
+
       setDiBooks([]);
+      setDiTotal(0);
+      if (sourceTab === 'dawateislami') {
+        setDiError(
+          bn
+            ? 'ক্লাসিক অনলাইন সংগ্রহ এই ব্রাউজার মোডে সরাসরি অ্যাক্সেসযোগ্য নয়। বাংলা ও আর্কাইভ সংগ্রহ সম্পূর্ণ সচল রয়েছে।'
+            : 'Classic online catalog is not directly accessible in static browser mode. Bangla & Archive collections remain active.'
+        );
+      }
+    } catch {
+      if (sourceTab === 'dawateislami') {
+        setDiError(
+          bn
+            ? 'ক্লাসিক অনলাইন সংগ্রহের সাথে সংযোগ করা যায়নি। বাংলা ও অফলাইন সংগ্রহ দেখা যাচ্ছে।'
+            : 'Could not reach the Classic online catalog. Other collections & saved books remain available.'
+        );
+      }
+      setDiBooks([]);
+      setDiTotal(0);
     } finally {
       setDiLoading(false);
     }
@@ -153,44 +189,62 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     }
   }, [sourceTab, fetchDiBooks]);
 
-  // Fetch Al Islam Digital Library (full 1,580+ catalog with real pagination!)
+  // Fetch Al Islam Digital Library (server catalog OR featured archive catalog)
   const fetchAlislamBooks = useCallback(async () => {
     setAlislamLoading(true);
+    const effectiveLang = langFilter;
+    const ps = sourceTab === 'all' ? 6 : 18;
     try {
-      const params = new URLSearchParams({
-        q: searchQuery,
-        lang: sourceTab === 'alislam' ? langFilter : 'all',
-        page: String(page),
-        ps: sourceTab === 'all' ? '6' : '18',
-      });
-      const r = await fetch(apiUrl(`/api/library/alislam/search?${params.toString()}`));
-      if (!r.ok) throw new Error('API error');
-      const data = (await r.json()) as { total: number; books: LibraryBook[] };
-      const fetched = data.books || [];
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        const params = new URLSearchParams({
+          q: searchQuery,
+          lang: effectiveLang,
+          page: String(page),
+          ps: String(ps),
+        });
+        const r = await fetch(apiUrl(`/api/library/alislam/search?${params.toString()}`));
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (r.ok && ct.includes('application/json')) {
+          const data = (await r.json()) as { total: number; books: LibraryBook[] };
+          const fetched = data.books || [];
 
-      if (sourceTab === 'alislam' && !searchQuery && page === 1 && langFilter === 'all') {
-        const seen = new Set<string>();
-        const merged: LibraryBook[] = [];
-        for (const b of [...FEATURED_ALISLAM_BOOKS, ...fetched]) {
-          if (!seen.has(b.id)) {
-            seen.add(b.id);
-            merged.push(b);
+          if (sourceTab === 'alislam' && !searchQuery && page === 1 && langFilter === 'all') {
+            const seen = new Set<string>();
+            const merged: LibraryBook[] = [];
+            for (const b of [...FEATURED_ALISLAM_BOOKS, ...fetched]) {
+              if (!seen.has(b.id)) {
+                seen.add(b.id);
+                merged.push(b);
+              }
+            }
+            setAlislamBooks(merged);
+          } else {
+            setAlislamBooks(fetched);
           }
+          setAlislamTotal(data.total || fetched.length);
+          return;
         }
-        setAlislamBooks(merged);
-      } else {
-        setAlislamBooks(fetched);
+        if (ct.includes('text/html')) markBackendUnavailable();
       }
-      setAlislamTotal(data.total || fetched.length);
+
+      const fallback = searchClientAlislam({
+        q: searchQuery,
+        lang: effectiveLang,
+        page,
+        ps,
+      });
+      setAlislamBooks(fallback.books);
+      setAlislamTotal(fallback.total);
     } catch {
-      const q = searchQuery.toLowerCase();
-      const fallback = FEATURED_ALISLAM_BOOKS.filter(
-        (b) =>
-          (langFilter === 'all' || b.languageCode === langFilter) &&
-          (!q || b.title.toLowerCase().includes(q) || b.description.toLowerCase().includes(q))
-      );
-      setAlislamBooks(fallback);
-      setAlislamTotal(fallback.length);
+      const fallback = searchClientAlislam({
+        q: searchQuery,
+        lang: effectiveLang,
+        page,
+        ps,
+      });
+      setAlislamBooks(fallback.books);
+      setAlislamTotal(fallback.total);
     } finally {
       setAlislamLoading(false);
     }
@@ -202,9 +256,8 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     }
   }, [sourceTab, fetchAlislamBooks]);
 
-  // Fetch Bangla & English curated collection
+  // Fetch Bangla & English curated collection (server API OR offline /data/ibook-catalog.json)
   const fetchIbookBooks = useCallback(async () => {
-    // This collection only contains Bangla & English titles
     if (langFilter === 'ur' || langFilter === 'ar') {
       setIbookBooks([]);
       setIbookTotal(0);
@@ -212,21 +265,41 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       return;
     }
     setIbookLoading(true);
+    const activeCat = sourceTab === 'ibook' ? ibookCategory : '';
+    const ps = sourceTab === 'all' ? 12 : 24;
     try {
-      const params = new URLSearchParams({
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        const params = new URLSearchParams({
+          q: searchQuery,
+          lang: langFilter,
+          category: activeCat,
+          page: String(page),
+          ps: String(ps),
+        });
+        const r = await fetch(apiUrl(`/api/library/ibook/search?${params.toString()}`));
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (r.ok && ct.includes('application/json')) {
+          const data = (await r.json()) as { total: number; books: LibraryBook[] };
+          setIbookBooks(data.books || []);
+          setIbookTotal(data.total || 0);
+          return;
+        }
+        if (ct.includes('text/html')) markBackendUnavailable();
+      }
+
+      const clientRes = await searchClientIbook({
         q: searchQuery,
         lang: langFilter,
-        category: sourceTab === 'ibook' ? ibookCategory : '',
-        page: String(page),
-        ps: sourceTab === 'all' ? '6' : '24',
+        category: activeCat,
+        page,
+        ps,
       });
-      const r = await fetch(apiUrl(`/api/library/ibook/search?${params.toString()}`));
-      if (!r.ok) throw new Error('API error');
-      const data = (await r.json()) as { total: number; books: LibraryBook[] };
-      setIbookBooks(data.books || []);
-      setIbookTotal(data.total || 0);
+      setIbookBooks(clientRes.books);
+      setIbookTotal(clientRes.total);
     } catch {
       setIbookBooks([]);
+      setIbookTotal(0);
     } finally {
       setIbookLoading(false);
     }
@@ -354,9 +427,21 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             ? offlineList.length
             : diTotal + ibookTotal + alislamTotal;
 
-  const pageSize =
-    sourceTab === 'dawateislami' ? 24 : sourceTab === 'ibook' ? 24 : sourceTab === 'alislam' ? 18 : 24;
-  const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
+  const totalPages =
+    sourceTab === 'dawateislami'
+      ? Math.max(1, Math.ceil(diTotal / 24))
+      : sourceTab === 'ibook'
+        ? Math.max(1, Math.ceil(ibookTotal / 24))
+        : sourceTab === 'alislam'
+          ? Math.max(1, Math.ceil(alislamTotal / 18))
+          : sourceTab === 'offline'
+            ? 1
+            : Math.max(
+                1,
+                Math.ceil(diTotal / 12),
+                Math.ceil(ibookTotal / 12),
+                Math.ceil(alislamTotal / 6)
+              );
   const isLoading =
     (sourceTab === 'dawateislami' && diLoading) ||
     (sourceTab === 'ibook' && ibookLoading) ||
@@ -602,7 +687,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         </div>
       )}
 
-      {diError && sourceTab !== 'alislam' && sourceTab !== 'ibook' && sourceTab !== 'offline' && (
+      {diError && sourceTab === 'dawateislami' && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-300">
           {diError}
         </div>
@@ -789,8 +874,15 @@ function BookCard({
   onRemoveOffline,
   onDownload,
 }: BookCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const coverSrc = buildCoverProxyUrl(book.coverUrl);
+  const coverCandidates = useMemo(() => getCoverCandidates(book.coverUrl), [book.coverUrl]);
+  const [candidateIdx, setCandidateIdx] = useState(0);
+
+  useEffect(() => {
+    setCandidateIdx(0);
+  }, [book.id, book.coverUrl]);
+
+  const coverSrc = coverCandidates[candidateIdx] || '';
+  const imgFailed = !coverSrc;
 
   return (
     <article
@@ -812,7 +904,7 @@ function BookCard({
             alt={book.title}
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
+            onError={() => setCandidateIdx((prev) => prev + 1)}
             className="w-full h-full object-contain p-2.5 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-b from-[#0b4635] to-[#080f0d]"
           />
         ) : (

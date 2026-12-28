@@ -14,7 +14,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { SurahSummary, UiLang } from '../../../types';
-import { apiUrl } from '../../../lib/apiBase';
+import { apiUrl, detectBackendAvailable, markBackendUnavailable } from '../../../lib/apiBase';
+import { queryClientQuranRoots } from '../../../lib/clientMorphology';
 import { fetchSurahList } from '../../../lib/quranApi';
 import { loadTafhimDataset, toBnDigits, type TafhimChapter } from '../../../lib/tafhimData';
 import { fetchSurahWbw, type WbwSurahData, type WbwWord } from '../../../lib/wordByWordApi';
@@ -286,10 +287,25 @@ export function IslamicDictionaryModule({ uiLang, dark }: IslamicDictionaryModul
     const timer = setTimeout(async () => {
       setRootLoading(true);
       try {
-        const url = apiUrl(`/api/quran/dictionary/roots?q=${encodeURIComponent(rootQuery.trim())}&limit=45`);
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP');
-        const json = (await res.json()) as GlobalRootsResponse;
+        let json: GlobalRootsResponse | null = null;
+        const hasBackend = await detectBackendAvailable();
+        if (hasBackend) {
+          try {
+            const url = apiUrl(`/api/quran/dictionary/roots?q=${encodeURIComponent(rootQuery.trim())}&limit=45`);
+            const res = await fetch(url);
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && ct.includes('application/json')) {
+              json = (await res.json()) as GlobalRootsResponse;
+            } else if (ct.includes('text/html')) {
+              markBackendUnavailable();
+            }
+          } catch {
+            json = null;
+          }
+        }
+        if (!json) {
+          json = await queryClientQuranRoots(rootQuery.trim(), 45);
+        }
         if (active) setRootsData(json);
       } catch {
         // ignore transient error

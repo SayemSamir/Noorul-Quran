@@ -17,20 +17,32 @@ import {
 import * as pdfjsLib from 'pdfjs-dist';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { apiUrl } from '../lib/apiBase';
+import { detectBackendAvailable, isNativeApp } from '../lib/apiBase';
 import {
   buildPdfProxyUrl,
   downloadBookPdf,
+  fetchPdfBufferResilient,
   formatBytes,
   getBookLastPage,
   getOfflinePdfBuffer,
   removeOfflineBook,
+  resolveEffectivePdfUrl,
   saveBookOffline,
   setBookLastPage,
 } from '../lib/offlineLibrary';
 import type { LibraryBook, OfflineBookMeta, UiLang } from '../types';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+function getPdfDocAssets() {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return {
+    wasmUrl: `${origin}/pdfjs/wasm/`,
+    cMapUrl: `${origin}/pdfjs/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${origin}/pdfjs/standard_fonts/`,
+  };
+}
 
 type ReaderTint = 'light' | 'sepia' | 'night';
 
@@ -82,6 +94,7 @@ function PdfPageSheet({
     () => Math.abs(pageNumber - activePage) <= 2
   );
   const [pageAspect, setPageAspect] = useState(defaultAspect);
+  const pageAspectRef = useRef(defaultAspect);
   const [renderedKey, setRenderedKey] = useState<string>('');
   const [isRendering, setIsRendering] = useState(false);
 
@@ -160,7 +173,8 @@ function PdfPageSheet({
 
         const baseVp = page.getViewport({ scale: 1 });
         const exactAspect = baseVp.height / Math.max(1, baseVp.width);
-        if (Math.abs(exactAspect - pageAspect) > 0.02) {
+        if (Math.abs(exactAspect - pageAspectRef.current) > 0.02) {
+          pageAspectRef.current = exactAspect;
           setPageAspect(exactAspect);
         }
 
@@ -219,7 +233,6 @@ function PdfPageSheet({
     shouldUnmountCanvas,
     renderedKey,
     renderKey,
-    pageAspect,
   ]);
 
   const canvasFilter =
@@ -281,6 +294,7 @@ export function PdfBookReader({
   const [loadProgress, setLoadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loadedFromOffline, setLoadedFromOffline] = useState(false);
+  const [resolvedUrl, setResolvedUrl] = useState(book.pdfUrl);
 
   const initialPage = useMemo(() => getBookLastPage(book.id), [book.id]);
   const [activePage, setActivePage] = useState(initialPage);
@@ -299,6 +313,20 @@ export function PdfBookReader({
   const visRatiosRef = useRef<Map<number, number>>(new Map());
   const jumpedInitialRef = useRef(false);
 
+  const loadPdfFromUrl = async (url: string): Promise<PDFDocumentProxy> => {
+    const loadingTask = pdfjsLib.getDocument({
+      url,
+      rangeChunkSize: 65536 * 4,
+      ...getPdfDocAssets(),
+    });
+    loadingTask.onProgress = (p: { loaded: number; total: number }) => {
+      if (p.total > 0) {
+        setLoadProgress(Math.min(98, Math.round((p.loaded / p.total) * 100)));
+      }
+    };
+    return await loadingTask.promise;
+  };
+
   const loadDocument = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -311,7 +339,10 @@ export function PdfBookReader({
       // 1) Try IndexedDB offline copy first for instant 100% offline reading
       const offlineBuf = await getOfflinePdfBuffer(book.id);
       if (offlineBuf) {
-        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(offlineBuf) }).promise;
+        const doc = await pdfjsLib.getDocument({
+          data: new Uint8Array(offlineBuf),
+          ...getPdfDocAssets(),
+        }).promise;
         const firstPage = await doc.getPage(1);
         const vp = firstPage.getViewport({ scale: 1 });
         setDefaultAspect(vp.height / Math.max(1, vp.width));
@@ -326,37 +357,47 @@ export function PdfBookReader({
         return;
       }
 
-      // 2) Online: verify Dawat-e-Islami PDF URL if needed, then stream through safe RFC 5987 server proxy
-      let effectivePdfUrl = book.pdfUrl;
-      if (book.source === 'dawateislami' && book.slug) {
+      // 2) Resolve final PDF URL (using Express proxy when present, or client resolution on APK/static)
+      const effectivePdfUrl = await resolveEffectivePdfUrl(book);
+      setResolvedUrl(effectivePdfUrl);
+      const hasBackend = await detectBackendAvailable();
+
+      let doc: PDFDocumentProxy | null = null;
+
+      // 3A) When Express server is live, stream through safe RFC 5987 server proxy first
+      if (hasBackend) {
         try {
-          const r = await fetch(
-            apiUrl(
-              `/api/library/di/resolve?lang=${encodeURIComponent(book.languageCode)}&slug=${encodeURIComponent(book.slug)}&url=${encodeURIComponent(book.pdfUrl)}`
-            )
-          );
-          if (r.ok) {
-            const data = (await r.json()) as { pdfUrl?: string };
-            if (data.pdfUrl) effectivePdfUrl = data.pdfUrl;
-          }
+          const proxyUrl = buildPdfProxyUrl(effectivePdfUrl, book.slug || book.title, false);
+          doc = await loadPdfFromUrl(proxyUrl);
         } catch {
-          // use default URL
+          doc = null;
         }
       }
 
-      const proxyUrl = buildPdfProxyUrl(effectivePdfUrl, book.slug || book.title, false);
-      const loadingTask = pdfjsLib.getDocument({
-        url: proxyUrl,
-        rangeChunkSize: 65536 * 4,
-      });
-
-      loadingTask.onProgress = (p: { loaded: number; total: number }) => {
-        if (p.total > 0) {
-          setLoadProgress(Math.min(98, Math.round((p.loaded / p.total) * 100)));
+      // 3B) Direct URL stream (works natively for Al-Islam & all 241 iBook PDFs on mobile APK & web!)
+      if (!doc) {
+        try {
+          doc = await loadPdfFromUrl(effectivePdfUrl);
+        } catch {
+          doc = null;
         }
-      };
+      }
 
-      const doc = await loadingTask.promise;
+      // 3C) Native Capacitor HTTP fallback on Android APK (bypasses WebView CORS for Dawat-e-Islami etc.)
+      if (!doc && isNativeApp()) {
+        const buf = await fetchPdfBufferResilient(effectivePdfUrl, book, false, (pct) =>
+          setLoadProgress(pct)
+        );
+        doc = await pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          ...getPdfDocAssets(),
+        }).promise;
+      }
+
+      if (!doc) {
+        throw new Error('PDF could not be loaded');
+      }
+
       const firstPage = await doc.getPage(1);
       const vp = firstPage.getViewport({ scale: 1 });
       setDefaultAspect(vp.height / Math.max(1, vp.width));
@@ -369,8 +410,8 @@ export function PdfBookReader({
     } catch {
       setError(
         bn
-          ? 'বইটি অনলাইনে লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা পুনরায় চেষ্টা করুন।'
-          : 'Could not load this book online. Please check your connection or try again.'
+          ? 'বইটি অ্যাপের ভেতরে সরাসরি লোড করা যায়নি। পুনরায় চেষ্টা করুন অথবা নিচের বাটন থেকে PDF খুলুন।'
+          : 'Could not render this book inline. Please retry or open the PDF directly below.'
       );
     } finally {
       setLoading(false);
@@ -665,12 +706,12 @@ export function PdfBookReader({
         ) : error ? (
           <div className="h-full flex items-center justify-center p-4">
             <div className="max-w-sm rounded-2xl border border-[#d6b36a]/30 bg-black/15 p-6 text-center space-y-3">
-              <p className="text-sm font-semibold">{error}</p>
-              <div className="flex items-center justify-center gap-2">
+              <p className="text-sm font-semibold leading-relaxed">{error}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={loadDocument}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d6b36a] text-[#052e24] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#d6b36a] text-[#052e24] text-xs font-bold cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   {bn ? 'পুনরায় চেষ্টা করুন' : 'Retry'}
@@ -678,11 +719,21 @@ export function PdfBookReader({
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-white/15 text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {bn ? 'ডাউনলোড' : 'Download'}
                 </button>
+                {resolvedUrl && (
+                  <a
+                    href={resolvedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl border border-[#d6b36a]/40 text-xs font-semibold hover:bg-white/10"
+                  >
+                    {bn ? 'বাইরে PDF খুলুন' : 'Open PDF'}
+                  </a>
+                )}
               </div>
             </div>
           </div>

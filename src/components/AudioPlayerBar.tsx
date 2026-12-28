@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Reciter, SurahSummary, UiLang } from '../types';
+import { toBnDigits } from '../lib/tafhimData';
 
 type AudioMode = 'ayah' | 'surah';
 
@@ -136,11 +137,11 @@ export function AudioPlayerBar({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <p className="text-sm font-semibold truncate text-[#f0d99a]">
-                  {surah ? `${surah.number}. ${surah.englishName}` : 'Noorul Quran'}
+                  {surah ? `${uiLang === 'bn' ? toBnDigits(surah.number) : surah.number}. ${surah.englishName}` : 'Noorul Quran'}
                 </p>
                 {audioMode === 'ayah' && activeAyahNumber != null && (
                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#d6b36a]/20 text-[#f0d99a] shrink-0 tabular-nums">
-                    {activeAyahNumber}/{totalAyahs}
+                    {uiLang === 'bn' ? `${toBnDigits(activeAyahNumber)}/${toBnDigits(totalAyahs)}` : `${activeAyahNumber}/${totalAyahs}`}
                   </span>
                 )}
               </div>
@@ -306,11 +307,11 @@ export function AudioPlayerBar({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold truncate text-[#f0d99a]">
-                {surah ? `${surah.number}. ${surah.englishName}` : 'Noorul Quran'}
+                {surah ? `${uiLang === 'bn' ? toBnDigits(surah.number) : surah.number}. ${surah.englishName}` : 'Noorul Quran'}
               </p>
               {audioMode === 'ayah' && activeAyahNumber != null && (
                 <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#d6b36a]/20 text-[#f0d99a] shrink-0">
-                  {uiLang === 'bn' ? `আয়াত ${activeAyahNumber}/${totalAyahs}` : `Ayah ${activeAyahNumber}/${totalAyahs}`}
+                  {uiLang === 'bn' ? `আয়াত ${toBnDigits(activeAyahNumber)}/${toBnDigits(totalAyahs)}` : `Ayah ${activeAyahNumber}/${totalAyahs}`}
                 </span>
               )}
             </div>

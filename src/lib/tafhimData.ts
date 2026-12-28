@@ -385,6 +385,8 @@ export function getVerseBanglaPlain(dataset: TafhimDataset, globalVerseId: numbe
     .join(' ');
 }
 
+import { isNativeApp, nativeHttpGetBytes } from './apiBase';
+
 let cachedDataset: TafhimDataset | null = null;
 let cachedSurahMap: Map<number, TafhimVerse[]> | null = null;
 let inflightPromise: Promise<TafhimDataset> | null = null;
@@ -403,11 +405,32 @@ export async function loadTafhimDataset(): Promise<TafhimDataset> {
   if (inflightPromise) return inflightPromise;
 
   inflightPromise = (async () => {
-    const res = await fetch('/data/tafhim.json.gz');
-    if (!res.ok) {
-      throw new Error(`Failed to load Tafhimul Quran data (${res.status})`);
+    let buf: ArrayBuffer | null = null;
+    try {
+      const res = await fetch('/data/tafhim.json.gz');
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && !ct.includes('text/html')) {
+        buf = await res.arrayBuffer();
+      }
+    } catch {
+      buf = null;
     }
-    const buf = await res.arrayBuffer();
+
+    if ((!buf || buf.byteLength < 100) && isNativeApp()) {
+      try {
+        const bytes = await nativeHttpGetBytes('/data/tafhim.json.gz');
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        buf = copy.buffer;
+      } catch {
+        // ignore
+      }
+    }
+
+    if (!buf || buf.byteLength < 100) {
+      throw new Error('Failed to load Tafhimul Quran data');
+    }
+
     const bytes = new Uint8Array(buf);
     let jsonText: string;
 

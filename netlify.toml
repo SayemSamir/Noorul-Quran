@@ -1,6 +1,6 @@
 # Netlify deploy settings — builds the React/Vite app and bundles offline assets/data
 [build]
-  command = "npm run build && mkdir -p dist/assets dist/data && cp -r assets/* dist/assets/ && cp -r reciters icons dist/ && cp data/tafhim.json.gz dist/data/"
+  command = "npm run build && mkdir -p dist/assets dist/data && cp -r assets/* dist/assets/ && cp -r reciters icons dist/ && cp data/tafhim.json.gz data/ibook-catalog.json dist/data/"
   publish = "dist"
 
 # SPA fallback for client routes

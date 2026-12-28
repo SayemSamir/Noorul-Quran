@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Headphones, Play, Search } from 'lucide-react';
 import rehalSanctuaryImg from '../assets/images/noorul_quran_rehal_sanctuary_1798475827590.jpg';
 import type { Reciter, SurahSummary, UiLang } from '../types';
+import { toBnDigits } from '../lib/tafhimData';
 
 export interface IslamicCalligraphyHeroProps {
   uiLang: UiLang;
@@ -369,10 +370,10 @@ export function IslamicCalligraphyHero({
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[#F8F5ED] truncate">
-                          {s.number}. {s.englishName}
+                          {bn ? toBnDigits(s.number) : s.number}. {s.englishName}
                         </p>
                         <p className="text-[11px] text-[#F5F2EA]/60 truncate font-bengali">
-                          {s.englishNameTranslation} · {s.numberOfAyahs} {bn ? 'আয়াত' : 'Ayahs'}
+                          {s.englishNameTranslation} · {bn ? toBnDigits(s.numberOfAyahs) : s.numberOfAyahs} {bn ? 'আয়াত' : 'Ayahs'}
                         </p>
                       </div>
                       <span lang="ar" className="font-arabic text-lg text-[#E8CE91] shrink-0" dir="rtl">

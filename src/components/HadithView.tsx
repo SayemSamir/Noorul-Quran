@@ -19,7 +19,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { apiUrl } from '../lib/apiBase';
+import { apiUrl, detectBackendAvailable, markBackendUnavailable } from '../lib/apiBase';
+import {
+  fetchClientHadithMeta,
+  getClientBookChapterHadiths,
+  getClientSubjectChapterHadiths,
+  searchClientHadiths,
+} from '../lib/clientHadithStore';
 import { toBnDigits } from '../lib/tafhimData';
 import type { UiLang } from '../types';
 import { StandaloneHadithFallback } from './StandaloneHadithFallback';
@@ -171,7 +177,12 @@ function fetchJsonDedup<T>(url: string): Promise<T> {
   if (existing) return existing as Promise<T>;
   const promise = fetch(url)
     .then((res) => {
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!ct.includes('application/json')) {
+        if (ct.includes('text/html')) markBackendUnavailable();
+        throw new Error('Expected JSON response');
+      }
       return res.json() as Promise<T>;
     })
     .finally(() => {
@@ -181,13 +192,24 @@ function fetchJsonDedup<T>(url: string): Promise<T> {
   return promise;
 }
 
-function fetchHadithMetaCached(): Promise<HadithMetaPayload> {
+async function fetchHadithMetaCached(): Promise<HadithMetaPayload> {
   const cached = readCachedMeta();
-  if (cached) return Promise.resolve(cached);
-  return fetchJsonDedup<HadithMetaPayload>(apiUrl('/api/hadith/meta')).then((data) => {
-    writeCachedMeta(data);
-    return data;
-  });
+  if (cached) return cached;
+
+  const hasBackend = await detectBackendAvailable();
+  if (hasBackend) {
+    try {
+      const data = await fetchJsonDedup<HadithMetaPayload>(apiUrl('/api/hadith/meta'));
+      writeCachedMeta(data);
+      return data;
+    } catch {
+      // Fall back to bundled static split data
+    }
+  }
+
+  const staticMeta = await fetchClientHadithMeta();
+  writeCachedMeta(staticMeta);
+  return staticMeta;
 }
 
 function bookFeedKey(slug: string, chapterNo: number, page: number): string {
@@ -198,34 +220,56 @@ function subjectFeedKey(slug: string, chapterNo: number, page: number): string {
   return `subject:${slug}:${chapterNo}:${page}`;
 }
 
-function fetchBookChapterCached(
+async function fetchBookChapterCached(
   slug: string,
   chapterNo: number,
   page: number
 ): Promise<HadithFeedPayload> {
   const key = bookFeedKey(slug, chapterNo, page);
   const cached = feedMemoryCache.get(key);
-  if (cached) return Promise.resolve(cached);
-  const url = apiUrl(`/api/hadith/book/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
-  return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
-    feedMemoryCache.set(key, data);
-    return data;
-  });
+  if (cached) return cached;
+
+  const hasBackend = await detectBackendAvailable();
+  if (hasBackend) {
+    try {
+      const url = apiUrl(`/api/hadith/book/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
+      const data = await fetchJsonDedup<HadithFeedPayload>(url);
+      feedMemoryCache.set(key, data);
+      return data;
+    } catch {
+      // Fall back to per-book static bundle
+    }
+  }
+
+  const staticData = await getClientBookChapterHadiths(slug, chapterNo, page, 30);
+  feedMemoryCache.set(key, staticData);
+  return staticData;
 }
 
-function fetchSubjectChapterCached(
+async function fetchSubjectChapterCached(
   slug: string,
   chapterNo: number,
   page: number
 ): Promise<HadithFeedPayload> {
   const key = subjectFeedKey(slug, chapterNo, page);
   const cached = feedMemoryCache.get(key);
-  if (cached) return Promise.resolve(cached);
-  const url = apiUrl(`/api/hadith/subject/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
-  return fetchJsonDedup<HadithFeedPayload>(url).then((data) => {
-    feedMemoryCache.set(key, data);
-    return data;
-  });
+  if (cached) return cached;
+
+  const hasBackend = await detectBackendAvailable();
+  if (hasBackend) {
+    try {
+      const url = apiUrl(`/api/hadith/subject/${encodeURIComponent(slug)}/chapter/${chapterNo}?page=${page}&limit=30`);
+      const data = await fetchJsonDedup<HadithFeedPayload>(url);
+      feedMemoryCache.set(key, data);
+      return data;
+    } catch {
+      // Fall back to static subject index + book bundles
+    }
+  }
+
+  const staticData = await getClientSubjectChapterHadiths(slug, chapterNo, page, 30);
+  feedMemoryCache.set(key, staticData);
+  return staticData;
 }
 
 /** Silently pre-warms metadata and Bukhari Chapter 1 so opening Hadith is instantaneous. */
@@ -512,7 +556,7 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     };
   }, [mode, activeSubject, selectedSubjectChapter, page, uiLang, reloadNonce]);
 
-  const runSearch = (qRaw?: string, scopeRaw?: string) => {
+  const runSearch = async (qRaw?: string, scopeRaw?: string) => {
     const q = (qRaw ?? globalQuery).trim();
     const scope = scopeRaw ?? searchBookScope;
     if (!q) return;
@@ -529,20 +573,31 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
     }
 
     setSearchLoading(true);
-    fetchJsonDedup<HadithSearchPayload>(
-      apiUrl(`/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`)
-    )
-      .then((data) => {
-        const result = { items: data.items ?? [], total: data.total ?? 0 };
-        searchMemoryCache.set(cacheKey, result);
-        setSearchResults(result.items);
-        setSearchTotal(result.total);
-      })
-      .catch(() => {
-        setSearchResults([]);
-        setSearchTotal(0);
-      })
-      .finally(() => setSearchLoading(false));
+    try {
+      let data: HadithSearchPayload | null = null;
+      const hasBackend = await detectBackendAvailable();
+      if (hasBackend) {
+        try {
+          data = await fetchJsonDedup<HadithSearchPayload>(
+            apiUrl(`/api/hadith/search?q=${encodeURIComponent(q)}&book=${encodeURIComponent(scope)}&limit=40`)
+          );
+        } catch {
+          data = null;
+        }
+      }
+      if (!data) {
+        data = await searchClientHadiths(q, scope, 40);
+      }
+      const result = { items: data.items ?? [], total: data.total ?? 0 };
+      searchMemoryCache.set(cacheKey, result);
+      setSearchResults(result.items);
+      setSearchTotal(result.total);
+    } catch {
+      setSearchResults([]);
+      setSearchTotal(0);
+    } finally {
+      setSearchLoading(false);
+    }
   };
 
   const toggleBookmark = (h: HadithRecord) => {
