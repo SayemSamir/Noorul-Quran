@@ -104,35 +104,34 @@ interface SubjectRaw {
 }
 
 import { isNativeApp, nativeHttpGetBytes } from './apiBase';
-
-async function decompressGzipBytes(buffer: ArrayBuffer): Promise<string> {
-  const bytes = new Uint8Array(buffer);
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    if (typeof DecompressionStream !== 'undefined') {
-      const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
-      const ab = await new Response(stream).arrayBuffer();
-      return new TextDecoder('utf-8').decode(ab);
-    }
-    throw new Error('Gzip decompression unavailable in this browser');
-  }
-  return new TextDecoder('utf-8').decode(bytes);
-}
+import { decodeMaybeGzipText } from './gzipDecode';
 
 async function fetchStaticGzipJson<T>(path: string): Promise<T> {
+  const candidates = path.startsWith('/') ? [path, `.${path}`] : [path];
   let buf: ArrayBuffer | null = null;
-  try {
-    const res = await fetch(path);
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (res.ok && !ct.includes('text/html')) {
-      buf = await res.arrayBuffer();
+
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url);
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && !ct.includes('text/html')) {
+        const ab = await res.arrayBuffer();
+        if (ab && ab.byteLength >= 50) {
+          buf = ab;
+          break;
+        }
+      }
+    } catch {
+      // try next candidate
     }
-  } catch {
-    buf = null;
   }
 
-  if ((!buf || buf.byteLength < 50) && isNativeApp()) {
+  const hasRemoteBase = Boolean((import.meta.env.VITE_API_BASE_URL ?? '').trim());
+  if ((!buf || buf.byteLength < 50) && isNativeApp() && hasRemoteBase) {
     try {
-      const bytes = await nativeHttpGetBytes(path);
+      const base = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+      const normalized = path.startsWith('/') ? path : `/${path}`;
+      const bytes = await nativeHttpGetBytes(`${base}${normalized}`);
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
       buf = copy.buffer;
@@ -145,7 +144,7 @@ async function fetchStaticGzipJson<T>(path: string): Promise<T> {
     throw new Error(`Failed to load static Hadith JSON for ${path}`);
   }
 
-  const text = await decompressGzipBytes(buf);
+  const text = await decodeMaybeGzipText(buf);
   return JSON.parse(text) as T;
 }
 

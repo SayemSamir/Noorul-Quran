@@ -31,11 +31,17 @@ function main() {
     console.log('[static-data] Copied ibook-catalog.json');
   }
 
-  // 2) Copy tafhim.json.gz
+  // 2) Copy tafhim.json.gz AND write plain dist/data/tafhim.json (Android APK ZIP compresses it automatically,
+  //    avoiding WebViewLocalServer .gz/DecompressionStream failures across all 114 Surahs)
   const tafhimSrc = path.join(SRC_DATA, 'tafhim.json.gz');
   if (fs.existsSync(tafhimSrc)) {
-    fs.copyFileSync(tafhimSrc, path.join(OUT_DATA, 'tafhim.json.gz'));
-    console.log('[static-data] Copied tafhim.json.gz');
+    const gzBuf = fs.readFileSync(tafhimSrc);
+    fs.writeFileSync(path.join(OUT_DATA, 'tafhim.json.gz'), gzBuf);
+    const plainBuf = zlib.gunzipSync(gzBuf);
+    fs.writeFileSync(path.join(OUT_DATA, 'tafhim.json'), plainBuf);
+    console.log(
+      `[static-data] Wrote tafhim.json.gz (${(gzBuf.length / 1024 / 1024).toFixed(2)} MB) + tafhim.json (${(plainBuf.length / 1024 / 1024).toFixed(2)} MB)`
+    );
   }
 
   // 3) Gzip quran-morphology.txt -> dist/data/quran-morphology.txt.gz (~1.1MB)
@@ -182,6 +188,12 @@ function main() {
     }
   }
   console.log('[static-data] Copied pdfjs wasm, cmaps, and standard_fonts into dist/pdfjs');
+
+  const srcHadithBooks = path.join(SRC_DATA, 'hadith', 'books');
+  if (fs.existsSync(srcHadithBooks)) {
+    fs.cpSync(srcHadithBooks, OUT_HADITH_BOOKS, { recursive: true });
+    console.log('[static-data] Synchronized data/hadith/books into dist/data/hadith/books');
+  }
 
   // 6) Copy icons/ into dist/icons so static web hosts (Netlify/Vercel/GH Pages) resolve /icons/* cleanly
   const iconsSrc = path.join(ROOT, 'icons');

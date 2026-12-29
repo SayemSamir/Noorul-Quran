@@ -20,6 +20,7 @@ import {
 import {
   cleanTranslationSegment,
   getTafhimSurahVerses,
+  hasTafhimCommentary,
   loadTafhimDataset,
   loadTafhimPrefs,
   saveTafhimPrefs,
@@ -123,7 +124,10 @@ export function QuranReader({
   const [noteStyle, setNoteStyle] = useState<TafhimNoteStyle>(() => loadTafhimPrefs().noteStyle);
   const [tajweed, setTajweed] = useState<boolean>(() => loadTafhimPrefs().tajweed);
   const [activeInlineNote, setActiveInlineNote] = useState<
-    Record<number, { marker: string; clauseText: string; html: string }>
+    Record<
+      number,
+      { marker: string; clauseText: string; html: string; loading?: boolean; error?: string | null }
+    >
   >({});
   const [popupNote, setPopupNote] = useState<{
     marker: string;
@@ -195,14 +199,18 @@ export function QuranReader({
 
   // Surah 1 (Al-Fatiha) in api.alquran.cloud puts Bismillah as Ayah 1 and combines verses 6+7 into Ayah 7,
   // whereas Tafhimul Quran puts Bismillah separately ('*') and numbers Al-Hamdu as 1 through Wala ad-Dallin as 7.
-  const getTafhimEntryForAyah = (numberInSurah: number) => {
-    if (!tafhimData || !selectedSurah) return null;
-    if (selectedSurah.number === 1) {
+  const buildTafhimEntryForAyah = (
+    dataset: TafhimDataset | null,
+    surahNumber: number | undefined,
+    numberInSurah: number
+  ) => {
+    if (!dataset || !surahNumber) return null;
+    if (surahNumber === 1) {
       if (numberInSurah === 1) {
         return {
-          arabic: tafhimData.bism[0],
+          arabic: dataset.bism[0],
           segments: [
-            [1, tafhimData.bism[1], tafhimData.bism[2] || '*', tafhimData.bism[3]] as [
+            [1, dataset.bism[1], dataset.bism[2] || '*', dataset.bism[3]] as [
               number,
               string,
               string,
@@ -211,24 +219,36 @@ export function QuranReader({
           ],
         };
       }
+      const ch1Verses = getTafhimSurahVerses(dataset, 1);
       if (numberInSurah >= 2 && numberInSurah <= 6) {
-        const entry = tafhimVersesByNum.get(numberInSurah - 1);
-        return entry ? { arabic: entry.arabic, segments: entry.segments } : null;
+        const v = ch1Verses.find((x) => x.n === numberInSurah - 1);
+        return v ? { arabic: v.t, segments: dataset.expl[String(v.i)] ?? [] } : null;
       }
       if (numberInSurah === 7) {
-        const v6 = tafhimVersesByNum.get(6);
-        const v7 = tafhimVersesByNum.get(7);
+        const v6 = ch1Verses.find((x) => x.n === 6);
+        const v7 = ch1Verses.find((x) => x.n === 7);
         if (!v6 && !v7) return null;
         return {
-          arabic: [v6?.arabic, v7?.arabic].filter(Boolean).join(' '),
-          segments: [...(v6?.segments ?? []), ...(v7?.segments ?? [])],
+          arabic: [v6?.t, v7?.t].filter(Boolean).join(' '),
+          segments: [
+            ...(v6 ? dataset.expl[String(v6.i)] ?? [] : []),
+            ...(v7 ? dataset.expl[String(v7.i)] ?? [] : []),
+          ],
         };
       }
       return null;
     }
-    const entry = tafhimVersesByNum.get(numberInSurah);
-    return entry ? { arabic: entry.arabic, segments: entry.segments } : null;
+
+    if (dataset === tafhimData && surahNumber === selectedSurah?.number) {
+      const entry = tafhimVersesByNum.get(numberInSurah);
+      return entry ? { arabic: entry.arabic, segments: entry.segments } : null;
+    }
+    const verse = getTafhimSurahVerses(dataset, surahNumber).find((x) => x.n === numberInSurah);
+    return verse ? { arabic: verse.t, segments: dataset.expl[String(verse.i)] ?? [] } : null;
   };
+
+  const getTafhimEntryForAyah = (numberInSurah: number) =>
+    buildTafhimEntryForAyah(tafhimData, selectedSurah?.number, numberInSurah);
 
   const handleFootnoteClick = (
     verseKey: number,
@@ -292,11 +312,14 @@ export function QuranReader({
     }
   };
 
-  const openTafhimCombinedForAyah = (ayahNumber: number) => {
-    const tv = getTafhimEntryForAyah(ayahNumber);
-    const notedSegs = tv
-      ? tv.segments.filter((s) => String(s[2] || '').trim() && String(s[3] || '').trim())
-      : [];
+  const applyTafhimNoteFromDataset = (
+    dataset: TafhimDataset,
+    surahNumber: number,
+    ayahNumber: number
+  ) => {
+    const tv = buildTafhimEntryForAyah(dataset, surahNumber, ayahNumber);
+    // Match real commentary content even if marker string is blank (e.g. Surah 20:26 and 20:88)
+    const notedSegs = tv ? tv.segments.filter((s) => hasTafhimCommentary(s[3])) : [];
     if (notedSegs.length === 0) {
       setActiveInlineNote((prev) => ({
         ...prev,
@@ -304,6 +327,8 @@ export function QuranReader({
           marker: '',
           clauseText: '',
           html: '',
+          loading: false,
+          error: null,
         },
       }));
       return;
@@ -312,18 +337,53 @@ export function QuranReader({
       .map((s) => {
         const m = String(s[2] || '').trim();
         const h = String(s[3] || '').trim();
-        return `<h3>টীকা ${m}</h3>${h}`;
+        return m ? `<h3>টীকা ${m}</h3>${h}` : h;
       })
       .join('');
     setActiveInlineNote((prev) => ({
       ...prev,
       [ayahNumber]: {
-        marker: notedSegs.length === 1 ? String(notedSegs[0][2]).trim() : '',
+        marker: notedSegs.length === 1 ? String(notedSegs[0][2] || '').trim() : '',
         clauseText:
           notedSegs.length === 1 ? cleanTranslationSegment(notedSegs[0][1]) : '',
         html: combinedHtml,
+        loading: false,
+        error: null,
       },
     }));
+  };
+
+  const openTafhimCombinedForAyah = (ayahNumber: number) => {
+    const surahNumber = selectedSurah?.number;
+    if (!surahNumber) return;
+
+    if (tafhimData) {
+      applyTafhimNoteFromDataset(tafhimData, surahNumber, ayahNumber);
+      return;
+    }
+
+    // Dataset is still loading or previously failed: show spinner & retry loading instead of a false "not found"
+    setActiveInlineNote((prev) => ({
+      ...prev,
+      [ayahNumber]: { marker: '', clauseText: '', html: '', loading: true, error: null },
+    }));
+    void loadTafhimDataset()
+      .then((loaded) => {
+        setTafhimData(loaded);
+        applyTafhimNoteFromDataset(loaded, surahNumber, ayahNumber);
+      })
+      .catch(() => {
+        setActiveInlineNote((prev) => ({
+          ...prev,
+          [ayahNumber]: {
+            marker: '',
+            clauseText: '',
+            html: '',
+            loading: false,
+            error: 'তাফহীমুল কুরআন অফলাইন ডাটাবেস লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা অন্য তাফসীর নির্বাচন করুন।',
+          },
+        }));
+      });
   };
 
   const handleToggleBnRef = (ayahNumber: number) => {
@@ -1537,10 +1597,11 @@ export function QuranReader({
                               const txt = cleanTranslationSegment(seg[1]);
                               const marker = String(seg[2] || '').trim();
                               const html = String(seg[3] || '').trim();
-                              const hasNote = Boolean(marker && html);
+                              const hasNote = hasTafhimCommentary(html);
+                              const displayMarker = marker || '*';
                               const isActive =
                                 !!inlineNote &&
-                                inlineNote.marker === marker &&
+                                inlineNote.marker === displayMarker &&
                                 inlineNote.html === html;
                               return (
                                 <React.Fragment key={`${ayah.numberInSurah}-s-${idx}`}>
@@ -1549,11 +1610,11 @@ export function QuranReader({
                                     <button
                                       type="button"
                                       aria-expanded={isActive}
-                                      aria-label={`বাংলা তাফসীর টীকা ${marker} (${bnRefLabel})`}
-                                      title={`টীকা ${marker} — বাংলা তাফসীর দেখুন`}
+                                      aria-label={`বাংলা তাফসীর টীকা ${displayMarker} (${bnRefLabel})`}
+                                      title={`টীকা ${displayMarker} — বাংলা তাফসীর দেখুন`}
                                       onClick={() =>
                                         handleFootnoteClick(ayah.numberInSurah, {
-                                          marker,
+                                          marker: displayMarker,
                                           clauseText: txt,
                                           html,
                                         })
@@ -1566,7 +1627,7 @@ export function QuranReader({
                                           : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f] hover:bg-[#efe4c3]'
                                       }`}
                                     >
-                                      {marker}
+                                      {displayMarker}
                                     </button>
                                   )}
                                   {idx < tv.segments.length - 1 ? ' ' : ''}
@@ -1715,25 +1776,40 @@ export function QuranReader({
                             }
                             fontFamily={banglaFontStack}
                             baseFontSize={Math.max(14, readingPrefs.banglaSize - 1)}
-                            loading={Boolean(bnApi?.loading)}
-                            error={bnApi?.error ?? null}
+                            loading={Boolean(bnApi?.loading || bnInline?.loading)}
+                            error={bnApi?.error ?? bnInline?.error ?? null}
+                            errorMessage={bnInline?.error ?? undefined}
                             unavailable={
                               bnApi
                                 ? bnApi.entry?.status === 'unavailable'
-                                : Boolean(bnInline && !bnInline.html.trim())
+                                : Boolean(
+                                    bnInline &&
+                                      !bnInline.loading &&
+                                      !bnInline.error &&
+                                      !hasTafhimCommentary(bnInline.html)
+                                  )
+                            }
+                            unavailableMessage={
+                              !bnApi
+                                ? 'এই আয়াতে তাফহীমুল কুরআনে আলাদা কোনো টীকা নেই। নিচের যেকোনো যাচাইকৃত বাংলা তাফসীর থেকে ব্যাখ্যা পড়ুন:'
+                                : undefined
                             }
                             availableSources={BN_TAFSIR_SOURCES}
                             selectedSourceId={bnTafsirSourceId}
                             onChangeSource={(nextId) =>
                               handleChangeBnTafsirSource(nextId, ayah.numberInSurah)
                             }
-                            onRetry={() =>
-                              void loadExternalTafsir(
-                                'bn',
-                                bnTafsirSourceId,
-                                ayah.numberInSurah
-                              )
-                            }
+                            onRetry={() => {
+                              if (bnTafsirSourceId === 'bn-tafhim') {
+                                openTafhimCombinedForAyah(ayah.numberInSurah);
+                              } else {
+                                void loadExternalTafsir(
+                                  'bn',
+                                  bnTafsirSourceId,
+                                  ayah.numberInSurah
+                                );
+                              }
+                            }}
                             onClose={() => {
                               setActiveInlineNote((prev) => {
                                 if (!prev[ayah.numberInSurah]) return prev;

@@ -62,9 +62,14 @@ jobs:
             echo "ERROR: www/index.html still points to /src/main.tsx instead of compiled bundle!"
             exit 1
           fi
+          if [ ! -f www/data/tafhim.json ]; then
+            echo "ERROR: www/data/tafhim.json is missing! Offline Tafhimul Quran will not work in APK."
+            exit 1
+          fi
           ls -la www
           ls -la www/data
           ls -la www/data/hadith || true
+          ls -la www/data/hadith/books | wc -l || true
           ls -la www/data/islamic-lifestyle || true
           ls -la www/icons/mipmap-xxxhdpi || true
 

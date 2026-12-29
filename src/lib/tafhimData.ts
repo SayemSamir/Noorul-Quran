@@ -386,18 +386,35 @@ export function getVerseBanglaPlain(dataset: TafhimDataset, globalVerseId: numbe
 }
 
 import { isNativeApp, nativeHttpGetBytes } from './apiBase';
+import { decodeMaybeGzipText } from './gzipDecode';
 
 let cachedDataset: TafhimDataset | null = null;
 let cachedSurahMap: Map<number, TafhimVerse[]> | null = null;
 let inflightPromise: Promise<TafhimDataset> | null = null;
 
-async function decompressGzip(buffer: ArrayBuffer): Promise<string> {
-  if (typeof DecompressionStream !== 'undefined') {
-    const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const ab = await new Response(stream).arrayBuffer();
-    return new TextDecoder('utf-8').decode(ab);
+/**
+ * Returns true if a Tafhimul Quran commentary string contains real readable text
+ * (not empty HTML tags or whitespace).
+ */
+export function hasTafhimCommentary(html: string | null | undefined): boolean {
+  if (!html) return false;
+  return String(html).replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0;
+}
+
+async function tryFetchTextPayload(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok || ct.includes('text/html')) return null;
+    const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength < 100) return null;
+    const text = await decodeMaybeGzipText(buf);
+    const trimmed = text.trimStart();
+    if (!trimmed.startsWith('{')) return null;
+    return text;
+  } catch {
+    return null;
   }
-  throw new Error('This browser does not support gzip decompression.');
 }
 
 export async function loadTafhimDataset(): Promise<TafhimDataset> {
@@ -405,43 +422,45 @@ export async function loadTafhimDataset(): Promise<TafhimDataset> {
   if (inflightPromise) return inflightPromise;
 
   inflightPromise = (async () => {
-    let buf: ArrayBuffer | null = null;
-    try {
-      const res = await fetch('/data/tafhim.json.gz');
-      const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (res.ok && !ct.includes('text/html')) {
-        buf = await res.arrayBuffer();
-      }
-    } catch {
-      buf = null;
+    // 1) Prefer plain JSON first (100% reliable in Android Capacitor WebViewLocalServer, no .gz issues).
+    // 2) Fall back to gzipped bundle with native DecompressionStream + pure-JS fflate fallback.
+    const candidates = [
+      '/data/tafhim.json',
+      './data/tafhim.json',
+      '/data/tafhim.json.gz',
+      './data/tafhim.json.gz',
+    ];
+
+    let jsonText: string | null = null;
+    for (const url of candidates) {
+      jsonText = await tryFetchTextPayload(url);
+      if (jsonText) break;
     }
 
-    if ((!buf || buf.byteLength < 100) && isNativeApp()) {
+    // Only attempt CapacitorHttp native fetch when an explicit remote API base URL is configured
+    // (CapacitorHttp bypasses WebViewLocalServer and cannot read https://localhost/ bundled assets).
+    const hasRemoteBase = Boolean((import.meta.env.VITE_API_BASE_URL ?? '').trim());
+    if (!jsonText && isNativeApp() && hasRemoteBase) {
       try {
-        const bytes = await nativeHttpGetBytes('/data/tafhim.json.gz');
+        const base = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+        const bytes = await nativeHttpGetBytes(`${base}/data/tafhim.json.gz`);
         const copy = new Uint8Array(bytes.byteLength);
         copy.set(bytes);
-        buf = copy.buffer;
+        jsonText = await decodeMaybeGzipText(copy.buffer);
       } catch {
         // ignore
       }
     }
 
-    if (!buf || buf.byteLength < 100) {
+    if (!jsonText) {
       throw new Error('Failed to load Tafhimul Quran data');
     }
 
-    const bytes = new Uint8Array(buf);
-    let jsonText: string;
-
-    // If proxy already decompressed it, first byte is '{' (0x7b); otherwise gzip magic 0x1f 0x8b.
-    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-      jsonText = await decompressGzip(buf);
-    } else {
-      jsonText = new TextDecoder('utf-8').decode(bytes);
+    const data = JSON.parse(jsonText) as TafhimDataset;
+    if (!data || !Array.isArray(data.verses) || !data.expl) {
+      throw new Error('Invalid Tafhimul Quran dataset');
     }
 
-    const data = JSON.parse(jsonText) as TafhimDataset;
     cachedDataset = data;
     const map = new Map<number, TafhimVerse[]>();
     for (const v of data.verses) {

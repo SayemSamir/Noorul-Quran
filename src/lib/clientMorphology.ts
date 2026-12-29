@@ -51,26 +51,36 @@ function normalizeArabicForDict(input: string): string {
     .trim();
 }
 
+import { decodeMaybeGzipText } from './gzipDecode';
+
 async function fetchMorphologyText(): Promise<string> {
-  try {
-    const gzRes = await fetch('/data/quran-morphology.txt.gz');
-    if (gzRes.ok && !(gzRes.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
-      const buf = await gzRes.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      if (bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
-        const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-        const ab = await new Response(stream).arrayBuffer();
-        return new TextDecoder('utf-8').decode(ab);
+  const candidates = ['/data/quran-morphology.txt.gz', './data/quran-morphology.txt.gz'];
+  for (const url of candidates) {
+    try {
+      const gzRes = await fetch(url);
+      if (gzRes.ok && !(gzRes.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+        const buf = await gzRes.arrayBuffer();
+        if (buf.byteLength > 100) {
+          return await decodeMaybeGzipText(buf);
+        }
       }
-      return new TextDecoder('utf-8').decode(bytes);
+    } catch {
+      // try next candidate
     }
-  } catch {
-    // try uncompressed text fallback
   }
 
-  const txtRes = await fetch('/data/quran-morphology.txt');
-  if (!txtRes.ok) throw new Error(`HTTP ${txtRes.status}`);
-  return txtRes.text();
+  for (const url of ['/data/quran-morphology.txt', './data/quran-morphology.txt']) {
+    try {
+      const txtRes = await fetch(url);
+      if (txtRes.ok && !(txtRes.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+        return txtRes.text();
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+
+  throw new Error('Failed to load Quran morphology data');
 }
 
 async function ensureClientRootIndex(): Promise<ClientGlobalRootIndex> {

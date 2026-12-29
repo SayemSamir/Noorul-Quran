@@ -36,6 +36,8 @@ export interface AyahTafsirPanelProps {
   loading?: boolean;
   error?: string | null;
   unavailable?: boolean;
+  unavailableMessage?: string;
+  errorMessage?: string;
   availableSources?: TafsirSourceMeta[];
   selectedSourceId?: string;
   onChangeSource?: (sourceId: string) => void;
@@ -119,6 +121,8 @@ export function AyahTafsirPanel({
   loading = false,
   error = null,
   unavailable = false,
+  unavailableMessage,
+  errorMessage,
   availableSources,
   selectedSourceId,
   onChangeSource,
@@ -357,9 +361,10 @@ export function AyahTafsirPanel({
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <p className={isBn ? 'font-bengali' : ''}>
-                {isBn
-                  ? 'তাফসীর লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
-                  : 'Unable to load this Tafsir commentary right now. Please check your connection and try again.'}
+                {errorMessage ||
+                  (isBn
+                    ? 'তাফসীর লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'
+                    : 'Unable to load this Tafsir commentary right now. Please check your connection and try again.')}
               </p>
             </div>
             {onRetry && (
@@ -376,11 +381,41 @@ export function AyahTafsirPanel({
         )}
 
         {!loading && !error && unavailable && (
-          <p className={`text-sm opacity-70 py-3 ${isBn ? 'font-bengali' : ''}`}>
-            {isBn
-              ? 'এই আয়াতের জন্য নির্বাচিত তাফসীর গ্রন্থে কোনো ব্যাখ্যা পাওয়া যায়নি। অন্য কোনো তাফসীর নির্বাচন করে দেখুন।'
-              : 'No separate commentary is available for this verse in the selected Tafsir source. Try switching to another verified source above.'}
-          </p>
+          <div className="space-y-2.5 py-2">
+            <p className={`text-sm opacity-75 leading-relaxed ${isBn ? 'font-bengali' : ''}`}>
+              {unavailableMessage ||
+                (isBn
+                  ? 'এই আয়াতের জন্য নির্বাচিত তাফসীর গ্রন্থে আলাদা কোনো ব্যাখ্যা পাওয়া যায়নি। নিচের যেকোনো যাচাইকৃত তাফসীর থেকে দেখুন:'
+                  : 'No separate commentary is available for this verse in the selected Tafsir source. Switch to another verified source below:')}
+            </p>
+            {availableSources && onChangeSource && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {availableSources
+                  .filter((src) => src.id !== selectedSourceId)
+                  .slice(0, 3)
+                  .map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      onClick={() => {
+                        setExpanded(false);
+                        onChangeSource(src.id);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                        isBn ? 'font-bengali' : ''
+                      } ${
+                        dark
+                          ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f0d99a] hover:bg-[#172721]'
+                          : 'bg-white border-[#052e24]/20 text-[#052e24] hover:bg-[#eef4f1]'
+                      }`}
+                    >
+                      <BookOpen className="w-3 h-3 shrink-0 opacity-75" />
+                      <span>{src.shortName}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
         )}
 
         {!loading && !error && !unavailable && visibleHtml && (
