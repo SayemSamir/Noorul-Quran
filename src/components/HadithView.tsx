@@ -27,6 +27,7 @@ import {
   searchClientHadiths,
 } from '../lib/clientHadithStore';
 import { toBnDigits } from '../lib/tafhimData';
+import { registerBackHandler } from '../lib/backNavigation';
 import type { UiLang } from '../types';
 import { StandaloneHadithFallback } from './StandaloneHadithFallback';
 
@@ -380,6 +381,42 @@ export function HadithView({ uiLang, dark }: HadithViewProps) {
   const [expandedExpl, setExpandedExpl] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<SavedHadithBookmark[]>(() => loadBookmarks());
+
+  // Back handler for mobile sidebar
+  useEffect(() => {
+    if (!sidebarOpenMobile) return;
+    return registerBackHandler(() => {
+      setSidebarOpenMobile(false);
+      return true;
+    }, 20);
+  }, [sidebarOpenMobile]);
+
+  // Back handler for Books Overview modal
+  useEffect(() => {
+    if (!showBooksOverview) return;
+    return registerBackHandler(() => {
+      setShowBooksOverview(false);
+      return true;
+    }, 20);
+  }, [showBooksOverview]);
+
+  // Back handler for Book Intro modal
+  useEffect(() => {
+    if (!showBookIntro) return;
+    return registerBackHandler(() => {
+      setShowBookIntro(false);
+      return true;
+    }, 20);
+  }, [showBookIntro]);
+
+  // Back handler when viewing a specific Subject Chapter
+  useEffect(() => {
+    if (selectedSubjectChapter === null) return;
+    return registerBackHandler(() => {
+      setSelectedSubjectChapter(null);
+      return true;
+    }, 15);
+  }, [selectedSubjectChapter]);
 
   const activeBook = useMemo(
     () => books.find((b) => b.slug === selectedBookSlug) ?? books[0] ?? null,

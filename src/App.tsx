@@ -44,27 +44,74 @@ import {
   type OfflineSurahMeta,
 } from './lib/offlineAudio';
 import {
+  fetchChapterAudioWithTimings,
   fetchSurahAyahs,
   fetchSurahList,
   getAyahAudioUrl,
+  getSurahFallbackAudioUrls,
   resolveSurahAudioUrl,
+  setCachedSurahDuration,
 } from './lib/quranApi';
+import {
+  addItemToCustomPlaylist,
+  clearListeningHistory,
+  createCustomPlaylist,
+  deleteCustomPlaylist,
+  loadAudioVolume,
+  loadCustomPlaylists,
+  loadFavoriteReciterIds,
+  loadFavoriteSurahNumbers,
+  loadListeningHistory,
+  loadPlaybackCheckpoint,
+  recordListeningHistory,
+  removeItemFromCustomPlaylist,
+  reorderCustomPlaylistItems,
+  saveAudioVolume,
+  savePlaybackCheckpoint,
+  toggleFavoriteReciterId,
+  toggleFavoriteSurahNumber,
+} from './lib/audioLibrary';
+import { getAvailableSurahNumbers, isSurahAvailableForReciter } from './lib/reciterProfiles';
 import { loadReadingPrefs, saveReadingPrefs, type ReadingPrefs } from './lib/readingPrefs';
+import {
+  initBackNavigation,
+  registerBackHandler,
+  setDefaultBackFallback,
+} from './lib/backNavigation';
 import type {
   AppTab,
+  AudioQueueItem,
+  AudioRepeatMode,
   AyahItem,
+  AyahRepeatRange,
   Bookmark as BookmarkType,
+  CustomAudioPlaylist,
+  ListeningHistoryEntry,
+  PlaybackCheckpoint,
   ReadingTheme,
   Reciter,
   SurahSummary,
   UiLang,
+  VerseTimingSegment,
 } from './types';
 
 const STORAGE_BOOKMARKS = 'noorul_quran_bookmarks_v1';
 const STORAGE_PREFS = 'noorul_quran_prefs_v1';
 
+const STORAGE_TAB = 'noorul_quran_active_tab_v1';
+
 export default function App() {
-  const [tab, setTab] = useState<AppTab>('quran');
+  const [tab, setTab] = useState<AppTab>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_TAB) as AppTab | null;
+      if (saved && ['quran', 'reciters', 'hadith', 'library', 'lifestyle', 'bookmarks'].includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'quran';
+  });
   const [uiLang, setUiLang] = useState<UiLang>('bn');
   const [theme, setTheme] = useState<ReadingTheme>('light');
   const [arabicSize, setArabicSize] = useState<number>(30);
@@ -90,7 +137,30 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const [repeatOne, setRepeatOne] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<AudioRepeatMode>('none');
+  const repeatOne = repeatMode === 'ayah' || repeatMode === 'surah';
+  const [volume, setVolume] = useState<number>(() => loadAudioVolume().volume);
+  const [isMuted, setIsMuted] = useState<boolean>(() => loadAudioVolume().muted);
+  const [queue, setQueue] = useState<AudioQueueItem[]>([]);
+  const [queueIndex, setQueueIndex] = useState<number>(-1);
+  const [sleepTimerEndsAt, setSleepTimerEndsAt] = useState<number | null>(null);
+  const [ayahRepeatRange, setAyahRepeatRange] = useState<AyahRepeatRange | null>(null);
+  const [chapterTimestamps, setChapterTimestamps] = useState<VerseTimingSegment[]>([]);
+  const [favoriteReciterIds, setFavoriteReciterIds] = useState<string[]>(() =>
+    loadFavoriteReciterIds()
+  );
+  const [favoriteSurahNumbers, setFavoriteSurahNumbers] = useState<number[]>(() =>
+    loadFavoriteSurahNumbers()
+  );
+  const [listeningHistory, setListeningHistory] = useState<ListeningHistoryEntry[]>(() =>
+    loadListeningHistory()
+  );
+  const [customPlaylists, setCustomPlaylists] = useState<CustomAudioPlaylist[]>(() =>
+    loadCustomPlaylists()
+  );
+  const [checkpoint, setCheckpoint] = useState<PlaybackCheckpoint | null>(() =>
+    loadPlaybackCheckpoint()
+  );
 
   const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => loadReadingPrefs());
   const [offlineItems, setOfflineItems] = useState<OfflineSurahMeta[]>([]);
@@ -115,6 +185,10 @@ export default function App() {
   const activeObjectUrlRef = useRef<string | null>(null);
   const helpMenuRef = useRef<HTMLDivElement | null>(null);
   const helpMenuHoverTsRef = useRef<number>(0);
+  const fallbackTriedRef = useRef<Set<string>>(new Set());
+  const lastCheckpointSaveRef = useRef<number>(0);
+  const pendingSeekRef = useRef<number | null>(null);
+  const checkpointRestoredRef = useRef(false);
   const activeReciter = activeSlot === 'primary' ? primaryReciter : secondaryReciter;
   const dark = theme === 'dark';
 
@@ -122,6 +196,61 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = uiLang;
   }, [uiLang]);
+
+  // Initialize Capacitor backButton and Web popstate navigation
+  useEffect(() => {
+    initBackNavigation();
+  }, []);
+
+  // Back handler for mobile AppDrawer
+  useEffect(() => {
+    if (!drawerOpen) return;
+    return registerBackHandler(() => {
+      setDrawerOpen(false);
+      return true;
+    }, 25);
+  }, [drawerOpen]);
+
+  // Back handler for Offline Audio Manager modal
+  useEffect(() => {
+    if (!offlineManagerOpen) return;
+    return registerBackHandler(() => {
+      setOfflineManagerOpen(false);
+      return true;
+    }, 25);
+  }, [offlineManagerOpen]);
+
+  // Back handler for active Info Modal
+  useEffect(() => {
+    if (!activeInfoPage) return;
+    return registerBackHandler(() => {
+      setActiveInfoPage(null);
+      return true;
+    }, 25);
+  }, [activeInfoPage]);
+
+  // Back handler for desktop Help & Info dropdown
+  useEffect(() => {
+    if (!helpMenuOpen) return;
+    return registerBackHandler(() => {
+      setHelpMenuOpen(false);
+      return true;
+    }, 20);
+  }, [helpMenuOpen]);
+
+  // Default fallback navigation when hardware back button or side-swipe gesture occurs
+  useEffect(() => {
+    setDefaultBackFallback(() => {
+      if (tab === 'quran') {
+        if (quranViewMode === 'reader') {
+          setQuranViewMode('directory');
+          return true;
+        }
+      }
+      return false;
+    });
+    return () => setDefaultBackFallback(null);
+  }, [tab, quranViewMode]);
 
   // Close desktop Help & Info dropdown on outside click or Escape
   useEffect(() => {
@@ -169,6 +298,7 @@ export default function App() {
   // Persist preferences
   useEffect(() => {
     try {
+      localStorage.setItem(STORAGE_TAB, tab);
       localStorage.setItem(
         STORAGE_PREFS,
         JSON.stringify({
@@ -182,7 +312,7 @@ export default function App() {
     } catch {
       // ignore quota errors
     }
-  }, [uiLang, theme, arabicSize, primaryReciter.id, secondaryReciter.id]);
+  }, [tab, uiLang, theme, arabicSize, primaryReciter.id, secondaryReciter.id]);
 
   // Sync Tailwind dark:* utilities with the active app theme
   useEffect(() => {
@@ -219,11 +349,25 @@ export default function App() {
     };
   }, [refreshOfflineItems]);
 
-  // Load 114 surahs on mount
+  // Load 114 surahs on mount and hydrate saved playback checkpoint metadata (without auto-playing)
   useEffect(() => {
     fetchSurahList()
       .then((list) => {
         setSurahs(list);
+        const cp = !checkpointRestoredRef.current ? loadPlaybackCheckpoint() : null;
+        if (cp) {
+          checkpointRestoredRef.current = true;
+          const cpSurah = list.find((s) => s.number === cp.surahNumber);
+          const cpReciter = RECITERS.find((r) => r.id === cp.reciterId);
+          if (cpSurah) {
+            setSelectedSurah(cpSurah);
+            setPlayingSurah(cpSurah);
+            setAudioMode(cp.audioMode);
+            if (cp.ayahNumber) setActiveAyahNumber(cp.ayahNumber);
+            if (cpReciter) setPrimaryReciter(cpReciter);
+            return;
+          }
+        }
         setSelectedSurah(list[0] ?? null);
         setPlayingSurah(list[0] ?? null);
       })
@@ -263,12 +407,16 @@ export default function App() {
   }, [selectedSurah]);
 
   const startAudioSrc = useCallback(
-    async (src: string, offlineKey?: string) => {
+    async (src: string, offlineKey?: string, resumeAtSec?: number) => {
       const el = audioRef.current;
       if (!el) return;
       setAudioError(null);
       setAudioLoading(true);
       setPlayerVisible(true);
+      pendingSeekRef.current =
+        typeof resumeAtSec === 'number' && Number.isFinite(resumeAtSec) && resumeAtSec > 0
+          ? resumeAtSec
+          : null;
 
       let finalSrc = src;
       let usedOffline = false;
@@ -291,6 +439,8 @@ export default function App() {
       setPlayingFromOffline(usedOffline);
       el.src = finalSrc;
       el.playbackRate = playbackRate;
+      el.volume = volume;
+      el.muted = isMuted;
       try {
         await el.play();
         setIsPlaying(true);
@@ -309,62 +459,95 @@ export default function App() {
         setAudioLoading(false);
       }
     },
-    [playbackRate, uiLang]
+    [playbackRate, volume, isMuted, uiLang]
+  );
+
+  const playFullSurahWithReciter = useCallback(
+    async (surah: SurahSummary, reciter: Reciter, resumeAtSec?: number) => {
+      if (!isSurahAvailableForReciter(reciter, surah.number)) {
+        setAudioLoading(false);
+        setIsPlaying(false);
+        setPlayerVisible(true);
+        setAudioError(
+          uiLang === 'bn'
+            ? `${reciter.nameBn || reciter.name}-এর সংগ্রহে সূরা ${surah.englishName} উপলব্ধ নেই।`
+            : `Surah ${surah.englishName} is not available in ${reciter.name}'s verified collection.`
+        );
+        return;
+      }
+      fallbackTriedRef.current = new Set();
+      setPlayingSurah(surah);
+      setAudioMode('surah');
+      setActiveAyahNumber(null);
+      setChapterTimestamps([]);
+      setAudioLoading(true);
+      setPlayerVisible(true);
+      setListeningHistory(
+        recordListeningHistory({
+          reciterId: reciter.id,
+          reciterName: reciter.name,
+          surahNumber: surah.number,
+          surahName: surah.englishName,
+          audioMode: 'surah',
+          ayahNumber: null,
+        })
+      );
+      const surahKey = buildSurahAudioKey(reciter.id, surah.number);
+      try {
+        const cachedBlob = await getOfflineAudioBlob(surahKey);
+        if (cachedBlob) {
+          // Warm real verse timestamps in background if online Quran.com reciter
+          if (reciter.source === 'qurancom' && reciter.quranComId) {
+            fetchChapterAudioWithTimings(reciter, surah.number)
+              .then((payload) => {
+                if (payload.timestamps.length > 0) setChapterTimestamps(payload.timestamps);
+              })
+              .catch(() => {});
+          }
+          await startAudioSrc('', surahKey, resumeAtSec);
+          return;
+        }
+        const payload = await fetchChapterAudioWithTimings(reciter, surah.number);
+        fallbackTriedRef.current.add(payload.url);
+        setChapterTimestamps(payload.timestamps);
+        await startAudioSrc(payload.url, surahKey, resumeAtSec);
+      } catch {
+        setAudioLoading(false);
+        setAudioError(
+          uiLang === 'bn'
+            ? 'সূরা অডিও লিংক লোড করা যায়নি।'
+            : 'Could not resolve Surah audio URL.'
+        );
+      }
+    },
+    [startAudioSrc, uiLang]
   );
 
   const playAyahWithReciter = useCallback(
     (ayah: AyahItem, surah: SurahSummary, reciter: Reciter) => {
       if (!reciter.supportsAyahAudio) {
-        setPlayingSurah(surah);
-        setAudioMode('surah');
-        setActiveAyahNumber(null);
-        setAudioLoading(true);
-        setPlayerVisible(true);
-        const surahKey = buildSurahAudioKey(reciter.id, surah.number);
-        getOfflineAudioBlob(surahKey)
-          .then((blob) => {
-            if (blob) return startAudioSrc('', surahKey);
-            return resolveSurahAudioUrl(reciter, surah.number).then((url) =>
-              startAudioSrc(url, surahKey)
-            );
-          })
-          .catch(() => {
-            setAudioLoading(false);
-            setAudioError('Could not resolve Surah audio URL.');
-          });
+        void playFullSurahWithReciter(surah, reciter);
         return;
       }
+      fallbackTriedRef.current = new Set();
       setPlayingSurah(surah);
       setActiveAyahNumber(ayah.numberInSurah);
       setAudioMode('ayah');
+      setChapterTimestamps([]);
+      setListeningHistory(
+        recordListeningHistory({
+          reciterId: reciter.id,
+          reciterName: reciter.name,
+          surahNumber: surah.number,
+          surahName: surah.englishName,
+          audioMode: 'ayah',
+          ayahNumber: ayah.numberInSurah,
+        })
+      );
       const ayahKey = buildAyahAudioKey(reciter.id, ayah.number);
       void startAudioSrc(getAyahAudioUrl(reciter, ayah.number), ayahKey);
     },
-    [startAudioSrc]
-  );
-
-  const playFullSurahWithReciter = useCallback(
-    async (surah: SurahSummary, reciter: Reciter) => {
-      setPlayingSurah(surah);
-      setAudioMode('surah');
-      setActiveAyahNumber(null);
-      setAudioLoading(true);
-      setPlayerVisible(true);
-      const surahKey = buildSurahAudioKey(reciter.id, surah.number);
-      try {
-        const cachedBlob = await getOfflineAudioBlob(surahKey);
-        if (cachedBlob) {
-          await startAudioSrc('', surahKey);
-          return;
-        }
-        const url = await resolveSurahAudioUrl(reciter, surah.number);
-        await startAudioSrc(url, surahKey);
-      } catch {
-        setAudioLoading(false);
-        setAudioError('Could not resolve Surah audio URL.');
-      }
-    },
-    [startAudioSrc]
+    [startAudioSrc, playFullSurahWithReciter]
   );
 
   const handleTogglePlay = useCallback(() => {
@@ -399,7 +582,45 @@ export default function App() {
     playFullSurahWithReciter,
   ]);
 
+  const playQueueItem = useCallback(
+    (item: AudioQueueItem, nextIdx: number) => {
+      const targetSurah = surahs.find((s) => s.number === item.surahNumber);
+      const targetReciter = RECITERS.find((r) => r.id === item.reciterId) ?? activeReciter;
+      if (!targetSurah) return;
+      setQueueIndex(nextIdx);
+      setSelectedSurah(targetSurah);
+      if (targetReciter.id !== activeReciter.id) {
+        setPrimaryReciter(targetReciter);
+        setActiveSlot('primary');
+      }
+      if (item.audioMode === 'ayah' && item.ayahNumberInSurah && targetReciter.supportsAyahAudio) {
+        fetchSurahAyahs(targetSurah.number)
+          .then((list) => {
+            const ayah = list.find((a) => a.numberInSurah === item.ayahNumberInSurah) ?? list[0];
+            if (ayah) playAyahWithReciter(ayah, targetSurah, targetReciter);
+          })
+          .catch(() => void playFullSurahWithReciter(targetSurah, targetReciter));
+      } else {
+        void playFullSurahWithReciter(targetSurah, targetReciter);
+      }
+    },
+    [surahs, activeReciter, playAyahWithReciter, playFullSurahWithReciter]
+  );
+
   const handleNext = useCallback(() => {
+    // Advance active queue first when populated
+    if (queue.length > 0 && queueIndex >= 0) {
+      const nextQueueIdx = queueIndex + 1;
+      if (nextQueueIdx < queue.length) {
+        playQueueItem(queue[nextQueueIdx], nextQueueIdx);
+        return;
+      }
+      if (repeatMode === 'playlist') {
+        playQueueItem(queue[0], 0);
+        return;
+      }
+    }
+
     const targetSurah = playingSurah ?? selectedSurah;
     if (!targetSurah) return;
     if (audioMode === 'ayah' && ayahs.length > 0 && activeAyahNumber !== null) {
@@ -409,12 +630,25 @@ export default function App() {
         return;
       }
     }
-    const nextSurah = surahs.find((s) => s.number === targetSurah.number + 1);
+    // Skip unavailable Surahs for partial-collection reciters (e.g. Hazza Al-Balushi)
+    const nextSurah = surahs.find(
+      (s) => s.number > targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+    );
     if (nextSurah) {
       setSelectedSurah(nextSurah);
-      playFullSurahWithReciter(nextSurah, activeReciter);
+      void playFullSurahWithReciter(nextSurah, activeReciter);
+    } else if (repeatMode === 'playlist') {
+      const firstAvailable = surahs.find((s) => isSurahAvailableForReciter(activeReciter, s.number));
+      if (firstAvailable) {
+        setSelectedSurah(firstAvailable);
+        void playFullSurahWithReciter(firstAvailable, activeReciter);
+      }
     }
   }, [
+    queue,
+    queueIndex,
+    repeatMode,
+    playQueueItem,
     playingSurah,
     selectedSurah,
     audioMode,
@@ -427,6 +661,11 @@ export default function App() {
   ]);
 
   const handlePrev = useCallback(() => {
+    if (queue.length > 0 && queueIndex > 0) {
+      playQueueItem(queue[queueIndex - 1], queueIndex - 1);
+      return;
+    }
+
     const targetSurah = playingSurah ?? selectedSurah;
     if (!targetSurah) return;
     if (audioMode === 'ayah' && ayahs.length > 0 && activeAyahNumber !== null) {
@@ -436,12 +675,18 @@ export default function App() {
         return;
       }
     }
-    const prevSurah = surahs.find((s) => s.number === targetSurah.number - 1);
+    const prevCandidates = surahs.filter(
+      (s) => s.number < targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+    );
+    const prevSurah = prevCandidates[prevCandidates.length - 1];
     if (prevSurah) {
       setSelectedSurah(prevSurah);
-      playFullSurahWithReciter(prevSurah, activeReciter);
+      void playFullSurahWithReciter(prevSurah, activeReciter);
     }
   }, [
+    queue,
+    queueIndex,
+    playQueueItem,
     playingSurah,
     selectedSurah,
     audioMode,
@@ -507,6 +752,85 @@ export default function App() {
       audioRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate]);
+
+  // Sync volume & mute state to the global audio element and persist
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume;
+      audioRef.current.muted = isMuted;
+    }
+    saveAudioVolume(volume, isMuted);
+  }, [volume, isMuted]);
+
+  // Coordinate with WordDetailModal so single-word pronunciation clips pause global playback
+  useEffect(() => {
+    const onPauseGlobal = () => {
+      const el = audioRef.current;
+      if (el && !el.paused) {
+        el.pause();
+        setIsPlaying(false);
+      }
+    };
+    window.addEventListener('noorul-pause-global-audio', onPauseGlobal);
+    return () => window.removeEventListener('noorul-pause-global-audio', onPauseGlobal);
+  }, []);
+
+  // Sleep timer countdown effect
+  useEffect(() => {
+    if (!sleepTimerEndsAt) return;
+    const remaining = sleepTimerEndsAt - Date.now();
+    if (remaining <= 0) {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      setSleepTimerEndsAt(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      setSleepTimerEndsAt(null);
+    }, remaining);
+    return () => window.clearTimeout(timer);
+  }, [sleepTimerEndsAt]);
+
+  // Keyboard shortcuts for desktop playback control (ignored inside inputs)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!playerVisible) return;
+      if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        handleTogglePlay();
+      } else if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const el = audioRef.current;
+        if (el && Number.isFinite(el.duration)) {
+          const next = Math.min(el.duration, el.currentTime + 10);
+          el.currentTime = next;
+          setCurrentTime(next);
+        }
+      } else if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const el = audioRef.current;
+        if (el) {
+          const next = Math.max(0, el.currentTime - 10);
+          el.currentTime = next;
+          setCurrentTime(next);
+        }
+      } else if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        setIsMuted((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [playerVisible, handleTogglePlay]);
 
   // Background Play: Media Session API for lock-screen & notification controls on Android/iOS/Desktop
   useEffect(() => {
@@ -758,7 +1082,36 @@ export default function App() {
         ref={audioRef}
         onTimeUpdate={(e) => {
           const el = e.currentTarget;
-          setCurrentTime(el.currentTime);
+          const t = el.currentTime;
+          setCurrentTime(t);
+
+          // Real Quran.com verse-segment highlighting in full-Surah mode (only when API provides timestamps)
+          if (audioMode === 'surah' && chapterTimestamps.length > 0) {
+            const ms = t * 1000;
+            const seg = chapterTimestamps.find((s) => ms >= s.timestampFrom && ms < s.timestampTo);
+            if (seg && seg.verseNumber !== activeAyahNumber) {
+              setActiveAyahNumber(seg.verseNumber);
+            }
+          }
+
+          // Throttled playback checkpoint persistence (~every 3s)
+          const now = Date.now();
+          const cpSurah = playingSurah ?? selectedSurah;
+          if (cpSurah && t > 1 && now - lastCheckpointSaveRef.current >= 3000) {
+            lastCheckpointSaveRef.current = now;
+            const nextCp: PlaybackCheckpoint = {
+              reciterId: activeReciter.id,
+              surahNumber: cpSurah.number,
+              audioMode,
+              ayahNumber: activeAyahNumber,
+              currentTime: t,
+              duration: Number.isFinite(el.duration) ? el.duration : 0,
+              updatedAt: new Date(now).toISOString(),
+            };
+            savePlaybackCheckpoint(nextCp);
+            setCheckpoint(nextCp);
+          }
+
           if (
             typeof navigator !== 'undefined' &&
             'mediaSession' in navigator &&
@@ -769,16 +1122,52 @@ export default function App() {
               navigator.mediaSession.setPositionState({
                 duration: el.duration,
                 playbackRate: el.playbackRate,
-                position: Math.min(el.currentTime, el.duration),
+                position: Math.min(t, el.duration),
               });
             } catch {
               // ignore
             }
           }
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          const el = e.currentTarget;
+          const dur = el.duration;
+          setDuration(dur);
+          const targetSurah = playingSurah ?? selectedSurah;
+          if (audioMode === 'surah' && targetSurah && Number.isFinite(dur) && dur > 0) {
+            setCachedSurahDuration(activeReciter.id, targetSurah.number, dur);
+          }
+          if (pendingSeekRef.current !== null && Number.isFinite(dur) && dur > 0) {
+            const resumeAt = Math.min(Math.max(0, pendingSeekRef.current), Math.max(0, dur - 1));
+            pendingSeekRef.current = null;
+            el.currentTime = resumeAt;
+            setCurrentTime(resumeAt);
+          }
+        }}
         onEnded={() => {
-          if (repeatOne) {
+          // A-B ayah repeat range handling
+          if (
+            audioMode === 'ayah' &&
+            ayahRepeatRange &&
+            playingSurah?.number === ayahRepeatRange.surahNumber &&
+            activeAyahNumber !== null
+          ) {
+            if (activeAyahNumber >= ayahRepeatRange.endAyah) {
+              const nextLoop = ayahRepeatRange.completedLoops + 1;
+              if (ayahRepeatRange.maxLoops === 0 || nextLoop < ayahRepeatRange.maxLoops) {
+                setAyahRepeatRange({ ...ayahRepeatRange, completedLoops: nextLoop });
+                const startAyah = ayahs.find((a) => a.numberInSurah === ayahRepeatRange.startAyah);
+                if (startAyah && playingSurah) {
+                  playAyahWithReciter(startAyah, playingSurah, activeReciter);
+                  return;
+                }
+              } else {
+                setAyahRepeatRange(null);
+              }
+            }
+          }
+
+          if (repeatMode === 'ayah' || repeatMode === 'surah') {
             const el = audioRef.current;
             if (el) {
               el.currentTime = 0;
@@ -789,6 +1178,17 @@ export default function App() {
           }
         }}
         onError={() => {
+          // Single guarded fallback URL retry for full-Surah streams
+          const targetSurah = playingSurah ?? selectedSurah;
+          if (audioMode === 'surah' && targetSurah && !playingFromOffline) {
+            const fallbacks = getSurahFallbackAudioUrls(activeReciter, targetSurah.number);
+            const nextUrl = fallbacks.find((u) => !fallbackTriedRef.current.has(u));
+            if (nextUrl) {
+              fallbackTriedRef.current.add(nextUrl);
+              void startAudioSrc(nextUrl);
+              return;
+            }
+          }
           setIsPlaying(false);
           setAudioLoading(false);
           setAudioError(
@@ -830,18 +1230,18 @@ export default function App() {
 
       {/* Sticky Top Header: Deep Emerald Editorial Navigation */}
       <header
-        className={`sticky top-0 z-30 bg-[#052e24]/95 backdrop-blur-md text-[#f5f2ea] border-b border-[#d6b36a]/25 shadow-sm ${
+        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#052e24]/95 backdrop-blur-md text-[#f5f2ea] border-b border-[#d6b36a]/25 shadow-sm ${
           tab === 'quran' && quranViewMode === 'directory' ? 'hidden lg:block' : ''
         }`}
       >
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 h-14 md:h-16 flex items-center justify-between gap-3 lg:gap-6">
-          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+        <div className="max-w-[1440px] mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-8 h-14 md:h-16 flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-6">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
             {/* Hamburger button for Mobile & Tablet */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={uiLang === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
-              className="lg:hidden w-11 h-11 -ml-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              className="lg:hidden w-10 h-10 sm:w-11 sm:h-11 sm:-ml-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
             >
               <Menu className="w-5 h-5 text-[#f0d99a]" />
             </button>
@@ -852,15 +1252,15 @@ export default function App() {
                 setTab('quran');
                 setQuranViewMode('reader');
               }}
-              className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]/70"
+              className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]/70"
             >
               <img
                 src="/icons/mipmap-xxxhdpi/ic_launcher.png"
                 alt="Noorul Quran"
-                className="w-9 h-9 md:w-10 md:h-10 rounded-xl shadow border border-[#d6b36a]/40 shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl shadow border border-[#d6b36a]/40 shrink-0"
               />
               <div className="text-left min-w-0">
-                <p className="font-bold text-sm sm:text-base xl:text-lg leading-tight text-[#f0d99a] whitespace-nowrap">
+                <p className="font-bold text-[13px] sm:text-base xl:text-lg leading-tight text-[#f0d99a] whitespace-nowrap">
                   {uiLang === 'bn' ? 'নূরুল কুরআন' : 'Noorul Quran'}
                 </p>
                 <p className="text-[11px] text-[#a8b3aa] whitespace-nowrap hidden xl:block">
@@ -1043,9 +1443,9 @@ export default function App() {
               type="button"
               onClick={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
               aria-label={uiLang === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[40px] px-2 sm:px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
             >
-              <Languages className="w-3.5 h-3.5 text-[#d6b36a]" />
+              <Languages className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
               <span>{uiLang === 'bn' ? 'EN' : 'বাংলা'}</span>
             </button>
 
@@ -1219,11 +1619,133 @@ export default function App() {
               setSecondaryReciter(r);
               setActiveSlot('secondary');
             }}
+            onSwapReciters={() => {
+              const prevPrimary = primaryReciter;
+              setPrimaryReciter(secondaryReciter);
+              setSecondaryReciter(prevPrimary);
+              setActiveSlot((s) => (s === 'primary' ? 'secondary' : 'primary'));
+            }}
             onAuditionReciter={(r) => {
               const target = selectedSurah ?? surahs[0];
-              if (target) playFullSurahWithReciter(target, r);
+              if (target) {
+                const chosen = isSurahAvailableForReciter(r, target.number)
+                  ? target
+                  : surahs.find((s) => isSurahAvailableForReciter(r, s.number)) ?? target;
+                setPrimaryReciter(r);
+                setActiveSlot('primary');
+                void playFullSurahWithReciter(chosen, r);
+              }
             }}
+            onPlaySurah={(s, r) => {
+              setSelectedSurah(s);
+              setPrimaryReciter(r);
+              setActiveSlot('primary');
+              void playFullSurahWithReciter(s, r);
+            }}
+            onPlayAllForReciter={(r) => {
+              const availableNums = getAvailableSurahNumbers(r);
+              const items: AudioQueueItem[] = availableNums.map((num, idx) => ({
+                id: `all_${r.id}_${num}_${Date.now()}_${idx}`,
+                reciterId: r.id,
+                surahNumber: num,
+                audioMode: 'surah',
+                addedAt: Date.now() + idx,
+              }));
+              setQueue(items);
+              setQueueIndex(0);
+              setPrimaryReciter(r);
+              setActiveSlot('primary');
+              const firstSurah = surahs.find((s) => s.number === availableNums[0]);
+              if (firstSurah) {
+                setSelectedSurah(firstSurah);
+                void playFullSurahWithReciter(firstSurah, r);
+              }
+            }}
+            onTogglePlay={handleTogglePlay}
             selectedSurah={selectedSurah}
+            surahs={surahs}
+            playingReciterId={playerVisible ? activeReciter.id : null}
+            playingSurahNumber={playerVisible ? playingSurah?.number ?? null : null}
+            isPlaying={isPlaying}
+            favoriteReciterIds={favoriteReciterIds}
+            favoriteSurahNumbers={favoriteSurahNumbers}
+            listeningHistory={listeningHistory}
+            customPlaylists={customPlaylists}
+            checkpoint={checkpoint}
+            offlineItems={offlineItems}
+            onToggleFavoriteReciter={(profileId) =>
+              setFavoriteReciterIds(toggleFavoriteReciterId(profileId))
+            }
+            onToggleFavoriteSurah={(num) =>
+              setFavoriteSurahNumbers(toggleFavoriteSurahNumber(num))
+            }
+            onResumeCheckpoint={() => {
+              if (!checkpoint) return;
+              const s = surahs.find((x) => x.number === checkpoint.surahNumber);
+              const r = RECITERS.find((x) => x.id === checkpoint.reciterId) ?? primaryReciter;
+              if (!s) return;
+              setSelectedSurah(s);
+              setPrimaryReciter(r);
+              setActiveSlot('primary');
+              void playFullSurahWithReciter(s, r, checkpoint.currentTime);
+            }}
+            onClearHistory={() => {
+              clearListeningHistory();
+              setListeningHistory([]);
+            }}
+            onAddToQueue={(s, r) => {
+              setQueue((prev) => [
+                ...prev,
+                {
+                  id: `q_${r.id}_${s.number}_${Date.now()}`,
+                  reciterId: r.id,
+                  surahNumber: s.number,
+                  audioMode: 'surah',
+                  addedAt: Date.now(),
+                },
+              ]);
+              setPlayerVisible(true);
+            }}
+            onPlayPlaylist={(items) => {
+              if (items.length === 0) return;
+              setQueue(items);
+              playQueueItem(items[0], 0);
+            }}
+            onCreatePlaylist={(name) => setCustomPlaylists(createCustomPlaylist(name))}
+            onDeletePlaylist={(id) => setCustomPlaylists(deleteCustomPlaylist(id))}
+            onAddToPlaylist={(plId, s, r) =>
+              setCustomPlaylists(
+                addItemToCustomPlaylist(plId, {
+                  reciterId: r.id,
+                  surahNumber: s.number,
+                  audioMode: 'surah',
+                })
+              )
+            }
+            onRemovePlaylistItem={(plId, itemId) =>
+              setCustomPlaylists(removeItemFromCustomPlaylist(plId, itemId))
+            }
+            onMovePlaylistItem={(plId, from, to) =>
+              setCustomPlaylists(reorderCustomPlaylistItems(plId, from, to))
+            }
+            onDownloadSurahOffline={async (s, r) => {
+              const url = await resolveSurahAudioUrl(r, s.number);
+              const blob = await fetchAudioViaProxy(url);
+              await saveOfflineAudioBlob(buildSurahAudioKey(r.id, s.number), blob);
+              await saveOfflineSurahMeta({
+                key: buildSurahMetaKey(r.id, s.number, 'surah'),
+                reciterId: r.id,
+                reciterName: r.name,
+                surahNumber: s.number,
+                surahName: s.englishName,
+                mode: 'surah',
+                totalSizeBytes: blob.size,
+                itemCount: 1,
+                savedAt: new Date().toISOString(),
+              });
+              await refreshOfflineItems();
+            }}
+            onOpenOfflineManager={() => setOfflineManagerOpen(true)}
           />
         )}
 
@@ -1301,6 +1823,7 @@ export default function App() {
           uiLang={uiLang}
           dark={dark}
           surah={playingSurah ?? selectedSurah}
+          surahs={surahs}
           activeAyahNumber={activeAyahNumber}
           totalAyahs={ayahs.length || playingSurah?.numberOfAyahs || 0}
           audioMode={audioMode}
@@ -1309,7 +1832,7 @@ export default function App() {
             const target = playingSurah ?? selectedSurah;
             if (!target) return;
             if (mode === 'surah') {
-              playFullSurahWithReciter(target, activeReciter);
+              void playFullSurahWithReciter(target, activeReciter);
             } else if (ayahs.length > 0) {
               playAyahWithReciter(ayahs[0], target, activeReciter);
             }
@@ -1325,6 +1848,46 @@ export default function App() {
           duration={duration}
           playbackRate={playbackRate}
           repeatOne={repeatOne}
+          repeatMode={repeatMode}
+          onCycleRepeatMode={() =>
+            setRepeatMode((prev) => {
+              if (prev === 'none') return audioMode === 'ayah' ? 'ayah' : 'surah';
+              if (prev === 'ayah' || prev === 'surah') return 'playlist';
+              return 'none';
+            })
+          }
+          volume={volume}
+          isMuted={isMuted}
+          onChangeVolume={(v) => {
+            setVolume(v);
+            if (v > 0 && isMuted) setIsMuted(false);
+          }}
+          onToggleMute={() => setIsMuted((m) => !m)}
+          sleepTimerEndsAt={sleepTimerEndsAt}
+          onSetSleepTimer={(min) =>
+            setSleepTimerEndsAt(min > 0 ? Date.now() + min * 60_000 : null)
+          }
+          queue={queue}
+          queueIndex={queueIndex}
+          onPlayQueueItem={(item, idx) => playQueueItem(item, idx)}
+          onRemoveQueueItem={(idx) =>
+            setQueue((prev) => prev.filter((_, i) => i !== idx))
+          }
+          onMoveQueueItem={(from, to) =>
+            setQueue((prev) => {
+              if (from < 0 || to < 0 || from >= prev.length || to >= prev.length) return prev;
+              const next = [...prev];
+              const [moved] = next.splice(from, 1);
+              next.splice(to, 0, moved);
+              return next;
+            })
+          }
+          onClearQueue={() => {
+            setQueue([]);
+            setQueueIndex(-1);
+          }}
+          ayahRepeatRange={ayahRepeatRange}
+          onSetAyahRepeatRange={setAyahRepeatRange}
           onTogglePlay={handleTogglePlay}
           onPrev={handlePrev}
           onNext={handleNext}
@@ -1335,7 +1898,11 @@ export default function App() {
             }
           }}
           onChangeRate={setPlaybackRate}
-          onToggleRepeat={() => setRepeatOne((v) => !v)}
+          onToggleRepeat={() =>
+            setRepeatMode((prev) =>
+              prev === 'none' ? (audioMode === 'ayah' ? 'ayah' : 'surah') : 'none'
+            )
+          }
           onClose={() => setPlayerVisible(false)}
           playingFromOffline={playingFromOffline}
           offlineCount={offlineItems.length}
@@ -1418,8 +1985,12 @@ export default function App() {
 
       <Footer
         uiLang={uiLang}
+        dark={dark}
         onSelectTab={setTab}
         onOpenInfoPage={(id) => setActiveInfoPage(id)}
+        onToggleLang={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
+        onToggleDark={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onOpenOfflineAudio={() => setOfflineManagerOpen(true)}
       />
     </div>
   );

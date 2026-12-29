@@ -5,12 +5,17 @@ import {
   ChevronUp,
   Download,
   HardDrive,
+  Heart,
+  List,
   Loader2,
+  Maximize2,
+  Minimize2,
   Moon,
   RefreshCw,
   Sun,
   Trash2,
   WifiOff,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -31,6 +36,7 @@ import {
   setBookLastPage,
 } from '../lib/offlineLibrary';
 import type { LibraryBook, OfflineBookMeta, UiLang } from '../types';
+import { registerBackHandler } from '../lib/backNavigation';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -46,12 +52,21 @@ function getPdfDocAssets() {
 
 type ReaderTint = 'light' | 'sepia' | 'night';
 
+interface OutlineEntry {
+  title: string;
+  pageNumber: number;
+  level: number;
+}
+
 interface PdfBookReaderProps {
   book: LibraryBook;
   uiLang: UiLang;
   dark: boolean;
   isOfflineSaved: boolean;
   offlineMeta?: OfflineBookMeta;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
+  onProgressUpdated?: (page: number, totalPages: number) => void;
   onClose: () => void;
   onOfflineChanged: (meta: OfflineBookMeta | null, bookId: string) => void;
 }
@@ -283,6 +298,9 @@ export function PdfBookReader({
   dark,
   isOfflineSaved,
   offlineMeta,
+  isFavorite = false,
+  onToggleFavorite,
+  onProgressUpdated,
   onClose,
   onOfflineChanged,
 }: PdfBookReaderProps) {
@@ -303,12 +321,16 @@ export function PdfBookReader({
   const [zoom, setZoom] = useState(1.0);
   const [tint, setTint] = useState<ReaderTint>(dark ? 'night' : 'light');
   const [containerWidth, setContainerWidth] = useState(720);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [outlineItems, setOutlineItems] = useState<OutlineEntry[]>([]);
+  const [tocOpen, setTocOpen] = useState(false);
 
   const [savingOffline, setSavingOffline] = useState(false);
   const [savePct, setSavePct] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
+  const readerRootRef = useRef<HTMLDivElement | null>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
   const visRatiosRef = useRef<Map<number, number>>(new Map());
   const jumpedInitialRef = useRef(false);
@@ -322,6 +344,8 @@ export function PdfBookReader({
     loadingTask.onProgress = (p: { loaded: number; total: number }) => {
       if (p.total > 0) {
         setLoadProgress(Math.min(98, Math.round((p.loaded / p.total) * 100)));
+      } else if (p.loaded > 0) {
+        setLoadProgress(Math.min(92, Math.round(10 + (p.loaded / (1024 * 1024)) * 12)));
       }
     };
     return await loadingTask.promise;
@@ -430,6 +454,15 @@ export function PdfBookReader({
     };
   }, [pdfDoc]);
 
+  // Handle Android hardware back button and system edge-swipe gesture navigation
+  useEffect(() => {
+    const unregister = registerBackHandler(() => {
+      onClose();
+      return true;
+    }, 30);
+    return unregister;
+  }, [onClose]);
+
   // Measure available width for crisp page sizing
   useEffect(() => {
     if (!scrollEl) return;
@@ -491,18 +524,103 @@ export function PdfBookReader({
     if (numPages > 0 && activePage >= 1 && activePage <= numPages) {
       setBookLastPage(book.id, activePage);
       setPageInput(String(activePage));
+      onProgressUpdated?.(activePage, numPages);
     }
-  }, [book.id, activePage, numPages]);
+  }, [book.id, activePage, numPages, onProgressUpdated]);
+
+  // Extract real embedded PDF outline (Table of Contents) when available
+  useEffect(() => {
+    if (!pdfDoc) {
+      setOutlineItems([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const outline = await pdfDoc.getOutline();
+        if (!outline || outline.length === 0 || cancelled) return;
+        const collected: OutlineEntry[] = [];
+        const walk = async (
+          items: Array<{ title: string; dest: string | unknown[] | null; items?: unknown[] }>,
+          level: number
+        ) => {
+          for (const item of items) {
+            if (collected.length >= 160 || cancelled) break;
+            let pageNumber = 0;
+            try {
+              const dest =
+                typeof item.dest === 'string'
+                  ? await pdfDoc.getDestination(item.dest)
+                  : item.dest;
+              if (Array.isArray(dest) && dest[0]) {
+                const idx = await pdfDoc.getPageIndex(dest[0] as Parameters<typeof pdfDoc.getPageIndex>[0]);
+                pageNumber = idx + 1;
+              }
+            } catch {
+              // ignore unresolvable outline destination
+            }
+            if (pageNumber > 0 && item.title) {
+              collected.push({ title: item.title.trim(), pageNumber, level });
+            }
+            if (Array.isArray(item.items) && item.items.length > 0 && level < 2) {
+              await walk(
+                item.items as Array<{ title: string; dest: string | unknown[] | null; items?: unknown[] }>,
+                level + 1
+              );
+            }
+          }
+        };
+        await walk(
+          outline as Array<{ title: string; dest: string | unknown[] | null; items?: unknown[] }>,
+          0
+        );
+        if (!cancelled) setOutlineItems(collected);
+      } catch {
+        // PDF has no embedded outline
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfDoc]);
+
+  // Sync fullscreen status
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (readerRootRef.current?.requestFullscreen) {
+        await readerRootRef.current.requestFullscreen();
+      }
+    } catch {
+      // ignore on platforms without Fullscreen API
+    }
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (tocOpen) setTocOpen(false);
+        else onClose();
+      } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        scrollToPage(activePage + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        scrollToPage(activePage - 1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, tocOpen, activePage, scrollToPage]);
 
   const handleSaveOffline = async () => {
     if (savingOffline) return;
@@ -563,15 +681,17 @@ export function PdfBookReader({
         ? 'bg-[#e3d7bc] text-[#2c2214]'
         : 'bg-[#dcd8cf] text-[#052e24]';
 
+  const progressPct = numPages > 0 ? Math.min(100, Math.round((activePage / numPages) * 100)) : 0;
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#080f0d] text-[#f5f2ea]">
+    <div ref={readerRootRef} className="fixed inset-0 z-50 flex flex-col bg-[#080f0d] text-[#f5f2ea]">
       {/* Top Reader Toolbar */}
       <header className="shrink-0 bg-[#080f0d] border-b border-[#d6b36a]/25 px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">{bn ? 'ফিরে যান' : 'Back'}</span>
@@ -582,6 +702,12 @@ export function PdfBookReader({
               <span>{book.category || (bn ? 'ইসলামিক বই' : 'Islamic Book')}</span>
               <span>·</span>
               <span>{book.language}</span>
+              {numPages > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="tabular-nums">{progressPct}%</span>
+                </>
+              )}
               {loadedFromOffline && (
                 <>
                   <span>·</span>
@@ -597,13 +723,43 @@ export function PdfBookReader({
 
         {/* Right Reader Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {outlineItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setTocOpen((v) => !v)}
+              title={bn ? 'সূচিপত্র' : 'Table of Contents'}
+              className={`inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+                tocOpen ? 'bg-[#d6b36a] text-[#052e24]' : 'bg-white/10 hover:bg-white/20'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{bn ? 'সূচিপত্র' : 'Contents'}</span>
+            </button>
+          )}
+
+          {onToggleFavorite && (
+            <button
+              type="button"
+              onClick={onToggleFavorite}
+              aria-label={bn ? 'প্রিয় তালিকায় রাখুন' : 'Toggle favorite'}
+              title={bn ? 'প্রিয় তালিকা' : 'Favorite'}
+              className={`inline-flex items-center justify-center min-h-[38px] min-w-[38px] px-2 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
+                isFavorite
+                  ? 'bg-[#d6b36a]/20 text-[#f0d99a] border border-[#d6b36a]/50'
+                  : 'bg-white/10 hover:bg-white/20 text-[#f5f2ea]'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-[#d6b36a] text-[#d6b36a]' : ''}`} />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() =>
               setTint((t) => (t === 'light' ? 'sepia' : t === 'sepia' ? 'night' : 'light'))
             }
             title={bn ? 'রিডিং মোড পরিবর্তন' : 'Switch reading tint'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer"
           >
             {tint === 'night' ? (
               <Moon className="w-3.5 h-3.5 text-[#f0d99a]" />
@@ -634,7 +790,7 @@ export function PdfBookReader({
                   ? `অফলাইন কপি মুছুন (${formatBytes(offlineMeta?.sizeBytes || 0)})`
                   : `Remove offline copy (${formatBytes(offlineMeta?.sizeBytes || 0)})`
               }
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-red-500/30 border border-emerald-400/40 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-emerald-600/30 hover:bg-red-500/30 border border-emerald-400/40 text-xs font-semibold cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5 text-emerald-200" />
               <span className="hidden sm:inline">{bn ? 'সংরক্ষিত' : 'Saved'}</span>
@@ -644,14 +800,14 @@ export function PdfBookReader({
               type="button"
               onClick={handleSaveOffline}
               disabled={savingOffline}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold cursor-pointer disabled:opacity-60"
             >
               {savingOffline ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <HardDrive className="w-3.5 h-3.5" />
               )}
-              <span>
+              <span className="hidden sm:inline">
                 {savingOffline
                   ? `${savePct}%`
                   : bn
@@ -666,7 +822,7 @@ export function PdfBookReader({
             onClick={handleDownload}
             disabled={downloading}
             title={bn ? 'PDF ডাউনলোড করুন' : 'Download PDF'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {downloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -675,8 +831,32 @@ export function PdfBookReader({
             )}
             <span className="hidden md:inline">{bn ? 'ডাউনলোড' : 'Download'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            title={bn ? 'পূর্ণ পর্দা' : 'Toggle Fullscreen'}
+            aria-label={bn ? 'পূর্ণ পর্দা' : 'Toggle Fullscreen'}
+            className="hidden sm:inline-flex items-center justify-center min-h-[38px] min-w-[38px] p-1.5 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5 text-[#f0d99a]" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-[#f0d99a]" />
+            )}
+          </button>
         </div>
       </header>
+
+      {/* Subtle gold reading progress bar */}
+      {numPages > 0 && (
+        <div className="h-0.5 w-full bg-white/10 shrink-0">
+          <div
+            className="h-full bg-[#d6b36a] transition-all duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      )}
 
       {actionMsg && (
         <div className="bg-[#101b17] text-[#f0d99a] text-center text-xs py-1 px-3 font-medium">
@@ -684,11 +864,49 @@ export function PdfBookReader({
         </div>
       )}
 
-      {/* Continuous Vertical Scroll Real-Page Viewport */}
-      <div
-        ref={setScrollEl}
-        className={`flex-1 overflow-auto py-4 px-2 sm:px-4 transition-colors ${bgClass}`}
-      >
+      {/* Main Content Area with Optional Real TOC Sidebar */}
+      <div className="relative flex-1 flex min-h-0 overflow-hidden">
+        {tocOpen && outlineItems.length > 0 && (
+          <aside className="w-72 max-w-[82vw] shrink-0 bg-[#0d1814] border-r border-[#d6b36a]/25 overflow-y-auto p-3 space-y-1 z-20">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#d6b36a]/20">
+              <span className="text-xs font-bold text-[#f0d99a]">
+                {bn ? `সূচিপত্র (${outlineItems.length})` : `Contents (${outlineItems.length})`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setTocOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {outlineItems.map((entry, idx) => (
+              <button
+                key={`${entry.pageNumber}-${idx}`}
+                type="button"
+                onClick={() => {
+                  scrollToPage(entry.pageNumber);
+                  if (window.innerWidth < 768) setTocOpen(false);
+                }}
+                style={{ paddingLeft: `${8 + entry.level * 12}px` }}
+                className={`w-full text-left py-2 pr-2 rounded-lg text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                  activePage === entry.pageNumber
+                    ? 'bg-[#d6b36a]/20 text-[#f0d99a] font-semibold'
+                    : 'text-[#e6e0d2] hover:bg-white/8'
+                }`}
+              >
+                <span className="truncate font-bengali">{entry.title}</span>
+                <span className="text-[10px] opacity-65 tabular-nums shrink-0">{entry.pageNumber}</span>
+              </button>
+            ))}
+          </aside>
+        )}
+
+        {/* Continuous Vertical Scroll Real-Page Viewport */}
+        <div
+          ref={setScrollEl}
+          className={`flex-1 overflow-auto py-4 px-2 sm:px-4 transition-colors ${bgClass}`}
+        >
         {loading ? (
           <div className="h-full flex flex-col items-center justify-center gap-3 text-center max-w-xs mx-auto">
             <Loader2 className="w-10 h-10 animate-spin text-[#d6b36a]" />
@@ -756,6 +974,7 @@ export function PdfBookReader({
             ))}
           </div>
         ) : null}
+        </div>
       </div>
 
       {/* Bottom Sticky Page Jump & Zoom Bar */}

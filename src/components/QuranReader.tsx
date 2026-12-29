@@ -12,6 +12,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  Share2,
   SlidersHorizontal,
   Trash2,
   X,
@@ -27,6 +28,16 @@ import {
   type TafhimNoteStyle,
 } from '../lib/tafhimData';
 import {
+  BN_TAFSIR_SOURCES,
+  EN_TAFSIR_SOURCES,
+  fetchAyahTafsir,
+  getTafsirSourceMeta,
+  loadSelectedTafsirSourceId,
+  saveSelectedTafsirSourceId,
+  stripHtmlToPlainText,
+  type TafsirEntryResult,
+} from '../lib/tafsirApi';
+import {
   DEFAULT_READING_PREFS,
   getArabicFontStack,
   getBanglaFontStack,
@@ -38,6 +49,7 @@ import {
 } from '../lib/readingPrefs';
 import { fetchSurahWbw, type WbwSurahData } from '../lib/wordByWordApi';
 import type { AyahItem, Bookmark as BookmarkType, SurahSummary, UiLang } from '../types';
+import { AyahTafsirPanel } from './AyahTafsirPanel';
 import { TafhimArabicText } from './TafhimArabicText';
 import { TafhimCommentary } from './TafhimCommentary';
 import { WordDetailModal } from './WordDetailModal';
@@ -100,11 +112,13 @@ export function QuranReader({
   const [showBangla, setShowBangla] = useState(true);
   const [showEnglish, setShowEnglish] = useState(true);
   const [showTranslit, setShowTranslit] = useState(false);
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sharedId, setSharedId] = useState<number | null>(null);
+  const [copyMenuAyah, setCopyMenuAyah] = useState<number | null>(null);
   const [showControls, setShowControls] = useState(false);
   const [mobileSurahOpen, setMobileSurahOpen] = useState(false);
 
-  // Offline Tafhimul Quran data for 100% accurate Arabic, Bangla meaning, and inline footnote badges
+  // Offline Tafhimul Quran data for accurate Arabic, Bangla meaning, and inline footnote badges
   const [tafhimData, setTafhimData] = useState<TafhimDataset | null>(null);
   const [noteStyle, setNoteStyle] = useState<TafhimNoteStyle>(() => loadTafhimPrefs().noteStyle);
   const [tajweed, setTajweed] = useState<boolean>(() => loadTafhimPrefs().tajweed);
@@ -115,7 +129,23 @@ export function QuranReader({
     marker: string;
     clauseText: string;
     html: string;
+    surahName?: string;
+    refLabel?: string;
   } | null>(null);
+
+  // Independent Multilingual Tafsir state (BN & EN open/close independently & simultaneously)
+  const [bnTafsirSourceId, setBnTafsirSourceId] = useState<string>(() =>
+    loadSelectedTafsirSourceId('bn')
+  );
+  const [enTafsirSourceId, setEnTafsirSourceId] = useState<string>(() =>
+    loadSelectedTafsirSourceId('en')
+  );
+  const [activeBnApiTafsir, setActiveBnApiTafsir] = useState<
+    Record<number, { loading: boolean; entry?: TafsirEntryResult; error?: string | null }>
+  >({});
+  const [activeEnTafsir, setActiveEnTafsir] = useState<
+    Record<number, { loading: boolean; entry?: TafsirEntryResult; error?: string | null }>
+  >({});
 
   // Word-by-word interactive learning state
   const [wbwData, setWbwData] = useState<WbwSurahData | null>(null);
@@ -205,9 +235,23 @@ export function QuranReader({
     note: { marker: string; clauseText: string; html: string }
   ) => {
     if (noteStyle === 'popup') {
-      setPopupNote(note);
+      setPopupNote({
+        ...note,
+        surahName: selectedSurah?.englishName,
+        refLabel:
+          selectedSurah && verseKey > 0
+            ? `${selectedSurah.number}:${verseKey}`
+            : selectedSurah?.englishName,
+      });
       return;
     }
+    // Clear any external BN API tafsir panel for this ayah if user clicks an inline Tafhim note
+    setActiveBnApiTafsir((prev) => {
+      if (!prev[verseKey]) return prev;
+      const copy = { ...prev };
+      delete copy[verseKey];
+      return copy;
+    });
     setActiveInlineNote((prev) => {
       const existing = prev[verseKey];
       if (existing && existing.marker === note.marker && existing.html === note.html) {
@@ -217,6 +261,147 @@ export function QuranReader({
       }
       return { ...prev, [verseKey]: note };
     });
+  };
+
+  const loadExternalTafsir = async (
+    lang: 'bn' | 'en',
+    sourceId: string,
+    ayahNumber: number
+  ) => {
+    if (!selectedSurah) return;
+    const surahNum = selectedSurah.number;
+    const setMap = lang === 'bn' ? setActiveBnApiTafsir : setActiveEnTafsir;
+    setMap((prev) => ({ ...prev, [ayahNumber]: { loading: true, error: null } }));
+    try {
+      const entry = await fetchAyahTafsir(sourceId, surahNum, ayahNumber);
+      setMap((prev) => {
+        if (!prev[ayahNumber]) return prev;
+        return { ...prev, [ayahNumber]: { loading: false, entry, error: null } };
+      });
+    } catch (err) {
+      setMap((prev) => {
+        if (!prev[ayahNumber]) return prev;
+        return {
+          ...prev,
+          [ayahNumber]: {
+            loading: false,
+            error: err instanceof Error ? err.message : 'Failed to load tafsir',
+          },
+        };
+      });
+    }
+  };
+
+  const openTafhimCombinedForAyah = (ayahNumber: number) => {
+    const tv = getTafhimEntryForAyah(ayahNumber);
+    const notedSegs = tv
+      ? tv.segments.filter((s) => String(s[2] || '').trim() && String(s[3] || '').trim())
+      : [];
+    if (notedSegs.length === 0) {
+      setActiveInlineNote((prev) => ({
+        ...prev,
+        [ayahNumber]: {
+          marker: '',
+          clauseText: '',
+          html: '',
+        },
+      }));
+      return;
+    }
+    const combinedHtml = notedSegs
+      .map((s) => {
+        const m = String(s[2] || '').trim();
+        const h = String(s[3] || '').trim();
+        return `<h3>টীকা ${m}</h3>${h}`;
+      })
+      .join('');
+    setActiveInlineNote((prev) => ({
+      ...prev,
+      [ayahNumber]: {
+        marker: notedSegs.length === 1 ? String(notedSegs[0][2]).trim() : '',
+        clauseText:
+          notedSegs.length === 1 ? cleanTranslationSegment(notedSegs[0][1]) : '',
+        html: combinedHtml,
+      },
+    }));
+  };
+
+  const handleToggleBnRef = (ayahNumber: number) => {
+    if (bnTafsirSourceId === 'bn-tafhim') {
+      if (activeInlineNote[ayahNumber]) {
+        setActiveInlineNote((prev) => {
+          const copy = { ...prev };
+          delete copy[ayahNumber];
+          return copy;
+        });
+      } else {
+        setActiveBnApiTafsir((prev) => {
+          if (!prev[ayahNumber]) return prev;
+          const copy = { ...prev };
+          delete copy[ayahNumber];
+          return copy;
+        });
+        openTafhimCombinedForAyah(ayahNumber);
+      }
+      return;
+    }
+
+    if (activeBnApiTafsir[ayahNumber]) {
+      setActiveBnApiTafsir((prev) => {
+        const copy = { ...prev };
+        delete copy[ayahNumber];
+        return copy;
+      });
+    } else {
+      setActiveInlineNote((prev) => {
+        if (!prev[ayahNumber]) return prev;
+        const copy = { ...prev };
+        delete copy[ayahNumber];
+        return copy;
+      });
+      void loadExternalTafsir('bn', bnTafsirSourceId, ayahNumber);
+    }
+  };
+
+  const handleToggleEnRef = (ayahNumber: number) => {
+    if (activeEnTafsir[ayahNumber]) {
+      setActiveEnTafsir((prev) => {
+        const copy = { ...prev };
+        delete copy[ayahNumber];
+        return copy;
+      });
+      return;
+    }
+    void loadExternalTafsir('en', enTafsirSourceId, ayahNumber);
+  };
+
+  const handleChangeBnTafsirSource = (nextSourceId: string, ayahNumber?: number) => {
+    setBnTafsirSourceId(nextSourceId);
+    saveSelectedTafsirSourceId('bn', nextSourceId);
+    if (ayahNumber == null) return;
+    if (nextSourceId === 'bn-tafhim') {
+      setActiveBnApiTafsir((prev) => {
+        const copy = { ...prev };
+        delete copy[ayahNumber];
+        return copy;
+      });
+      openTafhimCombinedForAyah(ayahNumber);
+    } else {
+      setActiveInlineNote((prev) => {
+        const copy = { ...prev };
+        delete copy[ayahNumber];
+        return copy;
+      });
+      void loadExternalTafsir('bn', nextSourceId, ayahNumber);
+    }
+  };
+
+  const handleChangeEnTafsirSource = (nextSourceId: string, ayahNumber?: number) => {
+    setEnTafsirSourceId(nextSourceId);
+    saveSelectedTafsirSourceId('en', nextSourceId);
+    if (ayahNumber != null) {
+      void loadExternalTafsir('en', nextSourceId, ayahNumber);
+    }
   };
 
   const handleSetNoteStyle = (next: TafhimNoteStyle) => {
@@ -249,9 +434,31 @@ export function QuranReader({
 
   useEffect(() => {
     setActiveInlineNote({});
+    setActiveBnApiTafsir({});
+    setActiveEnTafsir({});
     setPopupNote(null);
+    setCopyMenuAyah(null);
     setSelectedWordModal(null);
   }, [selectedSurah?.number]);
+
+  useEffect(() => {
+    if (copyMenuAyah == null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCopyMenuAyah(null);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-copy-menu-root]')) {
+        setCopyMenuAyah(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [copyMenuAyah]);
 
   // Fetch genuine Word-by-Word data (Bangla/English meanings, Root Word/Lemma/POS, word audio)
   useEffect(() => {
@@ -284,23 +491,57 @@ export function QuranReader({
     return () => window.clearTimeout(timer);
   }, [activeAyahNumber, isPlaying, readingPrefs.autoScrollFollow, selectedSurah?.number]);
 
-  const handleCopy = (ayah: AyahItem) => {
-    if (!selectedSurah) return;
+  const getAyahTextParts = (ayah: AyahItem) => {
     const tv = getTafhimEntryForAyah(ayah.numberInSurah);
     const bnText = tv
       ? tv.segments.map((s) => cleanTranslationSegment(s[1])).filter(Boolean).join(' ')
       : ayah.bangla;
-    const text = [
-      `${selectedSurah.englishName} (${selectedSurah.number}:${ayah.numberInSurah})`,
-      tv?.arabic || ayah.arabic,
-      showBangla ? bnText : '',
-      showEnglish ? ayah.english : '',
-    ]
+    const arText = tv?.arabic || ayah.arabic;
+    const enText = ayah.english;
+    return { arText, bnText, enText };
+  };
+
+  const handleCopy = (ayah: AyahItem, part: 'all' | 'ar' | 'bn' | 'en' = 'all') => {
+    if (!selectedSurah) return;
+    const { arText, bnText, enText } = getAyahTextParts(ayah);
+    const header = `${selectedSurah.englishName} (${selectedSurah.number}:${ayah.numberInSurah})`;
+    const text =
+      part === 'ar'
+        ? `${arText}\n\n— ${header}`
+        : part === 'bn'
+        ? `${bnText}\n\n— ${header}`
+        : part === 'en'
+        ? `${enText}\n\n— ${header}`
+        : [header, arText, showBangla ? bnText : '', showEnglish ? enText : '']
+            .filter(Boolean)
+            .join('\n\n');
+    navigator.clipboard?.writeText(text).catch(() => {});
+    const key = `${ayah.numberInSurah}:${part}`;
+    setCopiedId(key);
+    setCopyMenuAyah(null);
+    setTimeout(() => setCopiedId((cur) => (cur === key ? null : cur)), 1600);
+  };
+
+  const handleShareAyah = async (ayah: AyahItem) => {
+    if (!selectedSurah) return;
+    const { arText, bnText, enText } = getAyahTextParts(ayah);
+    const header = `${selectedSurah.englishName} (${selectedSurah.number}:${ayah.numberInSurah})`;
+    const text = [header, arText, showBangla ? bnText : '', showEnglish ? enText : '']
       .filter(Boolean)
       .join('\n\n');
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: header, text });
+        setSharedId(ayah.numberInSurah);
+        setTimeout(() => setSharedId((cur) => (cur === ayah.numberInSurah ? null : cur)), 1600);
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      }
+    }
     navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedId(ayah.numberInSurah);
-    setTimeout(() => setCopiedId(null), 1600);
+    setSharedId(ayah.numberInSurah);
+    setTimeout(() => setSharedId((cur) => (cur === ayah.numberInSurah ? null : cur)), 1600);
   };
 
   const bookmarkedKeys = useMemo(
@@ -485,7 +726,7 @@ export function QuranReader({
 
       {/* Main Ayah Reader */}
       <section className="min-w-0">
-        <div className="max-w-[920px] xl:mx-auto space-y-5 lg:space-y-6">
+        <div className="max-w-[960px] xl:max-w-[1060px] xl:mx-auto space-y-5 lg:space-y-6">
         {selectedSurah && (
           <div className="rounded-2xl overflow-hidden shadow-md bg-[#052e24] text-[#f5f2ea] islamic-pattern border border-[#d6b36a]/30">
             <div className="px-4 sm:px-6 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -826,6 +1067,42 @@ export function QuranReader({
                   </div>
                 </div>
 
+                {/* Default Tafsir Sources (Independent BN & EN) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-white/10">
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#f0d99a] font-bengali">
+                      {uiLang === 'bn' ? 'বাংলা তাফসীর উৎস' : 'Bengali Tafsir Source'}
+                    </label>
+                    <select
+                      value={bnTafsirSourceId}
+                      onChange={(e) => handleChangeBnTafsirSource(e.target.value)}
+                      className="w-full rounded-lg bg-[#101b17] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d6b36a] font-bengali"
+                    >
+                      {BN_TAFSIR_SOURCES.map((src) => (
+                        <option key={src.id} value={src.id}>
+                          {src.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block font-semibold text-[#f0d99a] font-bengali">
+                      {uiLang === 'bn' ? 'ইংরেজি তাফসীর উৎস' : 'English Tafsir Source'}
+                    </label>
+                    <select
+                      value={enTafsirSourceId}
+                      onChange={(e) => handleChangeEnTafsirSource(e.target.value)}
+                      className="w-full rounded-lg bg-[#101b17] border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none focus:border-[#d6b36a]"
+                    >
+                      {EN_TAFSIR_SOURCES.map((src) => (
+                        <option key={src.id} value={src.id}>
+                          {src.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 {/* Note style & Reset */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
                   <div className="inline-flex items-center gap-1 bg-black/25 p-0.5 rounded-lg">
@@ -911,37 +1188,30 @@ export function QuranReader({
               )}
             </div>
             {noteStyle === 'inline' && activeInlineNote[0] && (
-              <div
-                className={`mt-4 rounded-xl border p-4 text-left ${
-                  dark
-                    ? 'bg-[#080f0d] border-[#d6b36a]/25'
-                    : 'bg-[#f0eee8] border-[#d8d2c3]'
-                }`}
-              >
-                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-current/10">
-                  <span className="font-semibold text-sm font-bengali">
-                    তাফহীম টীকা {activeInlineNote[0].marker}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveInlineNote((prev) => {
-                        const copy = { ...prev };
-                        delete copy[0];
-                        return copy;
-                      })
-                    }
-                    className="text-xs opacity-70 hover:opacity-100 cursor-pointer font-bengali"
-                  >
-                    বন্ধ করুন
-                  </button>
-                </div>
-                <TafhimCommentary
+              <div className="mt-4 text-left">
+                <AyahTafsirPanel
+                  lang="bn"
+                  dark={dark}
+                  surahName={selectedSurah.englishName}
+                  surahNumber={selectedSurah.number}
+                  ayahNumber={1}
+                  verseRangeLabel="বিসমিল্লাহ"
+                  bookName="তাফহীমুল কুরআন (অফলাইন)"
+                  author="সাইয়েদ আবুল আ'লা মওদুদী"
+                  provider="অফলাইন ডাটাবেস (Tafhimul Quran)"
+                  markerLabel={activeInlineNote[0].marker}
+                  clauseText={activeInlineNote[0].clauseText}
                   html={activeInlineNote[0].html}
+                  plainText={stripHtmlToPlainText(activeInlineNote[0].html)}
                   fontFamily={banglaFontStack}
-                  fontSize={Math.max(14, readingPrefs.banglaSize - 2)}
-                  textColor={dark ? '#e6efe9' : '#1e2b27'}
-                  headingColor={dark ? '#f0d99a' : '#0b4635'}
+                  baseFontSize={Math.max(14, readingPrefs.banglaSize - 1)}
+                  onClose={() =>
+                    setActiveInlineNote((prev) => {
+                      const copy = { ...prev };
+                      delete copy[0];
+                      return copy;
+                    })
+                  }
                 />
               </div>
             )}
@@ -1051,19 +1321,90 @@ export function QuranReader({
                         </button>
                       )}
 
+                      <div className="relative" data-copy-menu-root>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCopyMenuAyah((cur) =>
+                              cur === ayah.numberInSurah ? null : ayah.numberInSurah
+                            )
+                          }
+                          aria-expanded={copyMenuAyah === ayah.numberInSurah}
+                          aria-label={uiLang === 'bn' ? 'কপি অপশন' : 'Copy options'}
+                          title={uiLang === 'bn' ? 'কপি করুন (আরবি/বাংলা/ইংরেজি)' : 'Copy Arabic, Bengali, or English'}
+                          className={`w-10 h-10 xl:w-9 xl:h-9 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                            dark ? 'hover:bg-white/10 opacity-75' : 'hover:bg-[#101b17]/8 opacity-75'
+                          }`}
+                        >
+                          {copiedId?.startsWith(`${ayah.numberInSurah}:`) ? (
+                            <Check className="w-4 h-4 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                        </button>
+
+                        {copyMenuAyah === ayah.numberInSurah && (
+                          <div
+                            role="menu"
+                            className={`absolute right-0 mt-1.5 z-30 w-44 rounded-xl border shadow-xl overflow-hidden py-1 text-xs ${
+                              dark
+                                ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
+                                : 'bg-white border-[#052e24]/15 text-[#052e24]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => handleCopy(ayah, 'all')}
+                              className="w-full px-3 py-2 text-left hover:bg-[#d6b36a]/15 cursor-pointer font-medium font-bengali"
+                            >
+                              {uiLang === 'bn' ? 'সম্পূর্ণ আয়াত কপি' : 'Copy Full Ayah'}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => handleCopy(ayah, 'ar')}
+                              className="w-full px-3 py-2 text-left hover:bg-[#d6b36a]/15 cursor-pointer font-bengali"
+                            >
+                              {uiLang === 'bn' ? 'শুধু আরবি কপি' : 'Copy Arabic'}
+                            </button>
+                            {showBangla && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleCopy(ayah, 'bn')}
+                                className="w-full px-3 py-2 text-left hover:bg-[#d6b36a]/15 cursor-pointer font-bengali"
+                              >
+                                {uiLang === 'bn' ? 'শুধু বাংলা কপি' : 'Copy Bengali'}
+                              </button>
+                            )}
+                            {showEnglish && ayah.english && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleCopy(ayah, 'en')}
+                                className="w-full px-3 py-2 text-left hover:bg-[#d6b36a]/15 cursor-pointer font-bengali"
+                              >
+                                {uiLang === 'bn' ? 'শুধু ইংরেজি কপি' : 'Copy English'}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => handleCopy(ayah)}
-                        aria-label={uiLang === 'bn' ? 'কপি করুন' : 'Copy Ayah'}
-                        title={uiLang === 'bn' ? 'কপি করুন' : 'Copy Ayah'}
+                        onClick={() => handleShareAyah(ayah)}
+                        aria-label={uiLang === 'bn' ? 'আয়াত শেয়ার করুন' : 'Share Ayah'}
+                        title={uiLang === 'bn' ? 'আয়াত শেয়ার করুন' : 'Share Ayah'}
                         className={`w-10 h-10 xl:w-9 xl:h-9 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                          dark ? 'hover:bg-white/10 opacity-70' : 'hover:bg-[#101b17]/8 opacity-70'
+                          dark ? 'hover:bg-white/10 opacity-75' : 'hover:bg-[#101b17]/8 opacity-75'
                         }`}
                       >
-                        {copiedId === ayah.numberInSurah ? (
+                        {sharedId === ayah.numberInSurah ? (
                           <Check className="w-4 h-4 text-emerald-500" />
                         ) : (
-                          <Copy className="w-4 h-4" />
+                          <Share2 className="w-4 h-4" />
                         )}
                       </button>
                     </div>
@@ -1171,10 +1512,16 @@ export function QuranReader({
                     </p>
                   )}
 
-                  {/* Bangla translation (অর্থ) with exact inline clickable footnote circles */}
+                  {/* Bangla translation (অর্থ) with clickable Tafhim footnote circles + BN Ayah Tafsir trigger */}
                   {showBangla && (() => {
                     const tv = getTafhimEntryForAyah(ayah.numberInSurah);
                     const inlineNote = activeInlineNote[ayah.numberInSurah];
+                    const bnApiState = activeBnApiTafsir[ayah.numberInSurah];
+                    const isBnPanelOpen = Boolean(inlineNote || bnApiState);
+                    const bnRefLabel = selectedSurah
+                      ? toBnDigits(`${selectedSurah.number}:${ayah.numberInSurah}`)
+                      : toBnDigits(ayah.numberInSurah);
+
                     if (tv && tv.segments.length > 0) {
                       return (
                         <div className="pb-3">
@@ -1201,7 +1548,9 @@ export function QuranReader({
                                   {hasNote && (
                                     <button
                                       type="button"
-                                      title={`টীকা ${marker}`}
+                                      aria-expanded={isActive}
+                                      aria-label={`বাংলা তাফসীর টীকা ${marker} (${bnRefLabel})`}
+                                      title={`টীকা ${marker} — বাংলা তাফসীর দেখুন`}
                                       onClick={() =>
                                         handleFootnoteClick(ayah.numberInSurah, {
                                           marker,
@@ -1211,10 +1560,10 @@ export function QuranReader({
                                       }
                                       className={`tafhim-badge border ${
                                         isActive
-                                          ? 'bg-[#101b17] border-[#052e24] text-[#f0d99a]'
+                                          ? 'bg-[#052e24] border-[#d6b36a] text-[#f0d99a] shadow-xs'
                                           : dark
-                                          ? 'bg-[#d6b36a]/15 border-[#d6b36a]/60 text-[#f0d99a]'
-                                          : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f]'
+                                          ? 'bg-[#d6b36a]/15 border-[#d6b36a]/65 text-[#f0d99a] hover:bg-[#d6b36a]/28'
+                                          : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f] hover:bg-[#efe4c3]'
                                       }`}
                                     >
                                       {marker}
@@ -1224,73 +1573,238 @@ export function QuranReader({
                                 </React.Fragment>
                               );
                             })}
-                          </div>
-
-                          {/* Inline Tafhimul Quran Note Panel directly below the translation */}
-                          {noteStyle === 'inline' && inlineNote && (
-                            <div
-                              className={`mt-3.5 rounded-xl border p-4 sm:p-5 ${
-                                dark
-                                  ? 'bg-[#080f0d] border-[#d6b36a]/25'
-                                  : 'bg-[#f0eee8] border-[#d8d2c3]'
+                            <button
+                              type="button"
+                              data-tafsir-bn-ref={`${selectedSurah?.number}:${ayah.numberInSurah}`}
+                              aria-expanded={isBnPanelOpen}
+                              aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
+                              title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
+                              onClick={() => handleToggleBnRef(ayah.numberInSurah)}
+                              className={`tafsir-ref-badge border font-bengali tabular-nums ${
+                                isBnPanelOpen
+                                  ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
+                                  : dark
+                                  ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
+                                  : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-current/10">
-                                <span className="font-semibold text-sm font-bengali">
-                                  তাফহীম টীকা {inlineNote.marker}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setActiveInlineNote((prev) => {
-                                      const copy = { ...prev };
-                                      delete copy[ayah.numberInSurah];
-                                      return copy;
-                                    })
-                                  }
-                                  className="text-xs opacity-70 hover:opacity-100 cursor-pointer font-bengali px-2 py-1 rounded-lg hover:bg-black/5"
-                                >
-                                  বন্ধ করুন
-                                </button>
-                              </div>
-                              <TafhimCommentary
-                                html={inlineNote.html}
-                                fontFamily={banglaFontStack}
-                                fontSize={Math.max(14, readingPrefs.banglaSize - 2)}
-                                textColor={dark ? '#e6efe9' : '#1e2b27'}
-                                headingColor={dark ? '#f0d99a' : '#0b4635'}
-                              />
-                            </div>
-                          )}
+                              {bnRefLabel}
+                            </button>
+                          </div>
                         </div>
                       );
                     }
                     return ayah.bangla ? (
-                      <p
-                        style={{
-                          fontFamily: banglaFontStack,
-                          fontSize: `${readingPrefs.banglaSize}px`,
-                          lineHeight: bnLineHeight,
-                        }}
-                        className={`pb-3 ${dark ? 'text-emerald-50/90' : 'text-[#052e24]'}`}
-                      >
-                        {ayah.bangla}
-                      </p>
+                      <div className="pb-3">
+                        <p
+                          style={{
+                            fontFamily: banglaFontStack,
+                            fontSize: `${readingPrefs.banglaSize}px`,
+                            lineHeight: bnLineHeight,
+                          }}
+                          className={dark ? 'text-emerald-50/90' : 'text-[#052e24]'}
+                        >
+                          <span>{ayah.bangla}</span>
+                          <button
+                            type="button"
+                            data-tafsir-bn-ref={`${selectedSurah?.number}:${ayah.numberInSurah}`}
+                            aria-expanded={isBnPanelOpen}
+                            aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
+                            title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
+                            onClick={() => handleToggleBnRef(ayah.numberInSurah)}
+                            className={`tafsir-ref-badge border font-bengali tabular-nums ${
+                              isBnPanelOpen
+                                ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
+                                : dark
+                                ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
+                                : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
+                            }`}
+                          >
+                            {bnRefLabel}
+                          </button>
+                        </p>
+                      </div>
                     ) : null;
                   })()}
 
-                  {/* English translation */}
-                  {showEnglish && ayah.english && (
-                    <p
-                      style={{
-                        fontSize: `${readingPrefs.englishSize}px`,
-                        lineHeight: enLineHeight,
-                      }}
-                      className={dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/80'}
-                    >
-                      {ayah.english}
-                    </p>
-                  )}
+                  {/* English translation with distinct clickable English Tafsir Ayah reference */}
+                  {showEnglish && ayah.english && (() => {
+                    const enState = activeEnTafsir[ayah.numberInSurah];
+                    const isEnOpen = Boolean(enState);
+                    const enRefLabel = selectedSurah
+                      ? `${selectedSurah.number}:${ayah.numberInSurah}`
+                      : String(ayah.numberInSurah);
+                    return (
+                      <p
+                        style={{
+                          fontSize: `${readingPrefs.englishSize}px`,
+                          lineHeight: enLineHeight,
+                        }}
+                        className={dark ? 'text-[#c2ccc4]' : 'text-[#052e24]/85'}
+                      >
+                        <span>{ayah.english}</span>
+                        <button
+                          type="button"
+                          data-tafsir-en-ref={enRefLabel}
+                          aria-expanded={isEnOpen}
+                          aria-label={`Open English Tafsir for Ayah ${enRefLabel}`}
+                          title={`Open English Tafsir (${enRefLabel})`}
+                          onClick={() => handleToggleEnRef(ayah.numberInSurah)}
+                          className={`tafsir-ref-badge border tabular-nums ${
+                            isEnOpen
+                              ? 'bg-[#8a6a1f] border-[#8a6a1f] text-white shadow-xs'
+                              : dark
+                              ? 'bg-[#d6b36a]/15 border-[#d6b36a]/55 text-[#f0d99a] hover:bg-[#d6b36a]/28'
+                              : 'bg-[#f8f3e4] border-[#c9a227]/80 text-[#6d570f] hover:bg-[#efe4c3]'
+                          }`}
+                        >
+                          {enRefLabel}
+                        </button>
+                      </p>
+                    );
+                  })()}
+
+                  {/* Independent Expandable Multilingual Tafsir Panels (side-by-side on xl+ when both open) */}
+                  {selectedSurah && (() => {
+                    const bnInline = noteStyle === 'inline' ? activeInlineNote[ayah.numberInSurah] : undefined;
+                    const bnApi = activeBnApiTafsir[ayah.numberInSurah];
+                    const enApi = activeEnTafsir[ayah.numberInSurah];
+                    const hasBnPanel = Boolean(bnInline || bnApi);
+                    const hasEnPanel = Boolean(enApi);
+                    if (!hasBnPanel && !hasEnPanel) return null;
+                    const bothOpen = hasBnPanel && hasEnPanel;
+                    const bnMeta = getTafsirSourceMeta(bnTafsirSourceId);
+                    const enMeta = getTafsirSourceMeta(enTafsirSourceId);
+
+                    return (
+                      <div
+                        className={`mt-4 grid gap-4 items-start ${
+                          bothOpen ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'
+                        }`}
+                      >
+                        {hasBnPanel && (
+                          <AyahTafsirPanel
+                            lang="bn"
+                            dark={dark}
+                            surahName={selectedSurah.englishName}
+                            surahNumber={selectedSurah.number}
+                            ayahNumber={ayah.numberInSurah}
+                            verseRangeLabel={bnApi?.entry?.verseRangeLabel}
+                            bookName={
+                              bnApi?.entry?.bookName ||
+                              bnMeta?.name ||
+                              'তাফহীমুল কুরআন (অফলাইন)'
+                            }
+                            author={
+                              bnApi?.entry?.author ||
+                              bnMeta?.author ||
+                              "সাইয়েদ আবুল আ'লা মওদুদী"
+                            }
+                            provider={
+                              bnApi?.entry?.provider ||
+                              bnMeta?.provider ||
+                              'অফলাইন ডাটাবেস (Tafhimul Quran)'
+                            }
+                            markerLabel={bnInline?.marker || undefined}
+                            clauseText={bnInline?.clauseText || undefined}
+                            html={bnApi ? bnApi.entry?.html || '' : bnInline?.html || ''}
+                            plainText={
+                              bnApi
+                                ? bnApi.entry?.plainText || ''
+                                : stripHtmlToPlainText(bnInline?.html || '')
+                            }
+                            fontFamily={banglaFontStack}
+                            baseFontSize={Math.max(14, readingPrefs.banglaSize - 1)}
+                            loading={Boolean(bnApi?.loading)}
+                            error={bnApi?.error ?? null}
+                            unavailable={
+                              bnApi
+                                ? bnApi.entry?.status === 'unavailable'
+                                : Boolean(bnInline && !bnInline.html.trim())
+                            }
+                            availableSources={BN_TAFSIR_SOURCES}
+                            selectedSourceId={bnTafsirSourceId}
+                            onChangeSource={(nextId) =>
+                              handleChangeBnTafsirSource(nextId, ayah.numberInSurah)
+                            }
+                            onRetry={() =>
+                              void loadExternalTafsir(
+                                'bn',
+                                bnTafsirSourceId,
+                                ayah.numberInSurah
+                              )
+                            }
+                            onClose={() => {
+                              setActiveInlineNote((prev) => {
+                                if (!prev[ayah.numberInSurah]) return prev;
+                                const copy = { ...prev };
+                                delete copy[ayah.numberInSurah];
+                                return copy;
+                              });
+                              setActiveBnApiTafsir((prev) => {
+                                if (!prev[ayah.numberInSurah]) return prev;
+                                const copy = { ...prev };
+                                delete copy[ayah.numberInSurah];
+                                return copy;
+                              });
+                            }}
+                          />
+                        )}
+
+                        {hasEnPanel && (
+                          <AyahTafsirPanel
+                            lang="en"
+                            dark={dark}
+                            surahName={selectedSurah.englishName}
+                            surahNumber={selectedSurah.number}
+                            ayahNumber={ayah.numberInSurah}
+                            verseRangeLabel={enApi.entry?.verseRangeLabel}
+                            bookName={
+                              enApi.entry?.bookName ||
+                              enMeta?.name ||
+                              'Tafsir Ibn Kathir (Abridged)'
+                            }
+                            author={
+                              enApi.entry?.author ||
+                              enMeta?.author ||
+                              'Hafiz Ibn Kathir'
+                            }
+                            provider={
+                              enApi.entry?.provider ||
+                              enMeta?.provider ||
+                              'Quran.com API'
+                            }
+                            html={enApi.entry?.html || ''}
+                            plainText={enApi.entry?.plainText || ''}
+                            fontFamily="var(--font-sans)"
+                            baseFontSize={Math.max(14, readingPrefs.englishSize - 1)}
+                            loading={enApi.loading}
+                            error={enApi.error ?? null}
+                            unavailable={enApi.entry?.status === 'unavailable'}
+                            availableSources={EN_TAFSIR_SOURCES}
+                            selectedSourceId={enTafsirSourceId}
+                            onChangeSource={(nextId) =>
+                              handleChangeEnTafsirSource(nextId, ayah.numberInSurah)
+                            }
+                            onRetry={() =>
+                              void loadExternalTafsir(
+                                'en',
+                                enTafsirSourceId,
+                                ayah.numberInSurah
+                              )
+                            }
+                            onClose={() =>
+                              setActiveEnTafsir((prev) => {
+                                const copy = { ...prev };
+                                delete copy[ayah.numberInSurah];
+                                return copy;
+                              })
+                            }
+                          />
+                        )}
+                      </div>
+                    );
+                  })()}
                 </article>
               );
             })}
@@ -1337,9 +1851,15 @@ export function QuranReader({
             className={`relative z-10 w-full max-w-xl max-h-[86dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${cardClass}`}
           >
             <div className="bg-[#052e24] text-[#f0d99a] px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
-              <h3 className="font-bold text-base font-bengali">
-                তাফহীম টীকা {toBnDigits(popupNote.marker)}
-              </h3>
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-[#f0d99a]/75 font-bengali">
+                  বাংলা তাফসীর · তাফহীমুল কুরআন
+                </p>
+                <h3 className="font-bold text-base font-bengali truncate">
+                  টীকা {toBnDigits(popupNote.marker)}
+                  {popupNote.refLabel ? ` · ${toBnDigits(popupNote.refLabel)}` : ''}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setPopupNote(null)}

@@ -114,30 +114,111 @@
   text-rendering: optimizeLegibility;
 }
 
+.tafsir-arabic-inline {
+  font-family: "Scheherazade New", "Amiri Quran", "Amiri", "Noto Naskh Arabic", serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1.48em;
+  line-height: 2;
+  letter-spacing: 0;
+  word-spacing: 0.05em;
+  unicode-bidi: isolate;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+  font-feature-settings: "liga" 1, "calt" 1;
+  text-rendering: optimizeLegibility;
+  padding: 0 0.14em;
+  vertical-align: -0.06em;
+}
+
+.tafsir-arabic-block {
+  font-family: "Scheherazade New", "Amiri Quran", "Amiri", "Noto Naskh Arabic", serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1.62em;
+  line-height: 2.15;
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+  unicode-bidi: isolate;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+  font-feature-settings: "liga" 1, "calt" 1;
+  text-rendering: optimizeLegibility;
+  text-align: center;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(214, 179, 106, 0.28);
+  background: rgba(214, 179, 106, 0.08);
+}
+
+.dark .tafsir-arabic-block {
+  border-color: rgba(214, 179, 106, 0.25);
+  background: rgba(214, 179, 106, 0.07);
+}
+
 .tafhim-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.25rem;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.3rem;
   border-radius: 9999px;
   font-size: 0.72em;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   vertical-align: middle;
-  margin: 0 0.22rem;
-  transform: translateY(-0.08em);
+  margin: 0 0.24rem;
+  transform: translateY(-0.06em);
   cursor: pointer;
-  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .tafhim-badge:hover {
-  transform: translateY(-0.08em) scale(1.08);
+  transform: translateY(-0.06em) scale(1.08);
 }
 
 .tafhim-badge:active {
-  transform: translateY(-0.08em) scale(0.95);
+  transform: translateY(-0.06em) scale(0.95);
+}
+
+.tafsir-ref-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.65rem;
+  min-width: 2.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.1;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+  transform: translateY(-0.05em);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.tafsir-ref-badge:hover {
+  transform: translateY(-0.05em) scale(1.04);
+}
+
+.tafsir-ref-badge:active {
+  transform: translateY(-0.05em) scale(0.96);
+}
+
+@media (max-width: 640px) {
+  .tafhim-badge {
+    min-width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .tafsir-ref-badge {
+    min-height: 1.85rem;
+    min-width: 2.6rem;
+    padding: 0.15rem 0.55rem;
+  }
 }
 
 /* Restrained warm gold ambient glow for dark surfaces */

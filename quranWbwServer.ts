@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Readable } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import zlib from 'node:zlib';
 import type { Request, Response } from 'express';
 
@@ -386,23 +388,25 @@ export async function handleAudioProxy(req: Request, res: Response): Promise<voi
       return;
     }
 
-    const MAX_AUDIO_BYTES = 40 * 1024 * 1024;
+    const MAX_AUDIO_BYTES = 200 * 1024 * 1024;
     const declaredLen = Number(upstream.headers.get('content-length') || 0);
     if (declaredLen > MAX_AUDIO_BYTES) {
       res.status(413).json({ error: 'Audio file exceeds size limit' });
       return;
     }
 
-    const buf = Buffer.from(await upstream.arrayBuffer());
-    if (buf.length > MAX_AUDIO_BYTES) {
-      res.status(413).json({ error: 'Audio file exceeds size limit' });
+    const contentType = upstream.headers.get('content-type') || 'audio/mpeg';
+    if (contentType.toLowerCase().includes('text/html')) {
+      res.status(502).json({ error: 'Upstream returned invalid audio response' });
       return;
     }
 
     res.status(upstream.status);
-    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
+    res.setHeader('Content-Type', contentType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Length', String(buf.length));
+    if (declaredLen > 0) {
+      res.setHeader('Content-Length', String(declaredLen));
+    }
     const contentRange = upstream.headers.get('content-range');
     if (contentRange) res.setHeader('Content-Range', contentRange);
     const acceptRanges = upstream.headers.get('accept-ranges');
@@ -410,10 +414,40 @@ export async function handleAudioProxy(req: Request, res: Response): Promise<voi
     res.setHeader('Cache-Control', 'public, max-age=604800');
     res.setHeader('Access-Control-Allow-Origin', '*');
 
-    res.send(buf);
+    if (!upstream.body) {
+      res.end();
+      return;
+    }
+
+    const nodeStream = Readable.fromWeb(upstream.body as unknown as WebReadableStream);
+    let streamedBytes = 0;
+
+    nodeStream.on('data', (chunk: Buffer) => {
+      streamedBytes += chunk.length;
+      if (streamedBytes > MAX_AUDIO_BYTES) {
+        nodeStream.destroy(new Error('Audio stream exceeded size limit'));
+      }
+    });
+
+    nodeStream.on('error', (streamErr) => {
+      console.error('Audio stream pipe error:', streamErr);
+      if (!res.headersSent) {
+        res.status(502).json({ error: 'Audio stream interrupted' });
+      } else {
+        res.destroy();
+      }
+    });
+
+    res.on('close', () => {
+      if (!nodeStream.destroyed) nodeStream.destroy();
+    });
+
+    nodeStream.pipe(res);
   } catch (err) {
     console.error('Audio proxy error:', err);
-    res.status(502).json({ error: 'Failed to proxy audio' });
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Failed to proxy audio' });
+    }
   }
 }
 

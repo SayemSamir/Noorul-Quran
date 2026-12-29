@@ -4,6 +4,7 @@ import {
   BellOff,
   CalendarDays,
   Clock,
+  Compass,
   LocateFixed,
   MapPin,
   RefreshCw,
@@ -51,6 +52,7 @@ import {
 } from '../shared/storage';
 import type { CorePrayerName, DailyPrayerTimings, PrayerName, PrayerNotifMap, PrayerSettings } from '../shared/types';
 import { CALCULATION_METHODS, fetchMonthlyPrayerTimes } from './prayerService';
+import { QiblaCompassPanel } from './QiblaCompassPanel';
 
 interface PrayerTimesModuleProps {
   uiLang: UiLang;
@@ -67,7 +69,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
   const [notifs, setNotifs] = useState<PrayerNotifMap>(() =>
     lsGet<PrayerNotifMap>(KEY_PRAYER_NOTIFS, DEFAULT_PRAYER_NOTIFS)
   );
-  const [view, setView] = useState<'today' | 'monthly' | 'settings' | 'notifications'>('today');
+  const [view, setView] = useState<'today' | 'qibla' | 'monthly' | 'settings' | 'notifications'>('today');
   const [days, setDays] = useState<DailyPrayerTimings[]>([]);
   const [source, setSource] = useState<'aladhan' | 'cache' | 'offline-fallback'>('aladhan');
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
@@ -310,6 +312,7 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
           {(
             [
               { id: 'today', bn: 'আজকের সময়', en: 'Today', icon: <Clock className="w-3.5 h-3.5" /> },
+              { id: 'qibla', bn: 'কিবলা', en: 'Qibla', icon: <Compass className="w-3.5 h-3.5" /> },
               { id: 'monthly', bn: 'মাসিক সময়সূচি', en: 'Monthly', icon: <CalendarDays className="w-3.5 h-3.5" /> },
               { id: 'settings', bn: 'সেটিংস ও জেলা', en: 'Settings', icon: <Settings className="w-3.5 h-3.5" /> },
               { id: 'notifications', bn: 'নোটিফিকেশন', en: 'Alerts', icon: <Bell className="w-3.5 h-3.5" /> },
@@ -908,6 +911,15 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
             })}
           </div>
         </div>
+      )}
+      {view === 'qibla' && (
+        <QiblaCompassPanel
+          uiLang={uiLang}
+          dark={dark}
+          lat={coords.lat}
+          lng={coords.lng}
+          locationLabel={coords.label}
+        />
       )}
     </div>
   );

@@ -61,9 +61,10 @@ export function PWAInstallButton({
           type="button"
           onClick={handleClick}
           title={bn ? 'অ্যাপ ইনস্টল করুন' : 'Install App'}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] text-[11px] sm:text-xs font-bold shadow cursor-pointer transition shrink-0"
+          aria-label={bn ? 'অ্যাপ ইনস্টল করুন' : 'Install App'}
+          className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] sm:min-w-0 px-2 sm:px-3 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#0b4635] text-[11px] sm:text-xs font-bold shadow cursor-pointer transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
           <span className="hidden sm:inline font-bengali">{bn ? 'ইনস্টল' : 'Install'}</span>
         </button>
       )}

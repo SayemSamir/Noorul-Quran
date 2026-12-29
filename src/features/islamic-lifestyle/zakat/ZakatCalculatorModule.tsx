@@ -3,10 +3,12 @@ import {
   Calculator,
   CheckCircle2,
   Coins,
+  Globe,
   History,
   Info,
   Pencil,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Share2,
@@ -14,15 +16,37 @@ import {
 } from 'lucide-react';
 import type { UiLang } from '../../../types';
 import { numLocal } from '../shared/formatters';
-import { KEY_ZAKAT_HISTORY, lsGet, lsSet } from '../shared/storage';
+import { KEY_ZAKAT_HISTORY, KEY_ZAKAT_RATES_CACHE, lsGet, lsSet } from '../shared/storage';
 
 interface ZakatCalculatorModuleProps {
   uiLang: UiLang;
   dark: boolean;
 }
 
+type CurrencyCode = 'BDT' | 'USD' | 'SAR' | 'GBP' | 'EUR' | 'INR';
+
+const CURRENCY_META: Record<CurrencyCode, { symbol: string; bn: string; en: string }> = {
+  BDT: { symbol: '৳', bn: 'বাংলাদেশি টাকা (BDT)', en: 'Bangladeshi Taka (BDT)' },
+  USD: { symbol: '$', bn: 'মার্কিন ডলার (USD)', en: 'US Dollar (USD)' },
+  SAR: { symbol: 'SAR', bn: 'সৌদি রিয়াল (SAR)', en: 'Saudi Riyal (SAR)' },
+  GBP: { symbol: '£', bn: 'ব্রিটিশ পাউন্ড (GBP)', en: 'British Pound (GBP)' },
+  EUR: { symbol: '€', bn: 'ইউরো (EUR)', en: 'Euro (EUR)' },
+  INR: { symbol: '₹', bn: 'ভারতীয় রুপি (INR)', en: 'Indian Rupee (INR)' },
+};
+
+interface SpotRatesCache {
+  available: boolean;
+  fetchedAt: string;
+  source: string;
+  goldUsdPerGram: number | null;
+  silverUsdPerGram: number | null;
+  rates: Record<string, number>;
+  note: string;
+}
+
 interface ZakatInputs {
   label: string;
+  currency?: CurrencyCode;
   cashInHand: number;
   bankSavings: number;
   fixedDeposits: number;
@@ -83,6 +107,7 @@ function todayIso(): string {
 
 const DEFAULT_INPUTS: ZakatInputs = {
   label: '',
+  currency: 'BDT',
   cashInHand: 0,
   bankSavings: 0,
   fixedDeposits: 0,
@@ -120,6 +145,13 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
   const [editingId, setEditingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
+  const [ratesLoading, setRatesLoading] = useState(false);
+  const [spotRates, setSpotRates] = useState<SpotRatesCache | null>(() =>
+    lsGet<SpotRatesCache | null>(KEY_ZAKAT_RATES_CACHE, null)
+  );
+  const [ratesNote, setRatesNote] = useState<string | null>(null);
+
+  const activeCurrency: CurrencyCode = inputs.currency || 'BDT';
 
   useEffect(() => {
     lsSet(KEY_ZAKAT_HISTORY, history);
@@ -185,8 +217,67 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
     };
   }, [inputs]);
 
-  const fmtBDT = (v: number) =>
-    `${bn ? '৳ ' : 'BDT '}${numLocal(Math.round(v).toLocaleString('en-US'), uiLang)}`;
+  const fmtBDT = (v: number) => {
+    const meta = CURRENCY_META[activeCurrency];
+    const sym = meta.symbol;
+    return `${sym} ${numLocal(Math.round(v).toLocaleString('en-US'), uiLang)}`;
+  };
+
+  const applySpotForCurrency = (data: SpotRatesCache, currency: CurrencyCode) => {
+    const fx = currency === 'USD' ? 1 : data.rates?.[currency];
+    if (!fx || !Number.isFinite(fx)) return false;
+    setInputs((prev) => ({
+      ...prev,
+      currency,
+      goldPricePerGram:
+        data.goldUsdPerGram != null ? Number((data.goldUsdPerGram * fx).toFixed(2)) : prev.goldPricePerGram,
+      silverPricePerGram:
+        data.silverUsdPerGram != null ? Number((data.silverUsdPerGram * fx).toFixed(2)) : prev.silverPricePerGram,
+    }));
+    return true;
+  };
+
+  const handleFetchLiveRates = async () => {
+    setRatesLoading(true);
+    setRatesNote(null);
+    try {
+      const res = await fetch('/api/lifestyle/metals');
+      if (!res.ok) throw new Error('HTTP');
+      const data = (await res.json()) as SpotRatesCache;
+      if (!data.available) {
+        setRatesNote(
+          bn
+            ? 'লাইভ আন্তর্জাতিক বাজারদর এখন পাওয়া যাচ্ছে না। অনুগ্রহ করে স্থানীয় (যেমন বাজুস) দর ম্যানুয়ালি লিখুন।'
+            : 'Live spot price feed is currently unavailable. Please enter your local per-gram rate manually.'
+        );
+        return;
+      }
+      setSpotRates(data);
+      lsSet(KEY_ZAKAT_RATES_CACHE, data);
+      const applied = applySpotForCurrency(data, activeCurrency);
+      if (applied) {
+        showNotice(
+          bn
+            ? `আন্তর্জাতিক স্পট রেফারেন্স দর (${activeCurrency}) বসানো হয়েছে—চাইলে পরিবর্তন করতে পারেন।`
+            : `International spot reference (${activeCurrency}) applied. You may override manually.`
+        );
+      } else {
+        setRatesNote(
+          bn
+            ? `${activeCurrency} এক্সচেঞ্জ রেট পাওয়া যায়নি; ম্যানুয়ালি দর লিখুন।`
+            : `FX rate for ${activeCurrency} unavailable; please enter manually.`
+        );
+      }
+    } catch {
+      setRatesNote(
+        bn
+          ? 'অফলাইন বা নেটওয়ার্ক ত্রুটি। অনুগ্রহ করে স্থানীয় দর ম্যানুয়ালি লিখুন।'
+          : 'Offline or network error. Please enter your local per-gram rate manually.'
+      );
+    } finally {
+      setRatesLoading(false);
+    }
+  };
 
   const showNotice = (msg: string) => {
     setFeedback(msg);
@@ -344,7 +435,7 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-semibold mb-1 opacity-80">
                   {bn ? 'হিসাবের শিরোনাম (ঐচ্ছিক)' : 'Title (optional)'}
@@ -353,9 +444,32 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
                   type="text"
                   value={inputs.label}
                   onChange={(e) => setField('label', e.target.value)}
-                  placeholder={bn ? 'যেমন: রমজান ২০২৬ যাকাত' : 'e.g. Ramadan Zakat'}
+                  placeholder={bn ? 'যেমন: রমজান যাকাত' : 'e.g. Ramadan Zakat'}
                   className={inputCls}
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1 opacity-80 flex items-center gap-1">
+                  <Globe className="w-3.5 h-3.5 text-[#d6b36a]" />
+                  {bn ? 'মুদ্রা (Currency)' : 'Currency'}
+                </label>
+                <select
+                  value={activeCurrency}
+                  onChange={(e) => {
+                    const nextCur = e.target.value as CurrencyCode;
+                    setField('currency', nextCur);
+                    if (spotRates?.available) {
+                      applySpotForCurrency(spotRates, nextCur);
+                    }
+                  }}
+                  className={inputCls}
+                >
+                  {(Object.keys(CURRENCY_META) as CurrencyCode[]).map((code) => (
+                    <option key={code} value={code}>
+                      {bn ? CURRENCY_META[code].bn : CURRENCY_META[code].en}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1 opacity-80">
@@ -386,13 +500,49 @@ export function ZakatCalculatorModule({ uiLang, dark }: ZakatCalculatorModulePro
                 </select>
               </div>
             </div>
+
+            {/* Optional Live International Spot Reference Lookup */}
+            <div className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${dark ? 'bg-[#080f0d] border-white/10' : 'bg-[#f8f6f0] border-[#052e24]/10'}`}>
+              <div className="space-y-0.5 text-xs">
+                <p className="font-semibold">
+                  {bn ? 'আন্তর্জাতিক স্পট রেফারেন্স দর (ঐচ্ছিক)' : 'Optional Live Spot Reference Rates'}
+                </p>
+                <p className="opacity-75">
+                  {spotRates?.available
+                    ? bn
+                      ? `সর্বশেষ রেফারেন্স: ${new Date(spotRates.fetchedAt).toLocaleString('bn-BD')} · উৎস: ${spotRates.source}`
+                      : `Last fetched: ${new Date(spotRates.fetchedAt).toLocaleString('en-US')} · ${spotRates.source}`
+                    : bn
+                    ? 'স্থানীয় বাজারদর (যেমন বাজুস) সর্বদা অগ্রাধিকার পায়; প্রয়োজনে আন্তর্জাতিক রেফারেন্স দর আনতে ক্লিক করুন।'
+                    : 'Local jeweler/BAJUS rates always take priority; optionally load international spot XAU/XAG rates as a reference.'}
+                </p>
+                {ratesNote && <p className="text-amber-600 dark:text-amber-400 font-medium pt-0.5">{ratesNote}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleFetchLiveRates()}
+                disabled={ratesLoading}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/45 text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${ratesLoading ? 'animate-spin' : ''}`} />
+                <span>
+                  {ratesLoading
+                    ? bn
+                      ? 'লোড হচ্ছে...'
+                      : 'Fetching...'
+                    : bn
+                    ? 'লাইভ রেফারেন্স আনুন'
+                    : 'Fetch Spot Rates'}
+                </span>
+              </button>
+            </div>
           </section>
 
           {/* Gold & Silver */}
           <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
             <h3 className="font-bold text-base flex items-center gap-2">
               <Coins className="w-5 h-5 text-[#d6b36a]" />
-              {bn ? 'স্বর্ণ ও রুপার হিসাব (BDT)' : 'Gold & Silver (BDT)'}
+              {bn ? `স্বর্ণ ও রুপার হিসাব (${activeCurrency})` : `Gold & Silver (${activeCurrency})`}
             </h3>
 
             {/* Gold */}

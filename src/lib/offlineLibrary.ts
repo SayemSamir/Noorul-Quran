@@ -73,11 +73,47 @@ export function buildCoverProxyUrl(coverUrl: string): string {
 
 export function getCoverCandidates(coverUrl: string): string[] {
   if (!coverUrl) return [];
-  if (isNativeApp() || isBackendAvailableSync() === false) {
-    return [coverUrl];
+
+  // Normalize Google Drive /file/d/<id>/view links directly to fast image thumbnails
+  const gdriveMatch = coverUrl.match(/^https?:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+  const shafiqulMatch = coverUrl.match(
+    /^https?:\/\/library\.shafiqul\.org\/api\/(?:ebook\/thumb|library\/cover)\/([A-Za-z0-9_-]+)/i
+  );
+
+  // Generate high-definition bt and fallback st variants for Dawat-e-Islami covers
+  const isDi = coverUrl.includes('dawateislami.net');
+  const urls: string[] = [];
+
+  if (gdriveMatch) {
+    urls.push(`https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w600`);
+  } else if (shafiqulMatch) {
+    urls.push(`https://drive.google.com/thumbnail?id=${shafiqulMatch[1]}&sz=w600`);
+    urls.push(coverUrl);
+  } else if (isDi) {
+    const btUrl = coverUrl.replace(/\/st(\d+\.(?:jpe?g|png))$/i, '/bt$1');
+    const stUrl = coverUrl.replace(/\/bt(\d+\.(?:jpe?g|png))$/i, '/st$1');
+    urls.push(btUrl);
+    if (stUrl !== btUrl) urls.push(stUrl);
+  } else {
+    urls.push(coverUrl);
   }
-  const proxied = apiUrl(`/api/library/cover?url=${encodeURIComponent(coverUrl)}`);
-  return proxied === coverUrl ? [coverUrl] : [proxied, coverUrl];
+
+  const candidates: string[] = [];
+  const hasBackend = isBackendAvailableSync() !== false && !isNativeApp();
+
+  for (const u of urls) {
+    if (hasBackend) {
+      const proxied = apiUrl(`/api/library/cover?url=${encodeURIComponent(u)}`);
+      if (proxied && !candidates.includes(proxied)) {
+        candidates.push(proxied);
+      }
+    }
+    if (!candidates.includes(u)) {
+      candidates.push(u);
+    }
+  }
+
+  return candidates;
 }
 
 export function formatBytes(bytes: number): string {

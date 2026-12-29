@@ -16,11 +16,15 @@ import {
   handleCoverProxy,
   handleDiResolvePdf,
   handleDiSearch,
+  handleIbookMeta,
+  handleIbookRelated,
   handleIbookSearch,
+  handleIbookSuggest,
   handlePdfProxy,
 } from './libraryProxy';
 import { handleAudioProxy, handleQuranDictionaryRoots, handleQuranWbw } from './quranWbwServer';
 import { handleAdhanAudioProxy, handleArabicTtsProxy } from './ttsProxy';
+import { handleLifestyleMetalsProxy } from './lifestyleMetalsProxy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -272,9 +276,12 @@ async function startServer() {
   app.get('/api/library/di/resolve', proxyRateLimit(45), handleDiResolvePdf);
   app.get('/api/library/alislam/search', proxyRateLimit(45), handleAlislamSearch);
   app.get('/api/library/alislam/book/:slug', proxyRateLimit(45), handleAlislamBook);
+  app.get('/api/library/ibook/meta', handleIbookMeta);
+  app.get('/api/library/ibook/suggest', handleIbookSuggest);
+  app.get('/api/library/ibook/related', handleIbookRelated);
   app.get('/api/library/ibook/search', handleIbookSearch);
   app.get('/api/library/pdf', proxyRateLimit(30), handlePdfProxy);
-  app.get('/api/library/cover', proxyRateLimit(120), handleCoverProxy);
+  app.get('/api/library/cover', proxyRateLimit(600), handleCoverProxy);
 
   // Quran Word-by-Word Learning API (Bangla/English meanings, real Arabic roots/lemmas, audio URLs)
   app.get('/api/quran/wbw/:surah', (req: Request, res: Response) => {
@@ -299,6 +306,11 @@ async function startServer() {
   // Cached Adhan MP3 proxy for Prayer Reminder & Adhan Alerts
   app.get('/api/audio/adhan', proxyRateLimit(20), (req: Request, res: Response) => {
     void handleAdhanAudioProxy(req, res);
+  });
+
+  // Cached international gold/silver spot reference & FX rates for Zakat Calculator
+  app.get('/api/lifestyle/metals', proxyRateLimit(20), (req: Request, res: Response) => {
+    void handleLifestyleMetalsProxy(req, res);
   });
 
   // Quran Foundation API v4 proxy (ported from worker.js)

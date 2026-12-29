@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
+  HelpCircle,
   Info,
   Loader2,
+  Printer,
   Search,
   Volume2,
 } from 'lucide-react';
@@ -21,6 +23,8 @@ import {
 interface HajjUmrahModuleProps {
   uiLang: UiLang;
   dark: boolean;
+  initialQuery?: string;
+  initialTab?: string;
 }
 
 interface GuideStep {
@@ -72,15 +76,74 @@ const RULING_BADGE: Record<GuideStep['ruling'], { bn: string; en: string; cls: s
   info: { bn: 'পরিচিতি', en: 'Info', cls: 'bg-slate-500/20 text-slate-400 border-slate-500/30' },
 };
 
-export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
+const HAJJ_FAQS: Array<{
+  id: string;
+  qBn: string;
+  qEn: string;
+  aBn: string;
+  aEn: string;
+  ref: string;
+}> = [
+  {
+    id: 'faq-types',
+    qBn: 'হজের তিনটি প্রকার (ইফরাদ, কিরান ও তামাত্তু) কী কী?',
+    qEn: 'What are the three types of Hajj (Ifrad, Qiran, Tamattu)?',
+    aBn: 'ইফরাদ: শুধু হজের নিয়ত। কিরান: এক ইহরামে উমরাহ ও হজ একত্রে। তামাত্তু: হজের মাসে প্রথমে উমরাহ করে হালাল হওয়া, পরে ৮ যিলহজে পুনরায় হজের ইহরাম বাঁধা। কিরান ও তামাত্তুতে দমে শোকর (কুরবানি) ওয়াজিব হয়।',
+    aEn: 'Ifrad is Hajj alone; Qiran combines Umrah and Hajj in one Ihram; Tamattu performs Umrah first, exits Ihram, then re-enters Ihram for Hajj on 8th Dhu al-Hijjah. Qiran and Tamattu require a sacrificial animal (Hady).',
+    ref: 'সূরা আল-বাকারা ২:১৯৬; সহীহ বুখারী ১৫৬২',
+  },
+  {
+    id: 'faq-miqat',
+    qBn: 'মীকাত অতিক্রমের আগে ইহরাম না বাঁধলে কী করণীয়?',
+    qEn: 'What if someone crosses the Miqat without entering Ihram?',
+    aBn: 'সম্ভব হলে মীকাতে ফিরে এসে ইহরাম বাঁধা উচিত। তা না পারলে দম (পশু কুরবানি) আদায় করতে হবে বলে অধিকাংশ ফকীহ মত দিয়েছেন। বাংলাদেশ থেকে সরাসরি জেদ্দাগামী যাত্রীদের উড়োজাহাজ থেকেই মীকাতের আগেই (ইয়ালামলাম/কারনুল মানাযিল) ইহরাম বাঁধতে হয়।',
+    aEn: 'The majority hold one should return to the Miqat if feasible; otherwise a sacrificial penalty (Dam) applies. Air travelers must enter Ihram before crossing the Miqat airspace.',
+    ref: 'সহীহ বুখারী ১৫২৪; আল-মুগনী',
+  },
+  {
+    id: 'faq-women',
+    qBn: 'মহিলাদের ইহরামের পোশাক ও মাথার চুল কাটার বিধান কী?',
+    qEn: 'What are the rules for women’s Ihram and cutting hair (Taqsir)?',
+    aBn: 'মহিলারা স্বাভাবিক শালীন পোশাক পরবেন; তবে মুখমণ্ডলে সরাসরি কাপড় লাগানো (নিকাব) ও হাতমোজা পরবেন না (হানাফি ও অধিকাংশ মত)। উমরাহ/হজ শেষে চুলের অগ্রভাগ থেকে প্রায় এক আঙুলের গিরা পরিমাণ কাটবেন।',
+    aEn: 'Women wear modest regular attire without a stitched face-veil touching the face or gloves. For Taqsir, they trim approximately a fingertip length from the ends of their hair.',
+    ref: 'সহীহ বুখারী ১৮৩৮; সুনানে আবূ দাউদ ১৯৮৪',
+  },
+  {
+    id: 'faq-ramy',
+    qBn: 'অসুস্থ বা বয়োবৃদ্ধ ব্যক্তি কি পাথর নিক্ষেপে প্রতিনিধি পাঠাতে পারেন?',
+    qEn: 'Can elderly or ill pilgrims appoint a proxy for stoning (Ramy)?',
+    aBn: 'যিনি নিজে জামারাতে পৌঁছাতে শারীরিকভাবে অক্ষম, তিনি অন্য কাউকে নিজের পক্ষ থেকে পাথর নিক্ষেপের প্রতিনিধি (ওকিল) নিযুক্ত করতে পারেন—এ বিষয়ে মাযহাবসমূহে প্রশস্ততা রয়েছে।',
+    aEn: 'Pilgrims genuinely unable to reach the Jamarat due to illness or frailty may appoint a qualified proxy to perform Ramy on their behalf.',
+    ref: 'আল-হিদায়াহ; আল-মাজমূ',
+  },
+];
+
+export function HajjUmrahModule({
+  uiLang,
+  dark,
+  initialQuery = '',
+  initialTab,
+}: HajjUmrahModuleProps) {
   const bn = uiLang === 'bn';
   const [data, setData] = useState<GuideDataset | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'hajj' | 'umrah' | 'checklist'>('hajj');
-  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<'hajj' | 'umrah' | 'checklist' | 'faq'>(
+    initialTab === 'umrah' || initialTab === 'checklist' || initialTab === 'faq' ? initialTab : 'hajj'
+  );
+  const [query, setQuery] = useState(initialQuery);
   const [state, setState] = useState<HajjUserState>(() =>
     lsGet<HajjUserState>(KEY_HAJJ_STATE, { doneSteps: [], checkedItems: [] })
   );
+
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    if (initialTab === 'hajj' || initialTab === 'umrah' || initialTab === 'checklist' || initialTab === 'faq') {
+      setTab(initialTab);
+    }
+  }, [initialTab]);
 
   useEffect(() => {
     lsSet(KEY_HAJJ_STATE, state);
@@ -174,6 +237,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
               { id: 'hajj', bn: `হজ গাইড (${data?.hajjSteps.length ?? 0})`, en: `Hajj Guide (${data?.hajjSteps.length ?? 0})` },
               { id: 'umrah', bn: `উমরাহ গাইড (${data?.umrahSteps.length ?? 0})`, en: `Umrah Guide (${data?.umrahSteps.length ?? 0})` },
               { id: 'checklist', bn: `প্রস্তুতি চেকলিস্ট (${state.checkedItems.length}/${totalChecklist})`, en: `Checklist (${state.checkedItems.length}/${totalChecklist})` },
+              { id: 'faq', bn: `সাধারণ প্রশ্নোত্তর (${HAJJ_FAQS.length})`, en: `FAQ (${HAJJ_FAQS.length})` },
             ] as const
           ).map((t) => (
             <button
@@ -191,7 +255,7 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
           ))}
         </div>
 
-        {tab !== 'checklist' && (
+        {(tab === 'hajj' || tab === 'umrah') && (
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
             <input
@@ -205,10 +269,20 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
             />
           </div>
         )}
+        {tab === 'checklist' && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#d6b36a] text-[#052e24] text-xs font-bold cursor-pointer w-fit"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{bn ? 'চেকলিস্ট প্রিন্ট করুন' : 'Print Checklist'}</span>
+          </button>
+        )}
       </div>
 
       {/* Steps */}
-      {tab !== 'checklist' && (
+      {(tab === 'hajj' || tab === 'umrah') && (
         <div className="space-y-3">
           {activeSteps.map((s) => {
             const done = state.doneSteps.includes(s.id);
@@ -312,6 +386,24 @@ export function HajjUmrahModule({ uiLang, dark }: HajjUmrahModuleProps) {
                 })}
               </div>
             </section>
+          ))}
+        </div>
+      )}
+
+      {/* Frequently Asked Questions */}
+      {tab === 'faq' && (
+        <div className="space-y-3">
+          {HAJJ_FAQS.map((faq) => (
+            <article key={faq.id} className={`rounded-2xl border p-5 space-y-2 ${card}`}>
+              <h3 className="font-bold text-sm sm:text-base flex items-start gap-2">
+                <HelpCircle className="w-4 h-4 text-[#d6b36a] shrink-0 mt-0.5" />
+                <span>{bn ? faq.qBn : faq.qEn}</span>
+              </h3>
+              <p className="text-xs sm:text-sm opacity-85 leading-relaxed">{bn ? faq.aBn : faq.aEn}</p>
+              <p className="text-[11px] opacity-65 pt-2 border-t border-current/10">
+                {bn ? 'সূত্র:' : 'Reference:'} {faq.ref}
+              </p>
+            </article>
           ))}
         </div>
       )}

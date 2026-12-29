@@ -1,4 +1,12 @@
-import type { AyahItem, HadithBook, HadithEntry, Reciter, SurahSummary, TafsirOption } from '../types';
+import type {
+  AyahItem,
+  HadithBook,
+  HadithEntry,
+  Reciter,
+  SurahSummary,
+  TafsirOption,
+  VerseTimingSegment,
+} from '../types';
 
 export const TAFSIR_OPTIONS: TafsirOption[] = [
   {
@@ -93,7 +101,41 @@ export const HADITH_BOOKS: HadithBook[] = [
 const surahCache = new Map<number, AyahItem[]>();
 const tafsirCache = new Map<string, Record<number, string>>();
 const surahAudioCache = new Map<string, string>();
+const surahAudioTimingsCache = new Map<string, { url: string; durationMs?: number; timestamps: VerseTimingSegment[] }>();
+const STORAGE_AUDIO_DURATIONS = 'noorul_audio_durations_v1';
+let surahDurationMemCache: Record<string, number> | null = null;
 let surahListCache: SurahSummary[] | null = null;
+
+function readDurationCache(): Record<string, number> {
+  if (surahDurationMemCache) return surahDurationMemCache;
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_AUDIO_DURATIONS) : null;
+    surahDurationMemCache = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    surahDurationMemCache = {};
+  }
+  return surahDurationMemCache;
+}
+
+export function getCachedSurahDuration(reciterId: string, surahNumber: number): number | undefined {
+  const val = readDurationCache()[`${reciterId}:${surahNumber}`];
+  return typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : undefined;
+}
+
+export function setCachedSurahDuration(reciterId: string, surahNumber: number, durationSec: number): void {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return;
+  const cache = readDurationCache();
+  const key = `${reciterId}:${surahNumber}`;
+  if (cache[key] && Math.abs(cache[key] - durationSec) < 1) return;
+  cache[key] = Math.round(durationSec);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_AUDIO_DURATIONS, JSON.stringify(cache));
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
 
 export async function fetchSurahList(): Promise<SurahSummary[]> {
   if (surahListCache) return surahListCache;
@@ -145,9 +187,18 @@ export function getAyahAudioUrl(reciter: Reciter, globalAyahNumber: number): str
   return `https://cdn.islamic.network/quran/audio/${bitrate}/${edition}/${globalAyahNumber}.mp3`;
 }
 
-export async function resolveSurahAudioUrl(reciter: Reciter, surahNumber: number): Promise<string> {
+export interface ChapterAudioPayload {
+  url: string;
+  durationMs?: number;
+  timestamps: VerseTimingSegment[];
+}
+
+export async function fetchChapterAudioWithTimings(
+  reciter: Reciter,
+  surahNumber: number
+): Promise<ChapterAudioPayload> {
   const key = `${reciter.id}:${surahNumber}`;
-  const cached = surahAudioCache.get(key);
+  const cached = surahAudioTimingsCache.get(key);
   if (cached) return cached;
 
   if (reciter.source === 'mp3quran' && reciter.mp3quranServer) {
@@ -155,21 +206,77 @@ export async function resolveSurahAudioUrl(reciter: Reciter, surahNumber: number
       ? reciter.mp3quranServer
       : `${reciter.mp3quranServer}/`;
     const padded = String(surahNumber).padStart(3, '0');
-    const url = `${base}${padded}.mp3`;
-    surahAudioCache.set(key, url);
-    return url;
+    const payload: ChapterAudioPayload = { url: `${base}${padded}.mp3`, timestamps: [] };
+    surahAudioCache.set(key, payload.url);
+    surahAudioTimingsCache.set(key, payload);
+    return payload;
   }
 
   if (reciter.source === 'qurancom' && reciter.quranComId) {
     try {
       const res = await fetch(
-        `https://api.quran.com/api/v4/chapter_recitations/${reciter.quranComId}/${surahNumber}`
+        `https://api.quran.com/api/v4/chapter_recitations/${reciter.quranComId}/${surahNumber}?segments=true`
       );
       if (res.ok) {
-        const json = (await res.json()) as { audio_file?: { audio_url?: string } };
-        if (json.audio_file?.audio_url) {
-          surahAudioCache.set(key, json.audio_file.audio_url);
-          return json.audio_file.audio_url;
+        const json = (await res.json()) as {
+          audio_file?: {
+            audio_url?: string;
+            duration?: number;
+            timestamps?: Array<{
+              verse_key?: string;
+              timestamp_from?: number;
+              timestamp_to?: number;
+              duration?: number;
+            }>;
+          };
+        };
+        const af = json.audio_file;
+        if (af?.audio_url) {
+          const timestamps: VerseTimingSegment[] = Array.isArray(af.timestamps)
+            ? af.timestamps
+                .map((t) => {
+                  const vk = String(t.verse_key ?? '');
+                  const parts = vk.split(':');
+                  const verseNumber = Number(parts[1]);
+                  const timestampFrom = Number(t.timestamp_from);
+                  const timestampTo = Number(t.timestamp_to);
+                  if (
+                    !Number.isFinite(verseNumber) ||
+                    verseNumber <= 0 ||
+                    !Number.isFinite(timestampFrom) ||
+                    !Number.isFinite(timestampTo)
+                  ) {
+                    return null;
+                  }
+                  return {
+                    verseKey: vk,
+                    verseNumber,
+                    timestampFrom,
+                    timestampTo,
+                    durationMs: Number.isFinite(Number(t.duration))
+                      ? Number(t.duration)
+                      : Math.max(0, timestampTo - timestampFrom),
+                  };
+                })
+                .filter((x): x is VerseTimingSegment => x !== null)
+            : [];
+
+          const durationMs =
+            typeof af.duration === 'number' && Number.isFinite(af.duration) && af.duration > 0
+              ? af.duration
+              : undefined;
+          if (durationMs) {
+            setCachedSurahDuration(reciter.id, surahNumber, durationMs / 1000);
+          }
+
+          const payload: ChapterAudioPayload = {
+            url: af.audio_url,
+            durationMs,
+            timestamps,
+          };
+          surahAudioCache.set(key, payload.url);
+          surahAudioTimingsCache.set(key, payload);
+          return payload;
         }
       }
     } catch {
@@ -179,8 +286,33 @@ export async function resolveSurahAudioUrl(reciter: Reciter, surahNumber: number
 
   const fallbackSlug = reciter.surahCdnSlug || reciter.edition || 'ar.alafasy';
   const fallbackUrl = `https://cdn.islamic.network/quran/audio-surah/128/${fallbackSlug}/${surahNumber}.mp3`;
+  const payload: ChapterAudioPayload = { url: fallbackUrl, timestamps: [] };
   surahAudioCache.set(key, fallbackUrl);
-  return fallbackUrl;
+  surahAudioTimingsCache.set(key, payload);
+  return payload;
+}
+
+export async function resolveSurahAudioUrl(reciter: Reciter, surahNumber: number): Promise<string> {
+  const key = `${reciter.id}:${surahNumber}`;
+  const cached = surahAudioCache.get(key);
+  if (cached) return cached;
+  const payload = await fetchChapterAudioWithTimings(reciter, surahNumber);
+  return payload.url;
+}
+
+export function getSurahFallbackAudioUrls(reciter: Reciter, surahNumber: number): string[] {
+  const urls: string[] = [];
+  if (reciter.surahCdnSlug) {
+    urls.push(
+      `https://cdn.islamic.network/quran/audio-surah/128/${reciter.surahCdnSlug}/${surahNumber}.mp3`
+    );
+  }
+  if (reciter.edition && reciter.edition !== reciter.surahCdnSlug) {
+    urls.push(
+      `https://cdn.islamic.network/quran/audio-surah/128/${reciter.edition}/${surahNumber}.mp3`
+    );
+  }
+  return Array.from(new Set(urls));
 }
 
 export async function fetchSurahTafsir(

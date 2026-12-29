@@ -22,6 +22,7 @@ import type { DuaCategory, DuaItem } from '../shared/types';
 interface DuaAdhkarModuleProps {
   uiLang: UiLang;
   dark: boolean;
+  initialQuery?: string;
 }
 
 interface DuaUserState {
@@ -56,13 +57,17 @@ const DEFAULT_DUA_STATE: DuaUserState = {
   showPronunciation: true,
 };
 
-export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
+export function DuaAdhkarModule({ uiLang, dark, initialQuery = '' }: DuaAdhkarModuleProps) {
   const bn = uiLang === 'bn';
   const [data, setData] = useState<DuaDataset | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<string>('all');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery]);
+  const [visibleCount, setVisibleCount] = useState(40);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
@@ -75,6 +80,10 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
   });
 
   useEffect(() => {
+    setVisibleCount(40);
+  }, [category, query]);
+
+  useEffect(() => {
     lsSet(KEY_DUA_STATE, state);
   }, [state]);
 
@@ -82,7 +91,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
     let active = true;
     (async () => {
       setLoading(true);
-      const cached = await idbGet<DuaDataset>('dua_dataset_v1');
+      const cached = await idbGet<DuaDataset>('dua_dataset_v3');
       if (cached && active) {
         setData(cached);
         setLoading(false);
@@ -92,7 +101,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
         if (!res.ok) throw new Error('HTTP error');
         const json = (await res.json()) as DuaDataset;
         if (!Array.isArray(json.duas)) throw new Error('Invalid JSON');
-        await idbSet('dua_dataset_v1', json);
+        await idbSet('dua_dataset_v3', json);
         updateSyncMeta({ duaLastSync: new Date().toISOString() });
         if (active) {
           setData(json);
@@ -333,8 +342,16 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {[
-            { id: 'all', bn: 'সব দোয়া', en: 'All' },
-            { id: 'favourites', bn: `প্রিয় (${numLocal(state.favourites.length, 'bn')})`, en: `Favourites (${state.favourites.length})` },
+            {
+              id: 'all',
+              bn: `সব দোয়া (${numLocal(data?.duas.length ?? 0, 'bn')})`,
+              en: `All (${data?.duas.length ?? 0})`,
+            },
+            {
+              id: 'favourites',
+              bn: `প্রিয় (${numLocal(state.favourites.length, 'bn')})`,
+              en: `Favourites (${state.favourites.length})`,
+            },
             { id: 'recent', bn: 'সাম্প্রতিক', en: 'Recent' },
             ...(data?.categories ?? []),
           ].map((cat) => (
@@ -369,7 +386,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredDuas.map((dua) => {
+          {filteredDuas.slice(0, visibleCount).map((dua) => {
             const isFav = state.favourites.includes(dua.id);
             const cnt = state.counts[dua.id] || 0;
             const done = cnt >= dua.repeat;
@@ -441,7 +458,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                 <p
                   dir="rtl"
                   lang="ar"
-                  className="font-arabic text-right select-text"
+                  className="font-arabic text-right select-text whitespace-pre-line"
                   style={{ fontSize: `${state.arabicSize}px`, lineHeight: 2.2 }}
                 >
                   {dua.arabic}
@@ -449,7 +466,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
 
                 {/* Pronunciation */}
                 {state.showPronunciation && dua.pronunciationBn && (
-                  <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${subtle}`}>
+                  <div className={`rounded-xl border px-3.5 py-2.5 text-sm whitespace-pre-line ${subtle}`}>
                     <span className="text-[11px] font-bold text-[#d6b36a] block mb-0.5">
                       {bn ? 'বাংলা উচ্চারণ:' : 'Pronunciation (BN):'}
                     </span>
@@ -458,7 +475,7 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
                 )}
 
                 {/* Meaning */}
-                <div className="space-y-1.5 text-sm leading-relaxed">
+                <div className="space-y-1.5 text-sm leading-relaxed whitespace-pre-line">
                   <p>{bn ? dua.meaningBn : dua.meaningEn}</p>
                   {bn && dua.meaningEn && (
                     <p className="text-xs opacity-65 italic">{dua.meaningEn}</p>
@@ -508,6 +525,19 @@ export function DuaAdhkarModule({ uiLang, dark }: DuaAdhkarModuleProps) {
               </article>
             );
           })}
+          {filteredDuas.length > visibleCount && (
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 40)}
+                className="px-6 py-2.5 rounded-xl bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/40 text-xs font-bold hover:bg-[#0f5e41] transition cursor-pointer"
+              >
+                {bn
+                  ? `আরও দোয়া দেখুন (বাকি ${numLocal(filteredDuas.length - visibleCount, 'bn')}টি)`
+                  : `Show more (${filteredDuas.length - visibleCount} remaining)`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

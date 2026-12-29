@@ -2,6 +2,7 @@ export type LifestyleModuleId =
   | 'dashboard'
   | 'prayer-times'
   | 'dua-adhkar'
+  | 'tasbih'
   | 'islamic-calendar'
   | 'islamic-learning'
   | 'zakat'
@@ -10,8 +11,16 @@ export type LifestyleModuleId =
   | 'library'
   | 'daily-amal'
   | 'hajj-umrah'
+  | 'halal-haram'
   | 'janazah'
   | 'dictionary';
+
+export interface LifestyleDeepLink {
+  moduleId: Exclude<LifestyleModuleId, 'dashboard'>;
+  query?: string;
+  itemId?: string;
+  subTab?: string;
+}
 
 export interface BdDistrict {
   id: string;

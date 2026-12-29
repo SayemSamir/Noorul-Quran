@@ -198,6 +198,30 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          {
+            urlPattern: /^https:\/\/api\.quran\.com\/api\/v4\/tafsirs\/.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'quran-tafsir-v4-cache',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'jalalayn-tafsir-cache',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 60,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
       devOptions: {

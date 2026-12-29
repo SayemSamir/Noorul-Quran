@@ -103,6 +103,8 @@ interface SubjectRaw {
   }>;
 }
 
+import { isNativeApp, nativeHttpGetBytes } from './apiBase';
+
 async function decompressGzipBytes(buffer: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(buffer);
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
@@ -117,13 +119,32 @@ async function decompressGzipBytes(buffer: ArrayBuffer): Promise<string> {
 }
 
 async function fetchStaticGzipJson<T>(path: string): Promise<T> {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const ct = (res.headers.get('content-type') || '').toLowerCase();
-  if (ct.includes('text/html')) {
-    throw new Error(`Received HTML fallback for ${path}`);
+  let buf: ArrayBuffer | null = null;
+  try {
+    const res = await fetch(path);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (res.ok && !ct.includes('text/html')) {
+      buf = await res.arrayBuffer();
+    }
+  } catch {
+    buf = null;
   }
-  const buf = await res.arrayBuffer();
+
+  if ((!buf || buf.byteLength < 50) && isNativeApp()) {
+    try {
+      const bytes = await nativeHttpGetBytes(path);
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      buf = copy.buffer;
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!buf || buf.byteLength < 50) {
+    throw new Error(`Failed to load static Hadith JSON for ${path}`);
+  }
+
   const text = await decompressGzipBytes(buf);
   return JSON.parse(text) as T;
 }

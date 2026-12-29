@@ -82,13 +82,23 @@ function base64ToUint8Array(base64: string): Uint8Array {
   return bytes;
 }
 
+function resolveAbsoluteUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://localhost';
+  const cleanPath = url.startsWith('/') ? url : `/${url}`;
+  return `${origin}${cleanPath}`;
+}
+
 /**
  * Fetches binary bytes natively via CapacitorHttp when running inside an Android/iOS
  * Capacitor shell (bypassing WebView CORS restrictions cleanly).
  */
 export async function nativeHttpGetBytes(url: string): Promise<Uint8Array> {
   const res = await CapacitorHttp.get({
-    url,
+    url: resolveAbsoluteUrl(url),
     responseType: 'arraybuffer',
     headers: {
       'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36',
@@ -112,7 +122,7 @@ export async function nativeHttpGetBytes(url: string): Promise<Uint8Array> {
 
 export async function nativeHttpPostJson<T>(url: string, body: unknown): Promise<T> {
   const res = await CapacitorHttp.post({
-    url,
+    url: resolveAbsoluteUrl(url),
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',
@@ -130,7 +140,7 @@ export async function nativeHttpPostJson<T>(url: string, body: unknown): Promise
 
 export async function nativeHttpGetText(url: string): Promise<string> {
   const res = await CapacitorHttp.get({
-    url,
+    url: resolveAbsoluteUrl(url),
     responseType: 'text',
     headers: {
       'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36',

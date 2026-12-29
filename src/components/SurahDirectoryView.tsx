@@ -97,14 +97,14 @@ export function SurahDirectoryView({
   return (
     <div className="space-y-4">
       {/* Emerald Directory Header */}
-      <div className="-mx-3 -mt-3 sm:mx-0 sm:mt-0 rounded-none sm:rounded-2xl overflow-hidden bg-[#052e24] text-[#f5f2ea] shadow-sm border-b sm:border border-[#d6b36a]/25">
+      <div className="-mx-3 -mt-3 sm:mx-0 sm:mt-0 pt-[env(safe-area-inset-top)] rounded-none sm:rounded-2xl overflow-hidden bg-[#052e24] text-[#f5f2ea] shadow-sm border-b sm:border border-[#d6b36a]/25">
         <div className="px-3.5 sm:px-5 lg:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
           {/* Left: Hamburger button on Mobile/Tablet, Resume badge icon spacer on Desktop */}
           <button
             type="button"
             onClick={onOpenDrawer}
-            aria-label="Open menu"
-            className="lg:hidden p-2 -ml-1 rounded-xl hover:bg-white/10 text-white cursor-pointer shrink-0"
+            aria-label={bn ? 'মেনু খুলুন' : 'Open menu'}
+            className="lg:hidden min-w-[40px] min-h-[40px] -ml-1 rounded-xl hover:bg-white/10 text-white flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
           >
             <Menu className="w-5 h-5" />
           </button>

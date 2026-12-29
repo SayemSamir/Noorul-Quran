@@ -147,7 +147,11 @@ export async function deleteOfflineSurah(
   });
 }
 
-export async function fetchAudioViaProxy(upstreamUrl: string, signal?: AbortSignal): Promise<Blob> {
+export async function fetchAudioViaProxy(
+  upstreamUrl: string,
+  signal?: AbortSignal,
+  onProgress?: (loadedBytes: number, totalBytes: number) => void
+): Promise<Blob> {
   // Try proxy first for guaranteed CORS + byte streaming across all 71 reciters
   const proxyUrl = apiUrl(`/api/audio/proxy?url=${encodeURIComponent(upstreamUrl)}`);
   let res: Response | null = null;
@@ -167,11 +171,46 @@ export async function fetchAudioViaProxy(upstreamUrl: string, signal?: AbortSign
   if (!res.ok) {
     throw new Error(`Audio download failed (${res.status})`);
   }
-  const blob = await res.blob();
+
+  let blob: Blob;
+  if (onProgress && res.body && typeof res.body.getReader === 'function') {
+    const total = Number(res.headers.get('content-length') || 0);
+    const reader = res.body.getReader();
+    const chunks: BlobPart[] = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        onProgress(loaded, total);
+      }
+    }
+    blob = new Blob(chunks, { type: res.headers.get('content-type') || 'audio/mpeg' });
+  } else {
+    blob = await res.blob();
+  }
+
   if (blob.size < 500) {
     throw new Error('Downloaded audio file is empty');
   }
   return blob;
+}
+
+export async function estimateAudioStorage(): Promise<{ usage: number; quota: number } | null> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      return {
+        usage: typeof est.usage === 'number' ? est.usage : 0,
+        quota: typeof est.quota === 'number' ? est.quota : 0,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 export function formatAudioSize(bytes: number): string {

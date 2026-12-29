@@ -182,6 +182,14 @@ function main() {
     }
   }
   console.log('[static-data] Copied pdfjs wasm, cmaps, and standard_fonts into dist/pdfjs');
+
+  // 6) Copy icons/ into dist/icons so static web hosts (Netlify/Vercel/GH Pages) resolve /icons/* cleanly
+  const iconsSrc = path.join(ROOT, 'icons');
+  const iconsOut = path.join(ROOT, 'dist', 'icons');
+  if (fs.existsSync(iconsSrc)) {
+    fs.cpSync(iconsSrc, iconsOut, { recursive: true });
+    console.log('[static-data] Copied icons/ into dist/icons');
+  }
 }
 
 main();

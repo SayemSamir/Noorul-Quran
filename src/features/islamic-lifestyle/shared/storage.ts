@@ -91,6 +91,10 @@ export const KEY_HAJJ_STATE = 'noorul_ls_hajj_state_v1';
 export const KEY_JANAZAH_STATE = 'noorul_ls_janazah_state_v1';
 export const KEY_DICTIONARY_FAVS = 'noorul_ls_dictionary_favs_v1';
 export const KEY_DICTIONARY_QURAN_FAVS = 'noorul_ls_dictionary_quran_favs_v1';
+export const KEY_TASBIH_STATE = 'noorul_ls_tasbih_state_v1';
+export const KEY_HALAL_FAVS = 'noorul_ls_halal_favs_v1';
+export const KEY_ZAKAT_RATES_CACHE = 'noorul_ls_zakat_rates_v1';
+export const KEY_LIFESTYLE_PREFS = 'noorul_ls_prefs_v1';
 
 export const DEFAULT_PRAYER_SETTINGS: PrayerSettings = {
   districtId: 'dhaka',

@@ -26,6 +26,7 @@ import {
 interface AsmaUlHusnaModuleProps {
   uiLang: UiLang;
   dark: boolean;
+  initialQuery?: string;
 }
 
 interface AsmaName {
@@ -59,11 +60,14 @@ const DEFAULT_STATE: AsmaUserState = {
 
 type Mode = 'grid' | 'learn' | 'quiz';
 
-export function AsmaUlHusnaModule({ uiLang, dark }: AsmaUlHusnaModuleProps) {
+export function AsmaUlHusnaModule({ uiLang, dark, initialQuery = '' }: AsmaUlHusnaModuleProps) {
   const bn = uiLang === 'bn';
   const [data, setData] = useState<AsmaDataset | null>(null);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery]);
   const [sortBy, setSortBy] = useState<'number' | 'alpha' | 'fav' | 'memorized'>('number');
   const [mode, setMode] = useState<Mode>('grid');
   const [hideMeaning, setHideMeaning] = useState(false);

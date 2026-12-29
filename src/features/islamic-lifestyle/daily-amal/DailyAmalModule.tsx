@@ -38,6 +38,9 @@ interface DayLog {
   salah: Record<CorePrayerName, SalahStatus>;
   quranMinutes: number;
   dhikrDone: boolean;
+  morningAdhkar?: boolean;
+  eveningAdhkar?: boolean;
+  dailyDuaDone?: boolean;
   fasting: FastType;
   habits: Record<string, boolean>;
 }
@@ -61,6 +64,9 @@ function emptyDay(): DayLog {
     salah: { Fajr: 'pending', Dhuhr: 'pending', Asr: 'pending', Maghrib: 'pending', Isha: 'pending' },
     quranMinutes: 0,
     dhikrDone: false,
+    morningAdhkar: false,
+    eveningAdhkar: false,
+    dailyDuaDone: false,
     fasting: 'none',
     habits: {},
   };
@@ -136,9 +142,21 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
         (p) => log.salah[p] === 'on-time' || log.salah[p] === 'jamaah'
       ).length;
       const label = k.slice(5);
-      return { key: k, label, prayers, quran: log.quranMinutes };
+      const adhkar = Boolean(log.dhikrDone || log.morningAdhkar || log.eveningAdhkar);
+      return { key: k, label, prayers, quran: log.quranMinutes, adhkar };
     });
   }, [store.logs]);
+
+  const weeklyTotals = useMemo(() => {
+    return last7Days.reduce(
+      (acc, d) => ({
+        prayers: acc.prayers + d.prayers,
+        quran: acc.quran + d.quran,
+        adhkarDays: acc.adhkarDays + (d.adhkar ? 1 : 0),
+      }),
+      { prayers: 0, quran: 0, adhkarDays: 0 }
+    );
+  }, [last7Days]);
 
   const streak = useMemo(() => {
     let count = 0;
@@ -356,21 +374,38 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
           </label>
         </section>
 
-        <section className={`rounded-2xl border p-5 space-y-3 ${card}`}>
-          <h4 className="font-bold text-sm">{bn ? 'যিকির ও দোয়া চেক' : 'Dhikr Check'}</h4>
-          <p className="text-[11px] opacity-75">
-            {bn
-              ? 'সকাল-সন্ধ্যার যিকির দোয়া মডিউলের সাথে স্বয়ংক্রিয়ভাবে যুক্ত।'
-              : 'Synced with your Dua & Adhkar module daily count.'}
-          </p>
-          <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
-              checked={currentLog.dhikrDone}
-              onChange={(e) => updateDay((d) => ({ ...d, dhikrDone: e.target.checked }))}
-            />
-            {bn ? 'আজকের যিকির সম্পন্ন করেছি' : 'Completed daily Dhikr'}
-          </label>
+        <section className={`rounded-2xl border p-5 space-y-2.5 ${card}`}>
+          <h4 className="font-bold text-sm">{bn ? 'যিকির ও দৈনিক দোয়া' : 'Adhkar & Daily Dua'}</h4>
+          <div className="space-y-2 text-xs sm:text-sm">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(currentLog.morningAdhkar)}
+                onChange={(e) =>
+                  updateDay((d) => ({ ...d, morningAdhkar: e.target.checked, dhikrDone: e.target.checked || Boolean(d.eveningAdhkar) }))
+                }
+              />
+              <span>{bn ? 'সকালের যিকির (Morning Adhkar)' : 'Morning Adhkar'}</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(currentLog.eveningAdhkar)}
+                onChange={(e) =>
+                  updateDay((d) => ({ ...d, eveningAdhkar: e.target.checked, dhikrDone: e.target.checked || Boolean(d.morningAdhkar) }))
+                }
+              />
+              <span>{bn ? 'সন্ধ্যার যিকির (Evening Adhkar)' : 'Evening Adhkar'}</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(currentLog.dailyDuaDone)}
+                onChange={(e) => updateDay((d) => ({ ...d, dailyDuaDone: e.target.checked }))}
+              />
+              <span>{bn ? 'দৈনিক নির্বাচিত দোয়া পাঠ' : 'Daily Dua Reading'}</span>
+            </label>
+          </div>
         </section>
 
         <section className={`rounded-2xl border p-5 space-y-3 ${card}`}>
@@ -393,9 +428,16 @@ export function DailyAmalModule({ uiLang, dark }: DailyAmalModuleProps) {
 
       {/* 7-day Progress Chart */}
       <section className={`rounded-2xl border p-5 space-y-4 ${card}`}>
-        <h3 className="font-bold text-base">
-          {bn ? 'গত ৭ দিনের নামাজ অগ্রগতি' : 'Last 7 Days Salah Overview'}
-        </h3>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-bold text-base">
+            {bn ? 'গত ৭ দিনের নামাজ ও আমল সারসংক্ষেপ' : 'Weekly Summary (Last 7 Days)'}
+          </h3>
+          <p className="text-xs opacity-75 tabular-nums">
+            {bn
+              ? `নামাজ: ${numLocal(weeklyTotals.prayers, 'bn')}/৩৫ · কুরআন: ${numLocal(weeklyTotals.quran, 'bn')} মি. · যিকির: ${numLocal(weeklyTotals.adhkarDays, 'bn')} দিন`
+              : `Salah: ${weeklyTotals.prayers}/35 · Quran: ${weeklyTotals.quran}m · Adhkar: ${weeklyTotals.adhkarDays}d`}
+          </p>
+        </div>
         <div className="grid grid-cols-7 gap-2 items-end h-32">
           {last7Days.map((d) => (
             <div key={d.key} className="flex flex-col items-center gap-1 h-full justify-end">

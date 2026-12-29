@@ -53,6 +53,7 @@ export function WordDetailModal({
 
   const playWordAudio = async (url: string | null) => {
     if (!url || !audioRef.current) return;
+    window.dispatchEvent(new CustomEvent('noorul-pause-global-audio'));
     setAudioErr(false);
     setLoadingAudio(true);
     try {

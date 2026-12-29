@@ -65,6 +65,8 @@ jobs:
           ls -la www
           ls -la www/data
           ls -la www/data/hadith || true
+          ls -la www/data/islamic-lifestyle || true
+          ls -la www/icons/mipmap-xxxhdpi || true
 
       - name: Add Android platform (if not committed)
         run: |
@@ -76,9 +78,11 @@ jobs:
         run: |
           if [ -d icons ]; then
             for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-              dest="android/app/src/main/res/mipmap-$d"
-              mkdir -p "$dest"
-              cp icons/mipmap-$d/*.png "$dest"/
+              if [ -d "icons/mipmap-$d" ]; then
+                dest="android/app/src/main/res/mipmap-$d"
+                mkdir -p "$dest"
+                cp icons/mipmap-$d/*.png "$dest"/
+              fi
             done
             echo "Quran icon applied"
           else

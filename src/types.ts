@@ -4,21 +4,42 @@ export type ReadingTheme = 'light' | 'dark';
 
 export type LibrarySource = 'dawateislami' | 'alislam' | 'ibook';
 
+export type LibraryCollectionId =
+  | 'featured'
+  | 'recent'
+  | 'editor'
+  | 'classical'
+  | 'children'
+  | 'research'
+  | 'recommended';
+
+export type LibrarySortOption = 'recent' | 'alpha_asc' | 'alpha_desc' | 'pages_desc';
+
 export interface LibraryBook {
   id: string;
   source: LibrarySource;
   slug: string;
   title: string;
+  altTitle?: string;
   description: string;
+  author?: string;
+  publisher?: string;
   language: string;
   languageCode: 'bn' | 'en' | 'ur' | 'ar' | string;
   category: string;
+  category25?: string;
+  subcategory?: string;
+  format?: string;
+  edition?: string;
+  canReadOnline?: boolean;
+  canDownload?: boolean;
   coverUrl: string;
   pdfUrl: string;
   totalPages: number;
   sourcePageUrl: string;
   year?: string;
   bookComa?: number;
+  collections?: LibraryCollectionId[];
 }
 
 export interface OfflineBookMeta {
@@ -27,6 +48,14 @@ export interface OfflineBookMeta {
   savedAt: string;
   lastPage: number;
 }
+
+export interface RecentReadBookMeta {
+  book: LibraryBook;
+  lastReadAt: string;
+  lastPage: number;
+  totalPages?: number;
+}
+
 
 export interface SurahSummary {
   number: number;
@@ -53,8 +82,21 @@ export interface AyahItem {
 export interface Reciter {
   id: string;
   name: string;
+  nameBn?: string;
   arabicName: string;
   style: string;
+  riwayah?: 'Hafs an Asim' | 'Warsh an Nafi' | string;
+  groupId?: string;
+  versionLabel?: string;
+  versionLabelBn?: string;
+  isDefaultVersion?: boolean;
+  featured?: boolean;
+  country?: string;
+  bioEn?: string;
+  bioBn?: string;
+  availableSurahs?: number[];
+  totalSurahs?: number;
+  ayahEditionNote?: string;
   image: string;
   source: 'alquran' | 'qurancom' | 'mp3quran';
   edition?: string; // e.g. 'ar.alafasy' or 'ar.abdurrahmaansudais'
@@ -63,6 +105,63 @@ export interface Reciter {
   quranComId?: number; // e.g. 7 for Alafasy
   mp3quranServer?: string; // e.g. 'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/'
   supportsAyahAudio: boolean;
+}
+
+export type AudioRepeatMode = 'none' | 'ayah' | 'surah' | 'playlist';
+
+export interface AudioQueueItem {
+  id: string;
+  reciterId: string;
+  surahNumber: number;
+  audioMode: 'surah' | 'ayah';
+  ayahNumberInSurah?: number;
+  addedAt: number;
+}
+
+export interface CustomAudioPlaylist {
+  id: string;
+  name: string;
+  description?: string;
+  items: AudioQueueItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListeningHistoryEntry {
+  id: string;
+  reciterId: string;
+  reciterName: string;
+  surahNumber: number;
+  surahName: string;
+  audioMode: 'surah' | 'ayah';
+  ayahNumber?: number | null;
+  playedAt: string;
+}
+
+export interface PlaybackCheckpoint {
+  reciterId: string;
+  surahNumber: number;
+  audioMode: 'surah' | 'ayah';
+  ayahNumber: number | null;
+  currentTime: number;
+  duration: number;
+  updatedAt: string;
+}
+
+export interface VerseTimingSegment {
+  verseKey: string; // e.g. '1:1'
+  verseNumber: number; // ayah number in surah
+  timestampFrom: number; // ms
+  timestampTo: number; // ms
+  durationMs: number;
+}
+
+export interface AyahRepeatRange {
+  surahNumber: number;
+  startAyah: number;
+  endAyah: number;
+  maxLoops: number; // 0 = infinite
+  completedLoops: number;
 }
 
 export interface Bookmark {
