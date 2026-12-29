@@ -57,6 +57,7 @@ jobs:
           if [ -d reciters ]; then cp -r reciters www/; fi
           if [ -d icons ]; then cp -r icons www/; fi
           if [ -f data/tafhim.json.gz ]; then cp data/tafhim.json.gz www/data/; fi
+          if [ -f dist/data/tafhim.json ]; then cp dist/data/tafhim.json www/data/; fi
           if [ -f data/ibook-catalog.json ]; then cp data/ibook-catalog.json www/data/; fi
           if grep -q "/src/main.tsx" www/index.html; then
             echo "ERROR: www/index.html still points to /src/main.tsx instead of compiled bundle!"
