@@ -7,14 +7,25 @@ import {
   Eye,
   EyeOff,
   Heart,
+  Loader2,
+  Mic,
   Minus,
   Plus,
   RotateCcw,
   Search,
   Share2,
+  Square,
   Volume2,
 } from 'lucide-react';
 import type { UiLang } from '../../../types';
+import {
+  DUA_RECITERS,
+  findReciterAudio,
+  getDuaReciter,
+  getSelectedDuaReciterId,
+  setSelectedDuaReciterId,
+} from '../../../lib/reciterDuaAudio';
+import { stopArabicAudio, useArabicAudio } from '../shared/arabicAudio';
 import { isSpeechAvailable, numLocal, speakArabic } from '../shared/formatters';
 import { idbGet, idbSet, KEY_DUA_STATE, lsGet, lsSet, updateSyncMeta } from '../shared/storage';
 import type { DuaCategory, DuaItem } from '../shared/types';
@@ -71,6 +82,17 @@ export function DuaAdhkarModule({ uiLang, dark, initialQuery = '' }: DuaAdhkarMo
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
   const [speechNotice, setSpeechNotice] = useState<string | null>(null);
+  const [reciterId, setReciterId] = useState<string>(() => getSelectedDuaReciterId());
+  const audioSnap = useArabicAudio();
+  const activeReciter = useMemo(() => getDuaReciter(reciterId), [reciterId]);
+
+  const handleChangeReciter = (nextId: string) => {
+    setReciterId(nextId);
+    setSelectedDuaReciterId(nextId);
+    if (audioSnap.status === 'playing' || audioSnap.status === 'loading') {
+      stopArabicAudio();
+    }
+  };
   const [state, setState] = useState<DuaUserState>(() => {
     const saved = lsGet<DuaUserState>(KEY_DUA_STATE, DEFAULT_DUA_STATE);
     if (saved.completedDate !== todayKey()) {
@@ -192,17 +214,35 @@ export function DuaAdhkarModule({ uiLang, dark, initialQuery = '' }: DuaAdhkarMo
     markViewed(dua.id);
     if (!isSpeechAvailable()) {
       setSpeechNotice(
-        bn
-          ? 'এই ডিভাইসে অডিও সুবিধা নেই।'
-          : 'Audio playback is unavailable.'
+        bn ? 'এই ডিভাইসে অডিও সুবিধা নেই।' : 'Audio playback is unavailable.'
       );
       return;
     }
-    const ok = speakArabic(dua.arabic);
+    const isSameActive =
+      audioSnap.audioKey === dua.id &&
+      (audioSnap.status === 'playing' || audioSnap.status === 'loading');
+    if (isSameActive) {
+      stopArabicAudio();
+      setSpeechNotice(null);
+      return;
+    }
+    const match = findReciterAudio(dua.arabic, dua.reference, reciterId);
+    const ok = speakArabic(dua.arabic, {
+      id: dua.id,
+      reference: dua.reference,
+      reciterId,
+    });
     if (!ok) {
       setSpeechNotice(
         bn ? 'আরবি অডিও চালু করা যায়নি।' : 'Could not start Arabic audio.'
       );
+    } else if (match) {
+      setSpeechNotice(
+        bn
+          ? `তিলাওয়াত: ${match.reciterNameBn} (বন্ধ করতে আবার ক্লিক করুন)`
+          : `Reciting: ${match.reciterNameEn} (tap again to stop)`
+      );
+      window.setTimeout(() => setSpeechNotice(null), 4500);
     } else {
       setSpeechNotice(
         bn
@@ -327,6 +367,42 @@ export function DuaAdhkarModule({ uiLang, dark, initialQuery = '' }: DuaAdhkarMo
         </div>
       </div>
 
+      {/* Studio Reciter Selector */}
+      <div className={`rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${card}`}>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="w-7 h-7 rounded-lg bg-[#d6b36a]/15 border border-[#d6b36a]/30 flex items-center justify-center shrink-0">
+            <Mic className="w-3.5 h-3.5 text-[#d6b36a]" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-bold leading-tight">
+              {bn ? 'দোয়া ও কুরআনী তিলাওয়াতের কারী' : 'Studio Reciter Voice'}
+            </p>
+            <p className="text-[11px] opacity-65 leading-tight mt-0.5 truncate">
+              {bn
+                ? `নির্বাচিত: ${activeReciter.nameBn} · ${activeReciter.styleBn} (হিসনুল মুসলিম দোয়ায় স্টুডিও কারী)`
+                : `${activeReciter.nameEn} · ${activeReciter.styleEn} (Studio Qari for Hisnul Muslim)`}
+            </p>
+          </div>
+        </div>
+
+        <select
+          value={reciterId}
+          onChange={(e) => handleChangeReciter(e.target.value)}
+          aria-label={bn ? 'কারী নির্বাচন করুন' : 'Select reciter'}
+          className={`rounded-xl border px-3 py-2 text-xs font-semibold outline-none cursor-pointer min-w-[210px] ${
+            dark
+              ? 'bg-[#080f0d] border-[#d6b36a]/35 text-[#f0d99a]'
+              : 'bg-[#f8f6f0] border-[#052e24]/15 text-[#052e24]'
+          }`}
+        >
+          {DUA_RECITERS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {bn ? `${r.nameBn} — ${r.styleBn}` : `${r.nameEn} — ${r.styleEn}`}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* Search + Category Filters */}
       <div className="space-y-2.5">
         <div className="relative">
@@ -407,14 +483,51 @@ export function DuaAdhkarModule({ uiLang, dark, initialQuery = '' }: DuaAdhkarMo
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleSpeak(dua)}
-                      title={bn ? 'উচ্চারণ শুনুন' : 'Listen pronunciation'}
-                      className={`p-2 rounded-xl border cursor-pointer ${subtle}`}
-                    >
-                      <Volume2 className="w-4 h-4 text-[#d6b36a]" />
-                    </button>
+                    {(() => {
+                      const isThisLoading =
+                        audioSnap.audioKey === dua.id && audioSnap.status === 'loading';
+                      const isThisPlaying =
+                        audioSnap.audioKey === dua.id && audioSnap.status === 'playing';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleSpeak(dua)}
+                          title={
+                            isThisPlaying
+                              ? bn
+                                ? 'তিলাওয়াত বন্ধ করুন'
+                                : 'Stop recitation'
+                              : bn
+                              ? 'সুমধুর কণ্ঠে শুনুন'
+                              : 'Listen with studio reciter'
+                          }
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border cursor-pointer transition ${
+                            isThisPlaying || isThisLoading
+                              ? 'bg-[#052e24] border-[#d6b36a]/70 text-[#f0d99a]'
+                              : subtle
+                          }`}
+                        >
+                          {isThisLoading ? (
+                            <Loader2 className="w-4 h-4 text-[#d6b36a] animate-spin" />
+                          ) : isThisPlaying ? (
+                            <Square className="w-3.5 h-3.5 text-[#f0d99a] fill-[#f0d99a]" />
+                          ) : (
+                            <Volume2 className="w-4 h-4 text-[#d6b36a]" />
+                          )}
+                          {(isThisPlaying || isThisLoading) && (
+                            <span className="text-[10px] font-semibold whitespace-nowrap hidden sm:inline">
+                              {isThisLoading
+                                ? bn
+                                  ? 'লোড হচ্ছে...'
+                                  : 'Loading...'
+                                : bn
+                                ? audioSnap.reciterNameBn || 'চলছে'
+                                : audioSnap.reciterNameEn || 'Playing'}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
                     <button
                       type="button"
                       onClick={() => toggleFav(dua.id)}

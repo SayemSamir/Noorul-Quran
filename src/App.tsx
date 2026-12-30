@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
+  HardDrive,
   Headphones,
   HelpCircle,
   ChevronDown,
@@ -24,7 +25,7 @@ import { Footer } from './components/Footer';
 import { INFO_GROUPS, INFO_PAGES } from './lib/infoCenterData';
 import { InfoModal } from './components/InfoModal';
 import { LibraryView } from './components/LibraryView';
-import { OfflineAudioManagerModal } from './components/OfflineAudioManagerModal';
+import { OfflineCenterModal, type OfflineCenterTab } from './components/OfflineCenterModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuranReader } from './components/QuranReader';
@@ -165,6 +166,11 @@ export default function App() {
   const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => loadReadingPrefs());
   const [offlineItems, setOfflineItems] = useState<OfflineSurahMeta[]>([]);
   const [offlineManagerOpen, setOfflineManagerOpen] = useState(false);
+  const [offlineCenterTab, setOfflineCenterTab] = useState<OfflineCenterTab>('overview');
+  const openOfflineCenter = useCallback((nextTab: OfflineCenterTab = 'overview') => {
+    setOfflineCenterTab(nextTab);
+    setOfflineManagerOpen(true);
+  }, []);
   const [offlineDownloading, setOfflineDownloading] = useState(false);
   const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number } | null>(null);
   const [playingFromOffline, setPlayingFromOffline] = useState(false);
@@ -1224,7 +1230,7 @@ export default function App() {
         }}
         bookmarksCount={bookmarks.length}
         offlineAudioCount={offlineItems.length}
-        onOpenOfflineManager={() => setOfflineManagerOpen(true)}
+        onOpenOfflineManager={() => openOfflineCenter('overview')}
         onOpenInfoPage={(id) => setActiveInfoPage(id)}
       />
 
@@ -1255,9 +1261,9 @@ export default function App() {
               className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]/70"
             >
               <img
-                src="/icons/mipmap-xxxhdpi/ic_launcher.png"
+                src="/noorul-logo-round.png"
                 alt="Noorul Quran"
-                className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl shadow border border-[#d6b36a]/40 shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shadow-md border border-[#d6b36a]/55 object-contain shrink-0"
               />
               <div className="text-left min-w-0">
                 <p className="font-bold text-[13px] sm:text-base xl:text-lg leading-tight text-[#f0d99a] whitespace-nowrap">
@@ -1441,6 +1447,19 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => openOfflineCenter('overview')}
+              aria-label={uiLang === 'bn' ? 'অফলাইন সেন্টার' : 'Offline Center'}
+              title={uiLang === 'bn' ? 'অফলাইন সেন্টার (সব অফলাইন)' : 'Offline Center (Save offline)'}
+              className="w-10 h-10 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+            >
+              <HardDrive className="w-4 h-4 text-[#d6b36a] shrink-0" />
+              <span className="hidden sm:inline font-bengali">
+                {uiLang === 'bn' ? 'অফলাইন' : 'Offline'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
               aria-label={uiLang === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
               className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[40px] px-2 sm:px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
@@ -1598,6 +1617,7 @@ export default function App() {
                 void handleDeleteOfflineMeta(selectedSurahOfflineMeta);
               }
             }}
+            onOpenOfflineCenter={() => openOfflineCenter('tafsir')}
             onBackToDirectory={() => {
               setQuranViewMode('directory');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1749,7 +1769,13 @@ export default function App() {
           />
         )}
 
-        {tab === 'hadith' && <HadithView uiLang={uiLang} dark={dark} />}
+        {tab === 'hadith' && (
+          <HadithView
+            uiLang={uiLang}
+            dark={dark}
+            onOpenOfflineCenter={() => openOfflineCenter('hadith')}
+          />
+        )}
 
         {tab === 'library' && <LibraryView uiLang={uiLang} dark={dark} />}
 
@@ -1906,18 +1932,19 @@ export default function App() {
           onClose={() => setPlayerVisible(false)}
           playingFromOffline={playingFromOffline}
           offlineCount={offlineItems.length}
-          onOpenOfflineManager={() => setOfflineManagerOpen(true)}
+          onOpenOfflineManager={() => openOfflineCenter('audio')}
         />
       )}
 
-      <OfflineAudioManagerModal
+      <OfflineCenterModal
         open={offlineManagerOpen}
         onClose={() => setOfflineManagerOpen(false)}
         uiLang={uiLang}
         dark={dark}
-        items={offlineItems}
-        onPlayOffline={handlePlayOfflineMeta}
-        onDeleteOffline={(item) => void handleDeleteOfflineMeta(item)}
+        initialTab={offlineCenterTab}
+        offlineAudioItems={offlineItems}
+        onPlayOfflineAudio={handlePlayOfflineMeta}
+        onDeleteOfflineAudio={(item) => void handleDeleteOfflineMeta(item)}
       />
 
       {/* Native Android-style Fixed Bottom Navigation Bar (Mobile < 768px only) */}

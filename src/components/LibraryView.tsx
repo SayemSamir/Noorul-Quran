@@ -63,6 +63,7 @@ const DEFAULT_FILTERS: LibraryFilterState = {
   langFilter: 'all',
   category25: '',
   subcategory: '',
+  ibookSection: '',
   author: '',
   publisher: '',
   format: '',
@@ -70,7 +71,8 @@ const DEFAULT_FILTERS: LibraryFilterState = {
   collection: '',
   onlineOnly: false,
   downloadOnly: false,
-  sort: 'recent',
+  sort: 'serial',
+  groupSeries: true,
 };
 
 const DI_CAT25_TO_ID: Record<string, string> = {
@@ -112,8 +114,10 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
   const [alislamLoading, setAlislamLoading] = useState(false);
 
   const [ibookBooks, setIbookBooks] = useState<LibraryBook[]>([]);
-  const [ibookTotal, setIbookTotal] = useState(7895);
+  const [ibookTotal, setIbookTotal] = useState(8189);
+  const [ibookTotalVolumes, setIbookTotalVolumes] = useState(8189);
   const [ibookLoading, setIbookLoading] = useState(true);
+  const [showAllIbookSections, setShowAllIbookSections] = useState(false);
 
   const [favorites, setFavorites] = useState<LibraryBook[]>(() => listFavoriteBooks());
   const [recentReads, setRecentReads] = useState<RecentReadBookMeta[]>(() =>
@@ -146,6 +150,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     searchQuery ||
       filters.category25 ||
       filters.subcategory ||
+      filters.ibookSection ||
       filters.author ||
       filters.publisher ||
       filters.format ||
@@ -249,7 +254,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     };
   }, [searchInput]);
 
-  // 3. Fetch Enriched 7,895-Book Catalog
+  // 3. Fetch Enriched 8,189-Book Catalog (serially sorted with grouped multi-volume series)
   const fetchIbookBooks = useCallback(async () => {
     if (
       filters.sourceTab !== 'all' &&
@@ -257,12 +262,14 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     ) {
       setIbookBooks([]);
       setIbookTotal(0);
+      setIbookTotalVolumes(0);
       setIbookLoading(false);
       return;
     }
     if (filters.langFilter === 'ur' || filters.langFilter === 'ar') {
       setIbookBooks([]);
       setIbookTotal(0);
+      setIbookTotalVolumes(0);
       setIbookLoading(false);
       return;
     }
@@ -277,6 +284,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           lang: filters.langFilter,
           category25: filters.category25,
           subcategory: filters.subcategory,
+          ibookSection: filters.ibookSection,
           author: filters.author,
           publisher: filters.publisher,
           format: filters.format,
@@ -285,15 +293,21 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           onlineOnly: filters.onlineOnly ? '1' : '',
           downloadOnly: filters.downloadOnly ? '1' : '',
           sort: filters.sort,
+          groupSeries: filters.groupSeries ? '1' : '0',
           page: String(page),
           ps: String(ps),
         });
         const r = await fetch(apiUrl(`/api/library/ibook/search?${params.toString()}`));
         const ct = (r.headers.get('content-type') || '').toLowerCase();
         if (r.ok && ct.includes('application/json')) {
-          const data = (await r.json()) as { total: number; books: LibraryBook[] };
+          const data = (await r.json()) as {
+            total: number;
+            totalVolumes?: number;
+            books: LibraryBook[];
+          };
           setIbookBooks((data.books || []).map((b) => enrichBookRuntime(b)));
           setIbookTotal(data.total || 0);
+          setIbookTotalVolumes(data.totalVolumes ?? data.total ?? 0);
           return;
         }
         if (ct.includes('text/html')) markBackendUnavailable();
@@ -304,6 +318,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         lang: filters.langFilter,
         category25: filters.category25,
         subcategory: filters.subcategory,
+        ibookSection: filters.ibookSection,
         author: filters.author,
         publisher: filters.publisher,
         format: filters.format,
@@ -312,14 +327,17 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         onlineOnly: filters.onlineOnly,
         downloadOnly: filters.downloadOnly,
         sort: filters.sort,
+        groupSeries: filters.groupSeries,
         page,
         ps,
       });
       setIbookBooks(clientRes.books.map((b) => enrichBookRuntime(b)));
       setIbookTotal(clientRes.total);
+      setIbookTotalVolumes(clientRes.totalVolumes);
     } catch {
       setIbookBooks([]);
       setIbookTotal(0);
+      setIbookTotalVolumes(0);
     } finally {
       setIbookLoading(false);
     }
@@ -682,7 +700,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       <LibraryHero
         bn={bn}
         dark={dark}
-        totalCatalogBooks={meta?.total || 7895}
+        totalCatalogBooks={meta?.total || 8189}
         languagesCount={meta?.languages.length || 4}
         offlineCount={offlineList.length}
         offlineBytes={totalOfflineBytes}
@@ -802,6 +820,103 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
         />
       ) : (
         <div className="space-y-7">
+          {/* 3A-extra. Complete ibook.au Serial Options Directory (51 sections from ibook.au) */}
+          {meta?.ibookSections && meta.ibookSections.length > 0 && (
+            <section
+              className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 ${
+                dark
+                  ? 'bg-[#0e1814] border-[#d6b36a]/25'
+                  : 'bg-[#ffffff] border-[#052e24]/12'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <h2 className="text-sm sm:text-base font-bold font-bengali flex items-center gap-2">
+                    <LibraryIcon className="w-4 h-4 text-[#d6b36a]" />
+                    <span>
+                      {bn
+                        ? `ibook.au সূচী ও সকল বিভাগ (${meta.ibookSections.length}টি অপশন · সিরিয়াল ক্রম)`
+                        : `ibook.au Complete Index (${meta.ibookSections.length} Sections · Serial Order)`}
+                    </span>
+                  </h2>
+                  <p className="text-[11px] opacity-70 font-bengali">
+                    {bn
+                      ? 'প্রতিটি অপশনের সব বই সিরিয়াল অনুযায়ী সাজানো এবং খণ্ডভিত্তিক বইগুলো এক জায়গায় রাখা হয়েছে।'
+                      : 'Every section from ibook.au arranged serially with multi-volume books grouped together.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {filters.ibookSection && (
+                    <button
+                      type="button"
+                      onClick={() => updateFilters({ ibookSection: '' })}
+                      className="text-xs font-bold text-[#d6b36a] hover:underline cursor-pointer font-bengali"
+                    >
+                      {bn ? 'অপশন মুছুন' : 'Clear section'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllIbookSections((v) => !v)}
+                    className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-bold cursor-pointer font-bengali transition ${
+                      dark
+                        ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-white/10 text-[#f0d99a]'
+                        : 'border-[#052e24]/15 bg-[#f8f6f0] hover:bg-[#ebe5d8] text-[#052e24]'
+                    }`}
+                  >
+                    {showAllIbookSections
+                      ? bn
+                        ? 'কম দেখুন'
+                        : 'Show less'
+                      : bn
+                        ? `সব ${meta.ibookSections.length}টি দেখুন`
+                        : `View all ${meta.ibookSections.length}`}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                {(showAllIbookSections
+                  ? meta.ibookSections
+                  : meta.ibookSections.slice(0, 15)
+                ).map((sec) => {
+                  const active = filters.ibookSection === sec.label;
+                  return (
+                    <button
+                      key={sec.slug}
+                      type="button"
+                      onClick={() => {
+                        updateFilters({
+                          ibookSection: active ? '' : sec.label,
+                          sourceTab: active ? 'all' : 'ibook',
+                          category25: '',
+                          subcategory: '',
+                        });
+                        scrollToCatalog();
+                      }}
+                      className={`text-left px-3 py-2 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 ${
+                        active
+                          ? 'bg-[#052e24] border-[#d6b36a] text-[#f0d99a]'
+                          : dark
+                            ? 'bg-[#101b17] border-white/10 text-[#f5f2ea] hover:border-[#d6b36a]/45'
+                            : 'bg-[#f8f6f0] border-[#052e24]/10 text-[#052e24] hover:border-[#052e24]/30'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold truncate font-bengali">{sec.label}</span>
+                      <span
+                        className={`text-[10px] font-bold tabular-nums shrink-0 ${
+                          active ? 'text-[#f0d99a]' : 'opacity-60'
+                        }`}
+                      >
+                        {sec.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* 3B. Complete 25 Primary Categories Directory */}
           <CategoryDirectory
             bn={bn}
@@ -811,10 +926,10 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
             categoryCounts={meta?.categoryCounts || {}}
             subcategoryCounts={meta?.subcategoryCounts || {}}
             onSelectCategory25={(catId) => {
-              updateFilters({ category25: catId, subcategory: '' });
+              updateFilters({ category25: catId, subcategory: '', ibookSection: '' });
             }}
             onSelectSubcategory={(subId) => {
-              updateFilters({ subcategory: subId });
+              updateFilters({ subcategory: subId, ibookSection: '' });
             }}
           />
 
@@ -850,6 +965,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
               searchQuery={searchQuery}
               meta={meta}
               totalResults={currentTotal}
+              totalVolumes={filters.sourceTab === 'all' || filters.sourceTab === 'ibook' ? ibookTotalVolumes : undefined}
               visibleCount={visibleBooks.length}
               page={page}
               totalPages={totalPages}
@@ -1009,6 +1125,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
           isFavorite={favoriteIdSet.has(detailsBook.id)}
           isSaved={Boolean(offlineMap[detailsBook.id])}
           offlineSize={offlineMap[detailsBook.id]?.sizeBytes}
+          offlineMap={offlineMap}
           isSaving={saveProgress[detailsBook.id] !== undefined}
           savePct={saveProgress[detailsBook.id] ?? 0}
           isDownloading={Boolean(downloadingIds[detailsBook.id])}

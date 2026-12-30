@@ -1,9 +1,25 @@
 import { FEATURED_ALISLAM_BOOKS } from '../data/featuredLibraryBooks';
 import type { LibraryBook, LibraryCollectionId, LibrarySortOption } from '../types';
 import { isNativeApp, nativeHttpGetText, nativeHttpPostJson } from './apiBase';
+import {
+  findAllSeriesVolumes,
+  groupBooksBySeries,
+  normalizeDigits,
+  sortBooksSerially,
+} from './librarySeries';
 import { enrichBookRuntime } from './libraryTaxonomy';
 
 const DI_SEARCH_URL = 'https://www.dawateislami.net/searchapi/book-library/search';
+const IBOOK_OFFLINE_CACHE = 'noorul-ibook-catalog-v2';
+
+export interface IbookSectionItem {
+  slug: string;
+  url: string;
+  label: string;
+  group: string;
+  order: number;
+  count: number;
+}
 
 export interface LibraryCatalogMeta {
   total: number;
@@ -15,6 +31,7 @@ export interface LibraryCatalogMeta {
   years: Array<{ year: string; count: number }>;
   collections: Record<LibraryCollectionId, LibraryBook[]>;
   collectionCounts: Record<LibraryCollectionId, number>;
+  ibookSections?: IbookSectionItem[];
 }
 
 interface RawDiHit {
@@ -54,19 +71,42 @@ function decodeHtml(s: string): string {
 let ibookCache: LibraryBook[] | null = null;
 let ibookPromise: Promise<LibraryBook[]> | null = null;
 let ibookMetaCache: LibraryCatalogMeta | null = null;
+let ibookSectionsCache: IbookSectionItem[] | null = null;
 
-async function loadIbookCatalog(): Promise<LibraryBook[]> {
+async function fetchJsonWithOfflineCache<T>(url: string): Promise<T> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) {
+      throw new Error(`Unexpected HTML for ${url}`);
+    }
+    const clone = res.clone();
+    if (typeof caches !== 'undefined') {
+      caches
+        .open(IBOOK_OFFLINE_CACHE)
+        .then((cache) => cache.put(url, clone))
+        .catch(() => {});
+    }
+    return (await res.json()) as T;
+  } catch (err) {
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open(IBOOK_OFFLINE_CACHE).catch(() => null);
+      const cached = await cache?.match(url);
+      if (cached && cached.ok) {
+        return (await cached.json()) as T;
+      }
+    }
+    throw err;
+  }
+}
+
+export async function loadIbookCatalog(): Promise<LibraryBook[]> {
   if (ibookCache) return ibookCache;
   if (ibookPromise) return ibookPromise;
 
   ibookPromise = (async () => {
-    const res = await fetch('/data/ibook-catalog.json');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) {
-      throw new Error('Unexpected HTML instead of ibook catalog JSON');
-    }
-    const parsed = (await res.json()) as LibraryBook[];
+    const parsed = await fetchJsonWithOfflineCache<LibraryBook[]>('/data/ibook-catalog.json');
     ibookCache = Array.isArray(parsed) ? parsed : [];
     return ibookCache;
   })().finally(() => {
@@ -76,9 +116,44 @@ async function loadIbookCatalog(): Promise<LibraryBook[]> {
   return ibookPromise;
 }
 
+export async function loadIbookSections(): Promise<IbookSectionItem[]> {
+  if (ibookSectionsCache) return ibookSectionsCache;
+  try {
+    const data = await fetchJsonWithOfflineCache<{ sections?: IbookSectionItem[] }>(
+      '/data/ibook-sections.json'
+    );
+    ibookSectionsCache = Array.isArray(data?.sections) ? data.sections : [];
+  } catch {
+    // Derive fallback sections from catalog itself
+    const catalog = await loadIbookCatalog().catch(() => []);
+    const map = new Map<string, IbookSectionItem>();
+    for (const b of catalog) {
+      if (!b.ibookSection) continue;
+      const key = b.ibookSection;
+      const prev = map.get(key);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        map.set(key, {
+          slug: key,
+          url: b.sourcePageUrl || 'https://www.ibook.au/',
+          label: key,
+          group: b.ibookGroup || key,
+          order: b.ibookSectionOrder ?? 999,
+          count: 1,
+        });
+      }
+    }
+    ibookSectionsCache = Array.from(map.values()).sort(
+      (a, b) => a.order - b.order || a.label.localeCompare(b.label)
+    );
+  }
+  return ibookSectionsCache;
+}
+
 export async function getClientIbookMeta(): Promise<LibraryCatalogMeta> {
   if (ibookMetaCache) return ibookMetaCache;
-  const catalog = await loadIbookCatalog();
+  const [catalog, ibookSections] = await Promise.all([loadIbookCatalog(), loadIbookSections()]);
   const categoryCounts: Record<string, number> = {};
   const subcategoryCounts: Record<string, number> = {};
   const langMap = new Map<string, { label: string; count: number }>();
@@ -166,6 +241,7 @@ export async function getClientIbookMeta(): Promise<LibraryCatalogMeta> {
       .map(([year, count]) => ({ year, count })),
     collections,
     collectionCounts,
+    ibookSections,
   };
   return ibookMetaCache;
 }
@@ -182,7 +258,7 @@ export async function suggestClientIbook(qRaw: string): Promise<{
   const authorSet = new Set<string>();
 
   for (const b of catalog) {
-    const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.category || ''}`.toLowerCase();
+    const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.category || ''} ${b.ibookSection || ''}`.toLowerCase();
     if (terms.every((t) => hay.includes(t))) {
       if (matchedBooks.length < 6) matchedBooks.push(b);
       if (b.author && b.author.toLowerCase().includes(q) && authorSet.size < 4) {
@@ -215,19 +291,14 @@ export async function getClientRelatedBooks(book: LibraryBook): Promise<LibraryB
   return [...byAuthor, ...byCategory].slice(0, 6);
 }
 
+/**
+ * Returns ALL companion volumes for a book strictly sorted in serial order (1, 2, 3, ..., N)
+ * with NO artificial cap so big sets (e.g. Tafhimul Quran 19 vols, Ibn Kathir 18 vols, Bukhari 9 vols)
+ * are always displayed completely together.
+ */
 export async function getClientVolumeSeries(book: LibraryBook): Promise<LibraryBook[]> {
   const catalog = await loadIbookCatalog();
-  // Strip trailing volume markers (e.g. "১ম খণ্ড", "Part 2", "Vol. 1", "১") to find companion volumes
-  const base = book.title
-    .replace(/\s*\(?\s*(?:part|vol\.?|volume|খণ্ড|খন্ড|পর্ব|অংশ)\s*[-–:]?\s*[০-৯0-9ivx]+\s*\)?/gi, '')
-    .replace(/\s+[০-৯0-9]+$/, '')
-    .trim();
-  if (base.length < 8) return [];
-  const lowerBase = base.toLowerCase();
-  const matches = catalog.filter(
-    (b) => b.id !== book.id && b.title.toLowerCase().startsWith(lowerBase)
-  );
-  return matches.slice(0, 12);
+  return findAllSeriesVolumes(book, catalog);
 }
 
 export interface SearchIbookOpts {
@@ -236,6 +307,7 @@ export interface SearchIbookOpts {
   category?: string;
   category25?: string;
   subcategory?: string;
+  ibookSection?: string;
   author?: string;
   publisher?: string;
   format?: string;
@@ -244,19 +316,21 @@ export interface SearchIbookOpts {
   onlineOnly?: boolean;
   downloadOnly?: boolean;
   sort?: LibrarySortOption;
+  groupSeries?: boolean;
   page: number;
   ps: number;
 }
 
 export async function searchClientIbook(
   opts: SearchIbookOpts
-): Promise<{ total: number; page: number; ps: number; books: LibraryBook[] }> {
+): Promise<{ total: number; totalVolumes: number; page: number; ps: number; books: LibraryBook[] }> {
   const catalog = await loadIbookCatalog();
   const q = opts.q.trim().toLowerCase();
   const lang = opts.lang.toLowerCase();
   const category = (opts.category || '').trim();
   const category25 = (opts.category25 || '').trim();
   const subcategory = (opts.subcategory || '').trim();
+  const ibookSection = (opts.ibookSection || '').trim();
   const author = (opts.author || '').trim().toLowerCase();
   const publisher = (opts.publisher || '').trim().toLowerCase();
   const format = (opts.format || '').trim().toLowerCase();
@@ -265,12 +339,14 @@ export async function searchClientIbook(
   const page = Math.max(1, opts.page || 1);
   const ps = Math.min(48, Math.max(6, opts.ps || 24));
   const terms = q.split(/\s+/).filter(Boolean);
+  const shouldGroup = opts.groupSeries !== false;
 
   let filtered = catalog.filter((b) => {
     if (lang !== 'all' && lang !== '' && b.languageCode !== lang) return false;
     if (category && b.category !== category) return false;
     if (category25 && b.category25 !== category25) return false;
     if (subcategory && b.subcategory !== subcategory) return false;
+    if (ibookSection && (b.ibookSection || '').trim() !== ibookSection) return false;
     if (author && !(b.author || '').toLowerCase().includes(author)) return false;
     if (publisher && !(b.publisher || '').toLowerCase().includes(publisher)) return false;
     if (format && (b.format || 'pdf').toLowerCase() !== format) return false;
@@ -279,27 +355,48 @@ export async function searchClientIbook(
     if (opts.onlineOnly && b.canReadOnline === false) return false;
     if (opts.downloadOnly && b.canDownload === false) return false;
     if (terms.length > 0) {
-      const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.description} ${b.category} ${b.subcategory || ''} ${b.slug}`.toLowerCase();
+      const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.description} ${b.category} ${b.subcategory || ''} ${b.ibookSection || ''} ${b.ibookGroup || ''} ${b.slug}`.toLowerCase();
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     return true;
   });
 
-  if (opts.sort === 'alpha_asc') {
-    filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
-  } else if (opts.sort === 'alpha_desc') {
-    filtered = [...filtered].sort((a, b) => b.title.localeCompare(a.title));
-  } else if (opts.sort === 'pages_desc') {
+  const totalVolumes = filtered.length;
+
+  // Apply sorting strictly preserving serial order within multi-volume sets
+  const sortMode = opts.sort || 'serial';
+  if (sortMode === 'alpha_asc') {
+    filtered = [...filtered].sort((a, b) =>
+      normalizeDigits(a.title).localeCompare(normalizeDigits(b.title), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
+  } else if (sortMode === 'alpha_desc') {
+    filtered = [...filtered].sort((a, b) =>
+      normalizeDigits(b.title).localeCompare(normalizeDigits(a.title), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
+  } else if (sortMode === 'pages_desc') {
     filtered = [...filtered].sort((a, b) => (b.totalPages || 0) - (a.totalPages || 0));
-  } else if (!opts.sort || opts.sort === 'recent') {
+  } else if (sortMode === 'recent') {
     filtered = [...filtered].reverse();
+  } else {
+    // Default: serial order mirroring ibook.au with all volumes of a book strictly together (1 -> 2 -> 3...)
+    filtered = sortBooksSerially(filtered);
   }
 
+  // Group multi-volume sets together into a single clean card with all volumes attached serially
+  const finalList = shouldGroup ? groupBooksBySeries(filtered) : filtered;
+
   return {
-    total: filtered.length,
+    total: finalList.length,
+    totalVolumes,
     page,
     ps,
-    books: filtered.slice((page - 1) * ps, page * ps),
+    books: finalList.slice((page - 1) * ps, page * ps),
   };
 }
 

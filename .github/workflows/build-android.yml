@@ -57,14 +57,19 @@ jobs:
           if [ -d reciters ]; then cp -r reciters www/; fi
           if [ -d icons ]; then cp -r icons www/; fi
           if [ -f dist/data/tafhim.json ]; then cp dist/data/tafhim.json www/data/; fi
-          rm -f www/data/tafhim.json.gz
           if [ -f data/ibook-catalog.json ]; then cp data/ibook-catalog.json www/data/; fi
+          # Remove duplicate .json.gz so Android asset merger doesn't fail with duplicate resource errors
+          find www/data -name "*.json.gz" -delete
           if grep -q "/src/main.tsx" www/index.html; then
             echo "ERROR: www/index.html still points to /src/main.tsx instead of compiled bundle!"
             exit 1
           fi
           if [ ! -f www/data/tafhim.json ]; then
             echo "ERROR: www/data/tafhim.json is missing! Offline Tafhimul Quran will not work in APK."
+            exit 1
+          fi
+          if [ ! -f www/data/hadith/meta.json ]; then
+            echo "ERROR: www/data/hadith/meta.json is missing! Offline Hadith will not work in APK."
             exit 1
           fi
           ls -la www

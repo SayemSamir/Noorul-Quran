@@ -188,9 +188,9 @@ export function Footer({
           <div className="sm:col-span-2 lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/icons/mipmap-xxxhdpi/ic_launcher.png"
+                src="/noorul-logo-round.png"
                 alt="Noorul Quran"
-                className="w-12 h-12 rounded-xl shadow-md border border-[#d6b36a]/45 object-cover shrink-0"
+                className="w-12 h-12 rounded-full shadow-md border border-[#d6b36a]/55 object-contain shrink-0"
               />
               <div>
                 <h3

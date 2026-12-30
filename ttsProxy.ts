@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { findReciterAudio } from './src/lib/reciterDuaAudio';
 
 const MAX_TEXT_LENGTH = 900;
 const CHUNK_MAX = 165;
@@ -109,12 +110,14 @@ async function fetchTtsChunk(chunk: string): Promise<Buffer> {
 
 export async function handleArabicTtsProxy(req: Request, res: Response): Promise<void> {
   const rawText = String(req.query.text ?? '').trim();
+  const ref = String(req.query.ref ?? '').trim() || undefined;
+  const reciterId = String(req.query.reciter ?? '').trim() || undefined;
   if (!rawText || !/[\u0600-\u06FF]/.test(rawText)) {
     res.status(400).json({ error: 'Invalid text parameter (Arabic text required)' });
     return;
   }
   const text = rawText.slice(0, MAX_TEXT_LENGTH).replace(/\s+/g, ' ').trim();
-  const cacheKey = text;
+  const cacheKey = `${reciterId || 'default'}|${ref || ''}|${text}`;
 
   const cached = getCache(cacheKey);
   if (cached) {
@@ -127,18 +130,30 @@ export async function handleArabicTtsProxy(req: Request, res: Response): Promise
   }
 
   try {
-    // Special authentic recitation for Ayat al-Kursi (2:255)
+    // Authentic Quranic and Hisnul Muslim studio recitations
     let mp3: Buffer | null = null;
-    if (text.includes('اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ') && text.length > 100) {
+    const reciter = findReciterAudio(text, ref, reciterId);
+    if (reciter?.audioUrls?.length) {
       try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 8000);
-        const r = await fetch('https://cdn.islamic.network/quran/audio/64/ar.alafasy/262.mp3', {
-          signal: ctrl.signal,
-        });
-        clearTimeout(t);
-        if (r.ok) {
-          mp3 = Buffer.from(await r.arrayBuffer());
+        const fetchedParts: Buffer[] = [];
+        for (const audioUrl of reciter.audioUrls.slice(0, 6)) {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 9000);
+          try {
+            const r = await fetch(audioUrl, {
+              signal: ctrl.signal,
+              headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'audio/mpeg,*/*' },
+            });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const arr = await r.arrayBuffer();
+            if (arr.byteLength <= 512) throw new Error('Short studio audio');
+            fetchedParts.push(Buffer.from(arr));
+          } finally {
+            clearTimeout(t);
+          }
+        }
+        if (fetchedParts.length > 0) {
+          mp3 = Buffer.concat(fetchedParts);
         }
       } catch {
         mp3 = null;

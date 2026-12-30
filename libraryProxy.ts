@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import {
+  groupBooksBySeries,
+  normalizeDigits,
+  sortBooksSerially,
+} from './src/lib/librarySeries.js';
+import type { LibraryBook } from './src/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,6 +99,16 @@ export interface ServerLibraryBook {
   year?: string;
   bookComa?: number;
   collections?: string[];
+  ibookSection?: string;
+  ibookGroup?: string;
+  ibookSectionOrder?: number;
+  ibookSerial?: number;
+  seriesKey?: string;
+  seriesTitle?: string;
+  volumeNumber?: number | null;
+  volumeLabel?: string | null;
+  seriesVolumes?: ServerLibraryBook[];
+  seriesCount?: number;
 }
 
 function decodeHtml(s: string): string {
@@ -462,6 +478,14 @@ export async function handleAlislamBook(req: Request, res: Response): Promise<vo
 
 // Verified offline-indexed catalog (~7,895 curated Bangla & English PDF books)
 let cachedIbookCatalog: ServerLibraryBook[] | null = null;
+let cachedIbookSections: Array<{
+  slug: string;
+  url: string;
+  label: string;
+  group: string;
+  order: number;
+  count: number;
+}> | null = null;
 let cachedIbookMeta: {
   total: number;
   categoryCounts: Record<string, number>;
@@ -472,6 +496,14 @@ let cachedIbookMeta: {
   years: Array<{ year: string; count: number }>;
   collections: Record<string, ServerLibraryBook[]>;
   collectionCounts: Record<string, number>;
+  ibookSections: Array<{
+    slug: string;
+    url: string;
+    label: string;
+    group: string;
+    order: number;
+    count: number;
+  }>;
 } | null = null;
 
 function getIbookCatalog(): ServerLibraryBook[] {
@@ -485,6 +517,19 @@ function getIbookCatalog(): ServerLibraryBook[] {
     cachedIbookCatalog = [];
   }
   return cachedIbookCatalog;
+}
+
+function getIbookSections() {
+  if (cachedIbookSections) return cachedIbookSections;
+  try {
+    const filePath = path.join(__dirname, 'data', 'ibook-sections.json');
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as { sections?: typeof cachedIbookSections };
+    cachedIbookSections = Array.isArray(parsed?.sections) ? parsed.sections : [];
+  } catch {
+    cachedIbookSections = [];
+  }
+  return cachedIbookSections;
 }
 
 function getIbookMeta() {
@@ -581,6 +626,7 @@ function getIbookMeta() {
       .map(([year, count]) => ({ year, count })),
     collections,
     collectionCounts,
+    ibookSections: getIbookSections(),
   };
   return cachedIbookMeta;
 }
@@ -647,6 +693,7 @@ export function handleIbookSearch(req: Request, res: Response): void {
   const category = String(req.query.category ?? '').trim();
   const category25 = String(req.query.category25 ?? '').trim();
   const subcategory = String(req.query.subcategory ?? '').trim();
+  const ibookSection = String(req.query.ibookSection ?? '').trim();
   const author = String(req.query.author ?? '').trim().toLowerCase();
   const publisher = String(req.query.publisher ?? '').trim().toLowerCase();
   const format = String(req.query.format ?? '').trim().toLowerCase();
@@ -654,7 +701,8 @@ export function handleIbookSearch(req: Request, res: Response): void {
   const collection = String(req.query.collection ?? '').trim();
   const onlineOnly = req.query.onlineOnly === '1';
   const downloadOnly = req.query.downloadOnly === '1';
-  const sort = String(req.query.sort ?? 'recent');
+  const sort = String(req.query.sort ?? 'serial');
+  const groupSeries = req.query.groupSeries !== '0';
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
   const ps = Math.min(48, Math.max(6, Number.parseInt(String(req.query.ps ?? '24'), 10) || 24));
 
@@ -666,6 +714,7 @@ export function handleIbookSearch(req: Request, res: Response): void {
     if (category && b.category !== category) return false;
     if (category25 && b.category25 !== category25) return false;
     if (subcategory && b.subcategory !== subcategory) return false;
+    if (ibookSection && (b.ibookSection || '').trim() !== ibookSection) return false;
     if (author && !(b.author || '').toLowerCase().includes(author)) return false;
     if (publisher && !(b.publisher || '').toLowerCase().includes(publisher)) return false;
     if (format && (b.format || 'pdf').toLowerCase() !== format) return false;
@@ -674,27 +723,44 @@ export function handleIbookSearch(req: Request, res: Response): void {
     if (onlineOnly && b.canReadOnline === false) return false;
     if (downloadOnly && b.canDownload === false) return false;
     if (terms.length > 0) {
-      const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.description} ${b.category} ${b.subcategory || ''} ${b.slug}`.toLowerCase();
+      const hay = `${b.title} ${b.altTitle || ''} ${b.author || ''} ${b.publisher || ''} ${b.description} ${b.category} ${b.subcategory || ''} ${b.ibookSection || ''} ${b.ibookGroup || ''} ${b.slug}`.toLowerCase();
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     return true;
   });
 
+  const totalVolumes = filtered.length;
+
   if (sort === 'alpha_asc') {
-    filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+    filtered = [...filtered].sort((a, b) =>
+      normalizeDigits(a.title).localeCompare(normalizeDigits(b.title), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
   } else if (sort === 'alpha_desc') {
-    filtered = [...filtered].sort((a, b) => b.title.localeCompare(a.title));
+    filtered = [...filtered].sort((a, b) =>
+      normalizeDigits(b.title).localeCompare(normalizeDigits(a.title), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+    );
   } else if (sort === 'pages_desc') {
     filtered = [...filtered].sort((a, b) => (b.totalPages || 0) - (a.totalPages || 0));
   } else if (sort === 'recent') {
-    // Most recently indexed books appear first when browsing recent sort
     filtered = [...filtered].reverse();
+  } else {
+    filtered = sortBooksSerially(filtered as unknown as LibraryBook[]) as unknown as ServerLibraryBook[];
   }
 
-  const total = filtered.length;
-  const books = filtered.slice((page - 1) * ps, page * ps);
+  const finalList = groupSeries
+    ? (groupBooksBySeries(filtered as unknown as LibraryBook[]) as unknown as ServerLibraryBook[])
+    : filtered;
+
+  const total = finalList.length;
+  const books = finalList.slice((page - 1) * ps, page * ps);
   res.setHeader('Cache-Control', 'public, max-age=600');
-  res.json({ total, page, ps, books });
+  res.json({ total, totalVolumes, page, ps, books });
 }
 
 export async function handleDiResolvePdf(req: Request, res: Response): Promise<void> {

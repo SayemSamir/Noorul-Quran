@@ -25,6 +25,7 @@ import {
 import { handleAudioProxy, handleQuranDictionaryRoots, handleQuranWbw } from './quranWbwServer';
 import { handleAdhanAudioProxy, handleArabicTtsProxy } from './ttsProxy';
 import { handleLifestyleMetalsProxy } from './lifestyleMetalsProxy';
+import { handleQuranMazidAyah, handleQuranMazidSurah } from './tafsirProxy';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -311,6 +312,14 @@ async function startServer() {
   // Cached international gold/silver spot reference & FX rates for Zakat Calculator
   app.get('/api/lifestyle/metals', proxyRateLimit(20), (req: Request, res: Response) => {
     void handleLifestyleMetalsProxy(req, res);
+  });
+
+  // Strict-allowlist QuranMazid Tafsir proxy (for QuranMazid-exclusive Bengali, Indonesian & Urdu tafsirs)
+  app.get('/api/tafsir/quranmazid/ayah', proxyRateLimit(120), (req: Request, res: Response) => {
+    void handleQuranMazidAyah(req, res);
+  });
+  app.get('/api/tafsir/quranmazid/surah', proxyRateLimit(90), (req: Request, res: Response) => {
+    void handleQuranMazidSurah(req, res);
   });
 
   // Quran Foundation API v4 proxy (ported from worker.js)

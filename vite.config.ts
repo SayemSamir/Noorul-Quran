@@ -11,6 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: [
         'apple-touch-icon.png',
+        'noorul-logo-round.png',
         'pwa-192x192.png',
         'pwa-512x512.png',
         'pwa-maskable-512x512.png',
@@ -50,7 +51,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}', 'pwa-*.png', 'apple-touch-icon.png'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}', 'pwa-*.png', 'apple-touch-icon.png', 'noorul-logo-round.png'],
         globIgnores: ['**/data/**', '**/reciters/**', '**/assets/aistudio/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
@@ -115,12 +116,36 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /\/data\/tafhim.*\.gz/i,
+            urlPattern: /\/data\/tafhim(\.json(\.gz)?)?/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'tafhim-data-cache',
               expiration: {
-                maxEntries: 5,
+                maxEntries: 6,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/data\/hadith\/.*\.json(\.gz)?$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'hadith-offline-data-cache',
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/data\/ibook-(?:catalog|sections)\.json$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'ibook-catalog-cache',
+              expiration: {
+                maxEntries: 6,
                 maxAgeSeconds: 60 * 60 * 24 * 60,
               },
               cacheableResponse: { statuses: [0, 200] },
@@ -145,6 +170,18 @@ export default defineConfig({
               cacheName: 'wbw-audio-cache',
               expiration: {
                 maxEntries: 500,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/www\.hisnmuslim\.com\/audio\/ar\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'hisn-dua-audio-cache',
+              expiration: {
+                maxEntries: 300,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: { statuses: [0, 200] },
@@ -200,24 +237,48 @@ export default defineConfig({
           },
           {
             urlPattern: /^https:\/\/api\.quran\.com\/api\/v4\/tafsirs\/.*/i,
-            handler: 'StaleWhileRevalidate',
+            handler: 'CacheFirst',
             options: {
               cacheName: 'quran-tafsir-v4-cache',
               expiration: {
-                maxEntries: 250,
-                maxAgeSeconds: 60 * 60 * 24 * 30,
+                maxEntries: 800,
+                maxAgeSeconds: 60 * 60 * 24 * 120,
               },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
           {
-            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api\/.*/i,
+            urlPattern: /^https:\/\/equran\.id\/api\/v2\/tafsir\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'jalalayn-tafsir-cache',
+              cacheName: 'equran-id-tafsir-offline-cache',
               expiration: {
-                maxEntries: 250,
-                maxAgeSeconds: 60 * 60 * 24 * 60,
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 120,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/api\/tafsir\/quranmazid\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'quranmazid-tafsir-offline-cache',
+              expiration: {
+                maxEntries: 1200,
+                maxAgeSeconds: 60 * 60 * 24 * 120,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/spa5k\/tafsir_api.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'spa5k-tafsir-offline-cache',
+              expiration: {
+                maxEntries: 4000,
+                maxAgeSeconds: 60 * 60 * 24 * 120,
               },
               cacheableResponse: { statuses: [0, 200] },
             },

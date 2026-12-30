@@ -17,9 +17,10 @@ import {
 import { apiUrl, detectBackendAvailable } from '../../lib/apiBase';
 import { registerBackHandler } from '../../lib/backNavigation';
 import { getClientRelatedBooks, getClientVolumeSeries } from '../../lib/clientLibrary';
+import { compareVolumesSerially, formatVolumeBadge, toBanglaDigits } from '../../lib/librarySeries';
 import { CATEGORY_25_MAP, getBookSourceLabel } from '../../lib/libraryTaxonomy';
 import { formatBytes, getCoverCandidates } from '../../lib/offlineLibrary';
-import type { LibraryBook } from '../../types';
+import type { LibraryBook, OfflineBookMeta } from '../../types';
 
 interface BookDetailsModalProps {
   book: LibraryBook;
@@ -28,6 +29,7 @@ interface BookDetailsModalProps {
   isFavorite: boolean;
   isSaved: boolean;
   offlineSize?: number;
+  offlineMap?: Record<string, OfflineBookMeta>;
   isSaving: boolean;
   savePct: number;
   isDownloading: boolean;
@@ -48,6 +50,7 @@ export function BookDetailsModal({
   isFavorite,
   isSaved,
   offlineSize,
+  offlineMap,
   isSaving,
   savePct,
   isDownloading,
@@ -63,7 +66,11 @@ export function BookDetailsModal({
   const coverCandidates = useMemo(() => getCoverCandidates(book.coverUrl), [book.coverUrl]);
   const [candidateIdx, setCandidateIdx] = useState(0);
   const [relatedBooks, setRelatedBooks] = useState<LibraryBook[]>([]);
-  const [volumeSeries, setVolumeSeries] = useState<LibraryBook[]>([]);
+  const [volumeSeries, setVolumeSeries] = useState<LibraryBook[]>(() =>
+    book.seriesVolumes && book.seriesVolumes.length > 1
+      ? [...book.seriesVolumes].sort(compareVolumesSerially)
+      : []
+  );
   const [copiedShare, setCopiedShare] = useState(false);
 
   useEffect(() => {
@@ -113,8 +120,17 @@ export function BookDetailsModal({
       }
 
       try {
+        if (book.seriesVolumes && book.seriesVolumes.length > 1) {
+          if (!cancelled) {
+            setVolumeSeries([...book.seriesVolumes].sort(compareVolumesSerially));
+          }
+        }
         const vols = await getClientVolumeSeries(book);
-        if (!cancelled) setVolumeSeries(vols);
+        if (!cancelled && vols.length > 1) {
+          setVolumeSeries(vols);
+        } else if (!cancelled && (!book.seriesVolumes || book.seriesVolumes.length <= 1)) {
+          setVolumeSeries([]);
+        }
       } catch {
         // ignore
       }
@@ -437,35 +453,110 @@ export function BookDetailsModal({
             </div>
           </div>
 
-          {/* Companion Multi-Volume Index (when series volumes exist in catalog) */}
-          {volumeSeries.length > 0 && (
-            <div className="space-y-3 pt-4 border-t border-current/10">
-              <h3 className="text-sm sm:text-base font-bold font-bengali flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#d6b36a]" />
-                {bn ? 'এই সিরিজের অন্যান্য খণ্ড ও সংস্করণ' : 'Other Volumes in This Series'}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {volumeSeries.map((vol) => (
+          {/* Complete Serial Multi-Volume Switcher (all volumes strictly 1 -> 2 -> 3 -> ... -> N) */}
+          {volumeSeries.length > 1 && (
+            <div className="space-y-3.5 pt-4 border-t border-current/10">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-bold font-bengali flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#d6b36a]" />
+                  <span>
+                    {bn
+                      ? `সব খণ্ড সিরিয়াল অনুযায়ী (${toBanglaDigits(volumeSeries.length)}টি খণ্ড)`
+                      : `All Volumes in Serial Order (${volumeSeries.length} Volumes)`}
+                  </span>
+                </h3>
+                {volumeSeries[0] && volumeSeries[0].id !== book.id && (
                   <button
-                    key={vol.id}
                     type="button"
-                    onClick={() => onOpenRelated(vol)}
-                    className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer transition ${
-                      dark
-                        ? 'bg-[#101b17] border-white/10 hover:border-[#d6b36a]/45'
-                        : 'bg-[#ffffff] border-black/8 hover:border-[#052e24]/30'
-                    }`}
+                    onClick={() => onRead(volumeSeries[0])}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/40 text-xs font-bold cursor-pointer font-bengali"
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold truncate font-bengali">{vol.title}</p>
-                      <p className="text-[11px] opacity-65">
-                        {vol.language}
-                        {vol.totalPages > 0 ? ` · ${vol.totalPages} ${bn ? 'পৃ.' : 'p.'}` : ''}
-                      </p>
-                    </div>
-                    <CheckCircle2 className="w-4 h-4 text-[#d6b36a] shrink-0" />
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{bn ? '১ম খণ্ড থেকে পড়ুন' : 'Start Vol 1'}</span>
                   </button>
-                ))}
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {volumeSeries.map((vol, idx) => {
+                  const isCurrent = vol.id === book.id;
+                  const volSaved = Boolean(offlineMap?.[vol.id]);
+                  const serialText = vol.volumeNumber
+                    ? formatVolumeBadge(vol.volumeNumber, bn)
+                    : bn
+                      ? `খণ্ড ${toBanglaDigits(idx + 1)}`
+                      : `Vol ${idx + 1}`;
+                  return (
+                    <div
+                      key={vol.id}
+                      className={`p-3 rounded-xl border flex flex-col gap-2 transition ${
+                        isCurrent
+                          ? dark
+                            ? 'bg-[#0b3a2e]/55 border-[#d6b36a] shadow-sm'
+                            : 'bg-[#052e24]/8 border-[#052e24]/50 shadow-sm'
+                          : dark
+                            ? 'bg-[#101b17] border-white/10 hover:border-[#d6b36a]/45'
+                            : 'bg-[#ffffff] border-black/10 hover:border-[#052e24]/30'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenRelated(vol)}
+                        className="text-left flex items-start justify-between gap-2 cursor-pointer"
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span
+                            className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums font-bengali ${
+                              isCurrent
+                                ? 'bg-[#d6b36a] text-[#052e24]'
+                                : 'bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/30'
+                            }`}
+                          >
+                            {serialText}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold line-clamp-2 font-bengali leading-snug">
+                              {vol.title}
+                            </p>
+                            <p className="text-[10px] opacity-65 mt-0.5">
+                              {vol.language}
+                              {vol.totalPages > 0 ? ` · ${vol.totalPages} ${bn ? 'পৃ.' : 'p.'}` : ''}
+                              {volSaved ? (bn ? ' · অফলাইন' : ' · Offline') : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {volSaved && (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                        )}
+                      </button>
+
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-current/8">
+                        <button
+                          type="button"
+                          onClick={() => onRead(vol)}
+                          className="flex-1 min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg bg-[#052e24] hover:bg-[#0b4635] text-[#f0d99a] text-[11px] font-bold cursor-pointer transition font-bengali"
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>{bn ? 'পড়ুন' : 'Read'}</span>
+                        </button>
+                        {vol.canDownload !== false && (
+                          <button
+                            type="button"
+                            onClick={() => onDownload(vol)}
+                            className={`min-h-[34px] px-2.5 inline-flex items-center justify-center gap-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${
+                              dark
+                                ? 'border-[#d6b36a]/30 bg-white/5 hover:bg-white/10 text-[#f0d99a]'
+                                : 'border-[#052e24]/15 bg-[#f8f6f0] hover:bg-[#ebe5d8] text-[#052e24]'
+                            }`}
+                            title={bn ? 'ডাউনলোড PDF' : 'Download PDF'}
+                          >
+                            <Download className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -1,16 +1,37 @@
 import { useEffect, useState } from 'react';
 import { apiUrl, detectBackendAvailable, isNativeApp, markBackendUnavailable, nativeHttpGetBytes } from '../../../lib/apiBase';
+import { findReciterAudio } from '../../../lib/reciterDuaAudio';
 import { idbGet, idbSet } from './storage';
+
+export interface PlayArabicOptions {
+  id?: string;
+  reference?: string;
+  reciterId?: string;
+}
 
 export interface ArabicAudioSnapshot {
   status: 'idle' | 'loading' | 'playing' | 'error';
   text: string | null;
+  audioKey: string | null;
+  reciterNameBn: string | null;
+  reciterNameEn: string | null;
+  sourceType: 'quran' | 'hisn' | 'tts' | null;
   errorMsg: string | null;
 }
 
 let currentAudio: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
-let state: ArabicAudioSnapshot = { status: 'idle', text: null, errorMsg: null };
+let playGeneration = 0;
+
+let state: ArabicAudioSnapshot = {
+  status: 'idle',
+  text: null,
+  audioKey: null,
+  reciterNameBn: null,
+  reciterNameEn: null,
+  sourceType: null,
+  errorMsg: null,
+};
 const listeners = new Set<(snap: ArabicAudioSnapshot) => void>();
 
 function notify(next: ArabicAudioSnapshot) {
@@ -21,6 +42,9 @@ function notify(next: ArabicAudioSnapshot) {
 function cleanupAudio() {
   if (currentAudio) {
     try {
+      currentAudio.onplaying = null;
+      currentAudio.onended = null;
+      currentAudio.onerror = null;
       currentAudio.pause();
       currentAudio.removeAttribute('src');
       currentAudio.load();
@@ -47,8 +71,17 @@ function cleanupAudio() {
 }
 
 export function stopArabicAudio(): void {
+  playGeneration += 1;
   cleanupAudio();
-  notify({ status: 'idle', text: null, errorMsg: null });
+  notify({
+    status: 'idle',
+    text: null,
+    audioKey: null,
+    reciterNameBn: null,
+    reciterNameEn: null,
+    sourceType: null,
+    errorMsg: null,
+  });
 }
 
 function hashText(s: string): string {
@@ -56,12 +89,47 @@ function hashText(s: string): string {
   for (let i = 0; i < s.length; i++) {
     h = (h * 33) ^ s.charCodeAt(i);
   }
-  return `ar_tts_v1_${(h >>> 0).toString(36)}_${s.length}`;
+  return `ar_tts_v2_${(h >>> 0).toString(36)}_${s.length}`;
 }
 
-function tryBrowserSpeechFallback(clean: string): Promise<boolean> {
+function playSingleStream(url: string, gen: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (gen !== playGeneration) {
+      reject(new Error('cancelled'));
+      return;
+    }
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    currentAudio = audio;
+
+    audio.onplaying = () => {
+      if (gen === playGeneration && currentAudio === audio) {
+        notify({ ...state, status: 'playing', errorMsg: null });
+      }
+    };
+    audio.onended = () => {
+      if (gen === playGeneration && currentAudio === audio) {
+        resolve();
+      }
+    };
+    audio.onerror = () => {
+      if (gen === playGeneration && currentAudio === audio) {
+        reject(new Error('stream-error'));
+      }
+    };
+
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        if (gen === playGeneration) reject(err);
+      });
+    }
+  });
+}
+
+function tryBrowserSpeechFallback(clean: string, audioKey: string, gen: number): Promise<boolean> {
   return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (gen !== playGeneration || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       resolve(false);
       return;
     }
@@ -77,15 +145,52 @@ function tryBrowserSpeechFallback(clean: string): Promise<boolean> {
       utter.lang = arVoice.lang || 'ar-SA';
       utter.voice = arVoice;
       utter.rate = 0.85;
-      utter.onstart = () => notify({ status: 'playing', text: clean, errorMsg: null });
-      utter.onend = () => notify({ status: 'idle', text: null, errorMsg: null });
+      utter.onstart = () => {
+        if (gen === playGeneration) {
+          notify({
+            status: 'playing',
+            text: clean,
+            audioKey,
+            reciterNameBn: 'ডিভাইস ভয়েস',
+            reciterNameEn: 'Device Voice',
+            sourceType: 'tts',
+            errorMsg: null,
+          });
+        }
+      };
+      utter.onend = () => {
+        if (gen === playGeneration) {
+          notify({
+            status: 'idle',
+            text: null,
+            audioKey: null,
+            reciterNameBn: null,
+            reciterNameEn: null,
+            sourceType: null,
+            errorMsg: null,
+          });
+        }
+      };
       utter.onerror = () => {
-        notify({ status: 'idle', text: null, errorMsg: null });
+        if (gen === playGeneration) {
+          notify({
+            status: 'idle',
+            text: null,
+            audioKey: null,
+            reciterNameBn: null,
+            reciterNameEn: null,
+            sourceType: null,
+            errorMsg: null,
+          });
+        }
         resolve(false);
       };
-      // Avoid immediate Chrome cancel-then-speak bug
       setTimeout(() => {
         try {
+          if (gen !== playGeneration) {
+            resolve(false);
+            return;
+          }
           synth.speak(utter);
           resolve(true);
         } catch {
@@ -99,28 +204,75 @@ function tryBrowserSpeechFallback(clean: string): Promise<boolean> {
 }
 
 /**
- * Plays authentic Arabic audio via our cached /api/tts/ar MP3 proxy,
- * persists played MP3 buffers into IndexedDB for offline replay,
- * and falls back gracefully to a local Arabic SpeechSynthesis voice if offline.
+ * Plays authentic studio reciter Arabic audio for Quranic & Hisnul Muslim Duas directly
+ * (works on web, static hosts, PWA, and Android Capacitor APK with zero robotic TTS).
+ * Falls back smoothly to cached /api/tts/ar MP3 proxy -> native HTTP TTS -> browser SpeechSynthesis.
  */
-export async function playArabicAudio(rawText: string): Promise<boolean> {
+export async function playArabicAudio(
+  rawText: string,
+  opts?: PlayArabicOptions
+): Promise<boolean> {
   const clean = rawText.replace(/\s+/g, ' ').trim();
   if (!clean) return false;
 
+  const audioKey = opts?.id || clean;
+
   // Toggle off if the same item is already playing or loading
-  if (state.text === clean && (state.status === 'playing' || state.status === 'loading')) {
+  if (state.audioKey === audioKey && (state.status === 'playing' || state.status === 'loading')) {
     stopArabicAudio();
     return true;
   }
 
+  playGeneration += 1;
+  const gen = playGeneration;
   cleanupAudio();
-  notify({ status: 'loading', text: clean, errorMsg: null });
 
-  const idbKey = hashText(clean);
+  const studioMatch = findReciterAudio(clean, opts?.reference, opts?.reciterId);
+
+  notify({
+    status: 'loading',
+    text: clean,
+    audioKey,
+    reciterNameBn: studioMatch?.reciterNameBn ?? null,
+    reciterNameEn: studioMatch?.reciterNameEn ?? null,
+    sourceType: studioMatch?.type ?? 'tts',
+    errorMsg: null,
+  });
+
+  // 1. Direct studio MP3 playback (Alafasy / Maher / Husary / Minshawi / Shaatree / Sudais / Abdul Basit / Hisnul Muslim)
+  if (studioMatch && studioMatch.audioUrls.length > 0) {
+    try {
+      for (const url of studioMatch.audioUrls) {
+        if (gen !== playGeneration) return true;
+        await playSingleStream(url, gen);
+      }
+      if (gen === playGeneration) {
+        cleanupAudio();
+        notify({
+          status: 'idle',
+          text: null,
+          audioKey: null,
+          reciterNameBn: null,
+          reciterNameEn: null,
+          sourceType: null,
+          errorMsg: null,
+        });
+      }
+      return true;
+    } catch {
+      if (gen !== playGeneration) return true;
+      cleanupAudio();
+      // Fall through to cached proxy / TTS fallback if offline or CDN unreachable
+    }
+  }
+
+  const idbKey = hashText(
+    `${opts?.reciterId || 'default'}|${opts?.reference || ''}|${clean}`
+  );
   let audioBuffer: ArrayBuffer | null = null;
 
   try {
-    // 1. Check offline IndexedDB cache first
+    // 2. Check offline IndexedDB cache
     const cached = await idbGet<ArrayBuffer>(idbKey);
     if (cached && cached.byteLength > 128) {
       audioBuffer = cached;
@@ -129,7 +281,10 @@ export async function playArabicAudio(rawText: string): Promise<boolean> {
       const hasBackend = await detectBackendAvailable();
       if (hasBackend) {
         try {
-          const res = await fetch(apiUrl(`/api/tts/ar?text=${encodeURIComponent(clean)}`));
+          const qs = new URLSearchParams({ text: clean });
+          if (opts?.reference) qs.set('ref', opts.reference);
+          if (opts?.reciterId) qs.set('reciter', opts.reciterId);
+          const res = await fetch(apiUrl(`/api/tts/ar?${qs.toString()}`));
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (res.ok && !ct.includes('text/html')) {
             buf = await res.arrayBuffer();
@@ -151,50 +306,53 @@ export async function playArabicAudio(rawText: string): Promise<boolean> {
       }
       if (!buf || buf.byteLength < 128) throw new Error('Short audio');
       audioBuffer = buf;
-      // Save for offline playback in the background
       idbSet(idbKey, buf).catch(() => {});
     }
 
-    // Abort if user clicked something else while loading
-    if (state.text !== clean || state.status !== 'loading') return true;
+    if (gen !== playGeneration) return true;
 
     const blob = new Blob([audioBuffer], { type: 'audio/mpeg' });
     const url = URL.createObjectURL(blob);
     currentBlobUrl = url;
 
-    const audio = new Audio(url);
-    audio.preload = 'auto';
-    currentAudio = audio;
+    notify({
+      status: 'loading',
+      text: clean,
+      audioKey,
+      reciterNameBn: studioMatch?.reciterNameBn ?? 'আরবি অডিও',
+      reciterNameEn: studioMatch?.reciterNameEn ?? 'Arabic Audio',
+      sourceType: studioMatch?.type ?? 'tts',
+      errorMsg: null,
+    });
 
-    audio.onplaying = () => {
-      if (currentAudio === audio) {
-        notify({ status: 'playing', text: clean, errorMsg: null });
-      }
-    };
-    audio.onended = () => {
-      if (currentAudio === audio) {
-        cleanupAudio();
-        notify({ status: 'idle', text: null, errorMsg: null });
-      }
-    };
-    audio.onerror = () => {
-      if (currentAudio === audio) {
-        cleanupAudio();
-        notify({ status: 'error', text: clean, errorMsg: 'Audio playback error' });
-      }
-    };
+    await playSingleStream(url, gen);
 
-    await audio.play();
+    if (gen === playGeneration) {
+      cleanupAudio();
+      notify({
+        status: 'idle',
+        text: null,
+        audioKey: null,
+        reciterNameBn: null,
+        reciterNameEn: null,
+        sourceType: null,
+        errorMsg: null,
+      });
+    }
     return true;
   } catch {
-    // 3. Fallback: direct browser Arabic TTS voice if available
-    const speechOk = await tryBrowserSpeechFallback(clean);
+    if (gen !== playGeneration) return true;
+    const speechOk = await tryBrowserSpeechFallback(clean, audioKey, gen);
     if (speechOk) return true;
 
-    if (state.text === clean) {
+    if (gen === playGeneration) {
       notify({
         status: 'error',
         text: clean,
+        audioKey,
+        reciterNameBn: null,
+        reciterNameEn: null,
+        sourceType: null,
         errorMsg: 'অডিও চালু করতে ইন্টারনেট সংযোগ প্রয়োজন (একবার শুনলে অফলাইনে সংরক্ষিত থাকে)।',
       });
     }

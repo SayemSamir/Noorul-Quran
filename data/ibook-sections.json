@@ -1,0 +1,713 @@
+{
+  "updatedAt": "2026-12-30T13:22:38.015Z",
+  "menu": [
+    {
+      "label": "হোম",
+      "href": "https://www.ibook.au",
+      "items": []
+    },
+    {
+      "label": "আক্বীদাহ ও অন্যান্ন",
+      "href": "",
+      "items": [
+        {
+          "label": "আক্বীদাহ",
+          "href": "https://www.ibook.au/aqida",
+          "items": []
+        },
+        {
+          "label": "ইবাদত",
+          "href": "https://www.ibook.au/ibadah",
+          "items": []
+        },
+        {
+          "label": "ফিকহ",
+          "href": "https://www.ibook.au/fiqh",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "আল কোরআন",
+      "href": "",
+      "items": [
+        {
+          "label": "তাজবীদ",
+          "href": "https://www.ibook.au/tajweed",
+          "items": []
+        },
+        {
+          "label": "তাফসীরুল কোরআন",
+          "href": "https://www.ibook.au/tafsir",
+          "items": []
+        },
+        {
+          "label": "আল কোরআনের অভিধান",
+          "href": "https://www.ibook.au/meaningofquran",
+          "items": []
+        },
+        {
+          "label": "আল কোরআন অধ্যায়ন সহায়িকা",
+          "href": "https://www.ibook.au/studyofquran",
+          "items": []
+        },
+        {
+          "label": "দারসুল কোরআন",
+          "href": "https://www.ibook.au/darsulquran",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "আল হাদীস",
+      "href": "",
+      "items": [
+        {
+          "label": "সহীহ বুখারী শরীফ",
+          "href": "https://www.ibook.au/bukhari",
+          "items": []
+        },
+        {
+          "label": "Sahih Bukhari Eng",
+          "href": "https://www.ibook.au/copy-of-সহীহ-বুখারী-শরীফ",
+          "items": []
+        },
+        {
+          "label": "Sahih Muslim Eng",
+          "href": "https://www.ibook.au/copy-of-sahih-bukhari-eng",
+          "items": []
+        },
+        {
+          "label": "সহীহ মুসলিম শরীফ",
+          "href": "https://www.ibook.au/muslim",
+          "items": []
+        },
+        {
+          "label": "হাদীসে তিরমিযী তাহক্বীক",
+          "href": "https://www.ibook.au/copy-of-8",
+          "items": []
+        },
+        {
+          "label": "সুনানে আবু দাঊদ তাহক্বীক",
+          "href": "https://www.ibook.au/copy-of-9",
+          "items": []
+        },
+        {
+          "label": "মুয়াত্তা ইমাম মালিক",
+          "href": "https://www.ibook.au/muattaimammalik",
+          "items": []
+        },
+        {
+          "label": "অন্যান্ন হাদীস গ্রন্থ",
+          "href": "https://www.ibook.au/othershadith",
+          "items": []
+        },
+        {
+          "label": "দারসুল হাদীস",
+          "href": "https://www.ibook.au/darsulhadith",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "ইতিহাস",
+      "href": "",
+      "items": [
+        {
+          "label": "সীরাতুন্নবী (সাঃ)",
+          "href": "https://www.ibook.au/seerah",
+          "items": []
+        },
+        {
+          "label": "সাহাবীদের জীবনী",
+          "href": "https://www.ibook.au/blank-22",
+          "items": []
+        },
+        {
+          "label": "তাবেয়ীদের জীবনী",
+          "href": "https://www.ibook.au/blank-23",
+          "items": []
+        },
+        {
+          "label": "মনিষীদের জীবনী",
+          "href": "https://www.ibook.au/blank-25",
+          "items": []
+        },
+        {
+          "label": "বাংলাদেশের রাজনীতি ও ইতিহাস",
+          "href": "https://www.ibook.au/historyandpoliticsofbangladesh",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "ইসলামী জীবন বিধান",
+      "href": "",
+      "items": [
+        {
+          "label": "ইসলামী রাষ্ট্র ব্যাবস্থা",
+          "href": "https://www.ibook.au/islamistate",
+          "items": []
+        },
+        {
+          "label": "ইসলামী সমাজ ব্যাবস্থা",
+          "href": "https://www.ibook.au/sociallifeofislam",
+          "items": []
+        },
+        {
+          "label": "ইসলামী ব্যাক্তি ও পারিবারিক ব্যাবস্থা",
+          "href": "https://www.ibook.au/copy-of-11",
+          "items": []
+        },
+        {
+          "label": "ইসলামী রাজনীতি",
+          "href": "https://www.ibook.au/copy-of-12",
+          "items": []
+        },
+        {
+          "label": "ইসলামী অর্থ ব্যাবস্থা",
+          "href": "https://www.ibook.au/finance",
+          "items": []
+        },
+        {
+          "label": "ইসলামী শিক্ষা ও সংস্কতি",
+          "href": "https://www.ibook.au/copy-of-10",
+          "items": []
+        },
+        {
+          "label": "ইসলামী আন্দোলন",
+          "href": "https://www.ibook.au/islamicmovement",
+          "items": []
+        },
+        {
+          "label": "ইসলামী সংগঠন",
+          "href": "https://www.ibook.au/islamicorganization",
+          "items": []
+        },
+        {
+          "label": "দাওয়াহ",
+          "href": "https://www.ibook.au/dawah",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "বিভিন্ন মতবাদ",
+      "href": "",
+      "items": [
+        {
+          "label": "তুলনামূলক ধর্মীয় তত্ত্ব",
+          "href": "https://www.ibook.au/copy-of-5",
+          "items": []
+        },
+        {
+          "label": "ইসলাম ও বিজ্ঞান",
+          "href": "https://www.ibook.au/copy-of-6",
+          "items": []
+        },
+        {
+          "label": "ইসলাম ও অন্যান্ন মতবাদ",
+          "href": "https://www.ibook.au/copy-of-7",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "লেখক সমূহ",
+      "href": "https://www.ibook.au/allwriters",
+      "items": [
+        {
+          "label": "আল্লামা ইউসুফ আল কারযাভী",
+          "href": "https://www.ibook.au/allamayousufalkardawi",
+          "items": []
+        },
+        {
+          "label": "ডঃ শহীদ আব্দুল্লাহ আযযাম",
+          "href": "https://www.ibook.au/abdullah-azzam",
+          "items": []
+        },
+        {
+          "label": "ডঃ আব্দুল্লাহ জাহাঙ্গীর",
+          "href": "https://www.ibook.au/abdullah-jahangir",
+          "items": []
+        },
+        {
+          "label": "অধ্যাপক গোলাম আযম",
+          "href": "https://www.ibook.au/golam-azam",
+          "items": []
+        },
+        {
+          "label": "আবুল আ'লা মওদূদী রহঃ",
+          "href": "https://www.ibook.au/abul-ala-moududi",
+          "items": []
+        },
+        {
+          "label": "মতিউর রহমান নিজামী",
+          "href": "https://www.ibook.au/motiur-rahman-nizami",
+          "items": []
+        },
+        {
+          "label": "মাওলানা আব্দুর রহিম",
+          "href": "https://www.ibook.au/maulana-abdur-rahim",
+          "items": []
+        },
+        {
+          "label": "আল্লামা দেলাওয়ার হোসাইন সাঈদী",
+          "href": "https://www.ibook.au/delwarhossainsayeedi",
+          "items": []
+        },
+        {
+          "label": "শামছুন্নাহার নিজামী",
+          "href": "https://www.ibook.au/shamsunnahar-nizami",
+          "items": []
+        },
+        {
+          "label": "সাইফুল্লাহ খালিদ",
+          "href": "https://www.ibook.au/syfullahkhaled",
+          "items": []
+        }
+      ]
+    },
+    {
+      "label": "সিলেবাস",
+      "href": "",
+      "items": [
+        {
+          "label": "Syllabus-AM",
+          "href": "https://www.ibook.au/syllabus-am",
+          "items": []
+        },
+        {
+          "label": "Syllabus-AM Eng",
+          "href": "https://www.ibook.au/syllabus-am-eng",
+          "items": []
+        },
+        {
+          "label": "IPDC",
+          "href": "https://www.ibook.au/ipdc",
+          "items": []
+        },
+        {
+          "label": "Syllabus-member",
+          "href": "https://www.ibook.au/syllabus-member",
+          "items": []
+        },
+        {
+          "label": "Syllabus-member  Eng",
+          "href": "https://www.ibook.au/syllabus-member-eng",
+          "items": []
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "slug": "aqida",
+      "url": "https://www.ibook.au/aqida",
+      "label": "আক্বীদাহ",
+      "group": "আক্বীদাহ ও অন্যান্ন",
+      "order": 1,
+      "count": 19
+    },
+    {
+      "slug": "ibadah",
+      "url": "https://www.ibook.au/ibadah",
+      "label": "ইবাদত",
+      "group": "আক্বীদাহ ও অন্যান্ন",
+      "order": 2,
+      "count": 12
+    },
+    {
+      "slug": "fiqh",
+      "url": "https://www.ibook.au/fiqh",
+      "label": "ফিকহ",
+      "group": "আক্বীদাহ ও অন্যান্ন",
+      "order": 3,
+      "count": 20
+    },
+    {
+      "slug": "tajweed",
+      "url": "https://www.ibook.au/tajweed",
+      "label": "তাজবীদ",
+      "group": "আল কোরআন",
+      "order": 4,
+      "count": 2
+    },
+    {
+      "slug": "studyofquran",
+      "url": "https://www.ibook.au/studyofquran",
+      "label": "আল কোরআন অধ্যায়ন সহায়িকা",
+      "group": "আল কোরআন",
+      "order": 7,
+      "count": 9
+    },
+    {
+      "slug": "darsulquran",
+      "url": "https://www.ibook.au/darsulquran",
+      "label": "দারসুল কোরআন",
+      "group": "আল কোরআন",
+      "order": 8,
+      "count": 8
+    },
+    {
+      "slug": "bukhari",
+      "url": "https://www.ibook.au/bukhari",
+      "label": "সহীহ বুখারী শরীফ",
+      "group": "আল হাদীস",
+      "order": 9,
+      "count": 10
+    },
+    {
+      "slug": "muslim",
+      "url": "https://www.ibook.au/muslim",
+      "label": "সহীহ মুসলিম শরীফ",
+      "group": "আল হাদীস",
+      "order": 12,
+      "count": 8
+    },
+    {
+      "slug": "copy-of-8",
+      "url": "https://www.ibook.au/copy-of-8",
+      "label": "হাদীসে তিরমিযী তাহক্বীক",
+      "group": "আল হাদীস",
+      "order": 13,
+      "count": 6
+    },
+    {
+      "slug": "copy-of-9",
+      "url": "https://www.ibook.au/copy-of-9",
+      "label": "সুনানে আবু দাঊদ তাহক্বীক",
+      "group": "আল হাদীস",
+      "order": 14,
+      "count": 4
+    },
+    {
+      "slug": "muattaimammalik",
+      "url": "https://www.ibook.au/muattaimammalik",
+      "label": "মুয়াত্তা ইমাম মালিক",
+      "group": "আল হাদীস",
+      "order": 15,
+      "count": 2
+    },
+    {
+      "slug": "othershadith",
+      "url": "https://www.ibook.au/othershadith",
+      "label": "অন্যান্ন হাদীস গ্রন্থ",
+      "group": "আল হাদীস",
+      "order": 16,
+      "count": 19
+    },
+    {
+      "slug": "darsulhadith",
+      "url": "https://www.ibook.au/darsulhadith",
+      "label": "দারসুল হাদীস",
+      "group": "আল হাদীস",
+      "order": 17,
+      "count": 2
+    },
+    {
+      "slug": "seerah",
+      "url": "https://www.ibook.au/seerah",
+      "label": "সীরাতুন্নবী (সাঃ)",
+      "group": "ইতিহাস",
+      "order": 18,
+      "count": 7
+    },
+    {
+      "slug": "blank-22",
+      "url": "https://www.ibook.au/blank-22",
+      "label": "সাহাবীদের জীবনী",
+      "group": "ইতিহাস",
+      "order": 19,
+      "count": 13
+    },
+    {
+      "slug": "blank-25",
+      "url": "https://www.ibook.au/blank-25",
+      "label": "মনিষীদের জীবনী",
+      "group": "ইতিহাস",
+      "order": 21,
+      "count": 13
+    },
+    {
+      "slug": "historyandpoliticsofbangladesh",
+      "url": "https://www.ibook.au/historyandpoliticsofbangladesh",
+      "label": "বাংলাদেশের রাজনীতি ও ইতিহাস",
+      "group": "ইতিহাস",
+      "order": 22,
+      "count": 8
+    },
+    {
+      "slug": "islamistate",
+      "url": "https://www.ibook.au/islamistate",
+      "label": "ইসলামী রাষ্ট্র ব্যাবস্থা",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 23,
+      "count": 12
+    },
+    {
+      "slug": "sociallifeofislam",
+      "url": "https://www.ibook.au/sociallifeofislam",
+      "label": "ইসলামী সমাজ ব্যাবস্থা",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 24,
+      "count": 4
+    },
+    {
+      "slug": "copy-of-11",
+      "url": "https://www.ibook.au/copy-of-11",
+      "label": "ইসলামী ব্যাক্তি ও পারিবারিক ব্যাবস্থা",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 25,
+      "count": 8
+    },
+    {
+      "slug": "copy-of-12",
+      "url": "https://www.ibook.au/copy-of-12",
+      "label": "ইসলামী রাজনীতি",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 26,
+      "count": 8
+    },
+    {
+      "slug": "finance",
+      "url": "https://www.ibook.au/finance",
+      "label": "ইসলামী অর্থ ব্যাবস্থা",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 27,
+      "count": 11
+    },
+    {
+      "slug": "copy-of-10",
+      "url": "https://www.ibook.au/copy-of-10",
+      "label": "ইসলামী শিক্ষা ও সংস্কতি",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 28,
+      "count": 6
+    },
+    {
+      "slug": "islamicmovement",
+      "url": "https://www.ibook.au/islamicmovement",
+      "label": "ইসলামী আন্দোলন",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 29,
+      "count": 10
+    },
+    {
+      "slug": "islamicorganization",
+      "url": "https://www.ibook.au/islamicorganization",
+      "label": "ইসলামী সংগঠন",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 30,
+      "count": 15
+    },
+    {
+      "slug": "dawah",
+      "url": "https://www.ibook.au/dawah",
+      "label": "দাওয়াহ",
+      "group": "ইসলামী জীবন বিধান",
+      "order": 31,
+      "count": 9
+    },
+    {
+      "slug": "allamayousufalkardawi",
+      "url": "https://www.ibook.au/allamayousufalkardawi",
+      "label": "আল্লামা ইউসুফ আল কারযাভী",
+      "group": "লেখক সমূহ",
+      "order": 36,
+      "count": 12
+    },
+    {
+      "slug": "abdullah-azzam",
+      "url": "https://www.ibook.au/abdullah-azzam",
+      "label": "ডঃ শহীদ আব্দুল্লাহ আযযাম",
+      "group": "লেখক সমূহ",
+      "order": 37,
+      "count": 6
+    },
+    {
+      "slug": "abdullah-jahangir",
+      "url": "https://www.ibook.au/abdullah-jahangir",
+      "label": "ডঃ আব্দুল্লাহ জাহাঙ্গীর",
+      "group": "লেখক সমূহ",
+      "order": 38,
+      "count": 12
+    },
+    {
+      "slug": "golam-azam",
+      "url": "https://www.ibook.au/golam-azam",
+      "label": "অধ্যাপক গোলাম আযম",
+      "group": "লেখক সমূহ",
+      "order": 39,
+      "count": 38
+    },
+    {
+      "slug": "motiur-rahman-nizami",
+      "url": "https://www.ibook.au/motiur-rahman-nizami",
+      "label": "মতিউর রহমান নিজামী",
+      "group": "লেখক সমূহ",
+      "order": 41,
+      "count": 16
+    },
+    {
+      "slug": "maulana-abdur-rahim",
+      "url": "https://www.ibook.au/maulana-abdur-rahim",
+      "label": "মাওলানা আব্দুর রহিম",
+      "group": "লেখক সমূহ",
+      "order": 42,
+      "count": 4
+    },
+    {
+      "slug": "delwarhossainsayeedi",
+      "url": "https://www.ibook.au/delwarhossainsayeedi",
+      "label": "আল্লামা দেলাওয়ার হোসাইন সাঈদী",
+      "group": "লেখক সমূহ",
+      "order": 43,
+      "count": 32
+    },
+    {
+      "slug": "shamsunnahar-nizami",
+      "url": "https://www.ibook.au/shamsunnahar-nizami",
+      "label": "শামছুন্নাহার নিজামী",
+      "group": "লেখক সমূহ",
+      "order": 44,
+      "count": 6
+    },
+    {
+      "slug": "syfullahkhaled",
+      "url": "https://www.ibook.au/syfullahkhaled",
+      "label": "সাইফুল্লাহ খালিদ",
+      "group": "লেখক সমূহ",
+      "order": 45,
+      "count": 4
+    },
+    {
+      "slug": "syllabus-am",
+      "url": "https://www.ibook.au/syllabus-am",
+      "label": "Syllabus-AM",
+      "group": "সিলেবাস",
+      "order": 46,
+      "count": 12
+    },
+    {
+      "slug": "syllabus-am-eng",
+      "url": "https://www.ibook.au/syllabus-am-eng",
+      "label": "Syllabus-AM Eng",
+      "group": "সিলেবাস",
+      "order": 47,
+      "count": 14
+    },
+    {
+      "slug": "syllabus-member",
+      "url": "https://www.ibook.au/syllabus-member",
+      "label": "Syllabus-member",
+      "group": "সিলেবাস",
+      "order": 49,
+      "count": 32
+    },
+    {
+      "slug": "syllabus-member-eng",
+      "url": "https://www.ibook.au/syllabus-member-eng",
+      "label": "Syllabus-member  Eng",
+      "group": "সিলেবাস",
+      "order": 50,
+      "count": 12
+    },
+    {
+      "slug": "copy-of-recommended-book-list-austr",
+      "url": "https://www.ibook.au/copy-of-recommended-book-list-austr",
+      "label": "Australia (English)",
+      "group": "Australia (English)",
+      "order": 999,
+      "count": 57
+    },
+    {
+      "slug": "copy-of-ব-ল-স-ল-ব-স-অষ-ট-র-ল-য়",
+      "url": "https://www.ibook.au/copy-of-ব-ল-স-ল-ব-স-অষ-ট-র-ল-য়",
+      "label": "Syllabus-English-Au",
+      "group": "Syllabus-English-Au",
+      "order": 999,
+      "count": 29
+    },
+    {
+      "slug": "tafsiribnkathir",
+      "url": "https://www.ibook.au/tafsiribnkathir",
+      "label": "তাফসীর ইবনে কাসীর",
+      "group": "তাফসীর ইবনে কাসীর",
+      "order": 999,
+      "count": 9
+    },
+    {
+      "slug": "tafsireuthmani",
+      "url": "https://www.ibook.au/tafsireuthmani",
+      "label": "তাফসীরে উসমানী",
+      "group": "তাফসীরে উসমানী",
+      "order": 999,
+      "count": 3
+    },
+    {
+      "slug": "tafsiresayeedi",
+      "url": "https://www.ibook.au/tafsiresayeedi",
+      "label": "তাফসীরে সাঈদী",
+      "group": "তাফসীরে সাঈদী",
+      "order": 999,
+      "count": 3
+    },
+    {
+      "slug": "tafhimulquran",
+      "url": "https://www.ibook.au/tafhimulquran",
+      "label": "তাফহীমুল কোরআন",
+      "group": "তাফহীমুল কোরআন",
+      "order": 999,
+      "count": 19
+    },
+    {
+      "slug": "fizilalilquran",
+      "url": "https://www.ibook.au/fizilalilquran",
+      "label": "ফি যিলালিল কোরআন",
+      "group": "ফি যিলালিল কোরআন",
+      "order": 999,
+      "count": 7
+    },
+    {
+      "slug": "copy-of-অষ-ট-র-ল-য়-ব-ল-স-ল-ব-স",
+      "url": "https://www.ibook.au/copy-of-অষ-ট-র-ল-য়-ব-ল-স-ল-ব-স",
+      "label": "বাংলা সিলেবাস",
+      "group": "বাংলা সিলেবাস",
+      "order": 999,
+      "count": 83
+    },
+    {
+      "slug": "ipdc-syllabus-bangla",
+      "url": "https://www.ibook.au/ipdc-syllabus-bangla",
+      "label": "বাংলা সিলেবাস - অষ্ট্রেলিয়া",
+      "group": "বাংলা সিলেবাস - অষ্ট্রেলিয়া",
+      "order": 999,
+      "count": 31
+    },
+    {
+      "slug": "ipdcsyllabusbangla",
+      "url": "https://www.ibook.au/ipdcsyllabusbangla",
+      "label": "রেফারেন্স বই বাংলা (অষ্ট্রেলিয়া)",
+      "group": "রেফারেন্স বই বাংলা (অষ্ট্রেলিয়া)",
+      "order": 999,
+      "count": 83
+    },
+    {
+      "slug": "wordmeaningofquran",
+      "url": "https://www.ibook.au/wordmeaningofquran",
+      "label": "শব্দার্থে আল কোরআন",
+      "group": "শব্দার্থে আল কোরআন",
+      "order": 999,
+      "count": 10
+    },
+    {
+      "slug": "wordbywordquran",
+      "url": "https://www.ibook.au/wordbywordquran",
+      "label": "শব্দে শব্দে আল কোরআন",
+      "group": "শব্দে শব্দে আল কোরআন",
+      "order": 999,
+      "count": 14
+    }
+  ]
+}

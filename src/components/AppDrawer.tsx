@@ -151,11 +151,11 @@ export function AppDrawer({
             <X className="w-5 h-5" />
           </button>
 
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 border-2 border-[#d6b36a] shadow-lg bg-[#101b17] flex items-center justify-center">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-0.5 border-2 border-[#d6b36a]/80 shadow-lg bg-[#052e24] flex items-center justify-center overflow-hidden">
             <img
-              src="/icons/mipmap-xxxhdpi/ic_launcher.png"
+              src="/noorul-logo-round.png"
               alt="Noorul Quran"
-              className="w-full h-full rounded-full object-cover"
+              className="w-full h-full rounded-full object-contain"
             />
           </div>
           <p dir="rtl" lang="ar" className="font-arabic text-lg text-[#f0d99a] mt-3 leading-[1.8]">نُورُ الْقُرْآنِ</p>
@@ -367,7 +367,7 @@ export function AppDrawer({
                     <HardDrive className="w-4 h-4" />
                   </span>
                   <span className="text-sm font-semibold font-bengali truncate">
-                    {bn ? 'অফলাইন অডিও' : 'Offline Audio'}
+                    {bn ? 'অফলাইন সেন্টার' : 'Offline Center'}
                   </span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">

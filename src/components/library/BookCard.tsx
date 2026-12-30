@@ -6,9 +6,11 @@ import {
   HardDrive,
   Heart,
   Info,
+  Layers,
   Loader2,
   Trash2,
 } from 'lucide-react';
+import { formatVolumeBadge, toBanglaDigits } from '../../lib/librarySeries';
 import { CATEGORY_25_MAP } from '../../lib/libraryTaxonomy';
 import { formatBytes, getCoverCandidates } from '../../lib/offlineLibrary';
 import type { LibraryBook } from '../../types';
@@ -70,12 +72,26 @@ export function BookCard({
       ? Math.min(100, Math.round((lastPage / book.totalPages) * 100))
       : 0;
 
+  const isSeries = Boolean(book.seriesCount && book.seriesCount > 1);
+  const displayTitle = isSeries ? book.seriesTitle || book.title : book.title;
+  const volBadge = isSeries
+    ? bn
+      ? `${toBanglaDigits(book.seriesCount!)} খণ্ড একসাথে`
+      : `${book.seriesCount} Volumes`
+    : book.volumeNumber
+      ? formatVolumeBadge(book.volumeNumber, bn)
+      : '';
+
   return (
     <article
-      className={`group rounded-2xl border overflow-hidden h-full flex flex-col transition-colors duration-150 ${
-        dark
-          ? 'bg-[#101b17] border-[#d6b36a]/20 hover:border-[#d6b36a]/45'
-          : 'bg-[#ffffff] border-[#052e24]/10 hover:border-[#052e24]/28'
+      className={`group relative rounded-2xl border overflow-hidden h-full flex flex-col transition-colors duration-150 ${
+        isSeries
+          ? dark
+            ? 'bg-[#101b17] border-[#d6b36a]/45 hover:border-[#d6b36a]/75 shadow-[3px_3px_0_0_rgba(214,179,106,0.18)]'
+            : 'bg-[#ffffff] border-[#052e24]/25 hover:border-[#052e24]/45 shadow-[3px_3px_0_0_rgba(5,46,36,0.12)]'
+          : dark
+            ? 'bg-[#101b17] border-[#d6b36a]/20 hover:border-[#d6b36a]/45'
+            : 'bg-[#ffffff] border-[#052e24]/10 hover:border-[#052e24]/28'
       }`}
     >
       {/* Cover Frame — Clean archival emerald backdrop with zero pill clutter */}
@@ -151,6 +167,19 @@ export function BookCard({
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#d6b36a] text-[#d6b36a]' : ''}`} />
         </button>
 
+        {/* Multi-Volume Series / Volume Number Indicator (Top-Left) */}
+        {volBadge && (
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-[#052e24]/92 border border-[#d6b36a]/55 text-[#f0d99a] text-[10px] font-bold flex items-center gap-1 backdrop-blur-sm cursor-pointer shadow-sm font-bengali"
+            title={isSeries ? (bn ? 'সব খণ্ড সিরিয়াল অনুযায়ী দেখুন' : 'View all volumes in serial order') : undefined}
+          >
+            <Layers className="w-3 h-3 shrink-0" />
+            <span>{volBadge}</span>
+          </button>
+        )}
+
         {/* Subtle Saved Offline Ribbon (quiet bottom bar inside cover container) */}
         {isSaved && (
           <div className="absolute bottom-0 inset-x-0 bg-[#052e24]/92 text-[#f0d99a] px-2.5 py-1 text-[10px] font-semibold flex items-center justify-center gap-1 border-t border-[#d6b36a]/30">
@@ -193,7 +222,7 @@ export function BookCard({
               dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'
             }`}
           >
-            {book.title}
+            {displayTitle}
           </h3>
         </button>
 
@@ -274,19 +303,30 @@ export function BookCard({
         <div className="mt-auto pt-2 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={onRead}
+            onClick={isSeries ? onOpenDetails : onRead}
             className="flex-1 min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#052e24] hover:bg-[#0b4635] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold whitespace-nowrap cursor-pointer transition"
           >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">
-              {lastPage > 1
-                ? bn
-                  ? 'পড়া চালিয়ে যান'
-                  : 'Continue'
-                : bn
-                  ? 'পড়ুন'
-                  : 'Read'}
-            </span>
+            {isSeries ? (
+              <>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {bn ? `সব খণ্ড (${toBanglaDigits(book.seriesCount!)})` : `Volumes (${book.seriesCount})`}
+                </span>
+              </>
+            ) : (
+              <>
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {lastPage > 1
+                    ? bn
+                      ? 'পড়া চালিয়ে যান'
+                      : 'Continue'
+                    : bn
+                      ? 'পড়ুন'
+                      : 'Read'}
+                </span>
+              </>
+            )}
           </button>
 
           <button

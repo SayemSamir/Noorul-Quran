@@ -105,21 +105,37 @@ interface SubjectRaw {
 
 import { isNativeApp, nativeHttpGetBytes } from './apiBase';
 import { decodeMaybeGzipText } from './gzipDecode';
+import {
+  deleteOfflineKeysByPrefix,
+  getOfflineValue,
+  listOfflineKeys,
+  requestPersistentStorage,
+  setOfflineValue,
+} from './offlineStore';
 
 async function fetchStaticGzipJson<T>(path: string): Promise<T> {
-  const candidates = path.startsWith('/') ? [path, `.${path}`] : [path];
-  let buf: ArrayBuffer | null = null;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  const candidates = [
+    normalized,
+    `.${normalized}`,
+    normalized.replace(/^\/+/, ''),
+    `${normalized}.gz`,
+    `.${normalized}.gz`,
+  ];
+  let jsonText: string | null = null;
 
   for (const url of candidates) {
     try {
       const res = await fetch(url);
       const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (res.ok && !ct.includes('text/html')) {
-        const ab = await res.arrayBuffer();
-        if (ab && ab.byteLength >= 50) {
-          buf = ab;
-          break;
-        }
+      if (!res.ok || ct.includes('text/html')) continue;
+      const ab = await res.arrayBuffer();
+      if (!ab || ab.byteLength < 20) continue;
+      const text = await decodeMaybeGzipText(ab);
+      const trimmed = text.trimStart();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        jsonText = text;
+        break;
       }
     } catch {
       // try next candidate
@@ -127,25 +143,27 @@ async function fetchStaticGzipJson<T>(path: string): Promise<T> {
   }
 
   const hasRemoteBase = Boolean((import.meta.env.VITE_API_BASE_URL ?? '').trim());
-  if ((!buf || buf.byteLength < 50) && isNativeApp() && hasRemoteBase) {
+  if (!jsonText && isNativeApp() && hasRemoteBase) {
     try {
       const base = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
-      const normalized = path.startsWith('/') ? path : `/${path}`;
       const bytes = await nativeHttpGetBytes(`${base}${normalized}`);
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
-      buf = copy.buffer;
+      const text = await decodeMaybeGzipText(copy.buffer);
+      const trimmed = text.trimStart();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        jsonText = text;
+      }
     } catch {
       // ignore
     }
   }
 
-  if (!buf || buf.byteLength < 50) {
+  if (!jsonText) {
     throw new Error(`Failed to load static Hadith JSON for ${path}`);
   }
 
-  const text = await decodeMaybeGzipText(buf);
-  return JSON.parse(text) as T;
+  return JSON.parse(jsonText) as T;
 }
 
 function splitPreface(rawPref: string): { prefaceArabic: string; prefaceBangla: string } {
@@ -210,17 +228,27 @@ export async function fetchClientHadithMeta(): Promise<ClientHadithMetaPayload> 
   if (cachedMeta) return cachedMeta;
   if (metaPromise) return metaPromise;
 
-  metaPromise = fetchStaticGzipJson<ClientHadithMetaPayload>('/data/hadith/meta.json.gz')
-    .then((data) => {
-      if (!Array.isArray(data?.books) || data.books.length === 0) {
-        throw new Error('Empty static Hadith meta');
-      }
-      cachedMeta = data;
-      return data;
-    })
-    .finally(() => {
-      metaPromise = null;
-    });
+  metaPromise = (async () => {
+    const idbMeta = await getOfflineValue<ClientHadithMetaPayload>('hadith_books', '__meta__');
+    if (idbMeta && Array.isArray(idbMeta.books) && idbMeta.books.length > 0) {
+      cachedMeta = idbMeta;
+      return idbMeta;
+    }
+    let data: ClientHadithMetaPayload | null = null;
+    try {
+      data = await fetchStaticGzipJson<ClientHadithMetaPayload>('/data/hadith/meta.json');
+    } catch {
+      data = await fetchStaticGzipJson<ClientHadithMetaPayload>('/data/hadith/meta.json.gz');
+    }
+    if (!data || !Array.isArray(data?.books) || data.books.length === 0) {
+      throw new Error('Empty static Hadith meta');
+    }
+    cachedMeta = data;
+    void setOfflineValue('hadith_books', '__meta__', data);
+    return data;
+  })().finally(() => {
+    metaPromise = null;
+  });
 
   return metaPromise;
 }
@@ -229,16 +257,40 @@ async function fetchClientSubjectsFull(): Promise<SubjectRaw[]> {
   if (cachedSubjects) return cachedSubjects;
   if (subjectsPromise) return subjectsPromise;
 
-  subjectsPromise = fetchStaticGzipJson<SubjectRaw[]>('/data/hadith/subjects.json.gz')
-    .then((list) => {
-      cachedSubjects = Array.isArray(list) ? list : [];
-      return cachedSubjects;
-    })
-    .finally(() => {
-      subjectsPromise = null;
-    });
+  subjectsPromise = (async () => {
+    const idbSubjects = await getOfflineValue<SubjectRaw[]>('hadith_books', '__subjects__');
+    if (Array.isArray(idbSubjects) && idbSubjects.length > 0) {
+      cachedSubjects = idbSubjects;
+      return idbSubjects;
+    }
+    let list: SubjectRaw[] | null = null;
+    try {
+      list = await fetchStaticGzipJson<SubjectRaw[]>('/data/hadith/subjects.json');
+    } catch {
+      list = await fetchStaticGzipJson<SubjectRaw[]>('/data/hadith/subjects.json.gz');
+    }
+    cachedSubjects = Array.isArray(list) ? list : [];
+    if (cachedSubjects.length > 0) {
+      void setOfflineValue('hadith_books', '__subjects__', cachedSubjects);
+    }
+    return cachedSubjects;
+  })().finally(() => {
+    subjectsPromise = null;
+  });
 
   return subjectsPromise;
+}
+
+function indexBookBundle(raw: BookBundleRaw): IndexedBookBundle {
+  const byNumber = new Map<number, HadithTuple>();
+  for (const h of raw.hadiths) {
+    byNumber.set(h[1], h);
+  }
+  return {
+    ...raw,
+    byNumber,
+    prefaceCache: new Map(),
+  };
 }
 
 async function loadClientBookBundle(slug: string): Promise<IndexedBookBundle> {
@@ -247,31 +299,137 @@ async function loadClientBookBundle(slug: string): Promise<IndexedBookBundle> {
   const inflight = bookInflight.get(slug);
   if (inflight) return inflight;
 
-  const p = fetchStaticGzipJson<BookBundleRaw>(`/data/hadith/books/${encodeURIComponent(slug)}.json.gz`)
-    .then((raw) => {
-      const byNumber = new Map<number, HadithTuple>();
-      for (const h of raw.hadiths) {
-        byNumber.set(h[1], h);
+  const p = (async () => {
+    // 1. Check persistent IndexedDB cache first (instant offline on mobile/tablet/desktop/PWA!)
+    const idbRaw = await getOfflineValue<BookBundleRaw>('hadith_books', `book:${slug}`);
+    let raw: BookBundleRaw | null = idbRaw && Array.isArray(idbRaw.hadiths) ? idbRaw : null;
+
+    // 2. Otherwise fetch local bundled plain JSON (APK/web) with .gz fallback, then persist in IndexedDB
+    if (!raw) {
+      const safeSlug = encodeURIComponent(slug);
+      try {
+        raw = await fetchStaticGzipJson<BookBundleRaw>(`/data/hadith/books/${safeSlug}.json`);
+      } catch {
+        raw = await fetchStaticGzipJson<BookBundleRaw>(`/data/hadith/books/${safeSlug}.json.gz`);
       }
-      const indexed: IndexedBookBundle = {
-        ...raw,
-        byNumber,
-        prefaceCache: new Map(),
-      };
-      // Keep bounded cache up to 14 books on low-memory mobile devices
-      if (bookCache.size >= 14) {
-        const oldest = bookCache.keys().next().value;
-        if (oldest && oldest !== 'bukhari') bookCache.delete(oldest);
+      if (raw && Array.isArray(raw.hadiths)) {
+        void setOfflineValue('hadith_books', `book:${slug}`, raw);
       }
-      bookCache.set(slug, indexed);
-      return indexed;
-    })
-    .finally(() => {
-      bookInflight.delete(slug);
-    });
+    }
+
+    if (!raw || !Array.isArray(raw.hadiths)) {
+      throw new Error(`Could not load Hadith book: ${slug}`);
+    }
+    const indexed = indexBookBundle(raw);
+    if (bookCache.size >= 14) {
+      const oldest = bookCache.keys().next().value;
+      if (oldest && oldest !== 'bukhari') bookCache.delete(oldest);
+    }
+    bookCache.set(slug, indexed);
+    return indexed;
+  })().finally(() => {
+    bookInflight.delete(slug);
+  });
 
   bookInflight.set(slug, p);
   return p;
+}
+
+export interface HadithOfflineStats {
+  cachedSlugs: string[];
+  cachedBooks: number;
+  totalBooks: number;
+  hasMeta: boolean;
+  hasSubjects: boolean;
+  isComplete: boolean;
+}
+
+export async function getHadithOfflineStats(): Promise<HadithOfflineStats> {
+  const keys = await listOfflineKeys('hadith_books');
+  const cachedSlugs = keys
+    .filter((k) => k.startsWith('book:'))
+    .map((k) => k.slice('book:'.length));
+  let totalBooks = 25;
+  try {
+    const meta = cachedMeta ?? (await getOfflineValue<ClientHadithMetaPayload>('hadith_books', '__meta__'));
+    if (meta?.books?.length) totalBooks = meta.books.length;
+  } catch {
+    // keep default 25
+  }
+  return {
+    cachedSlugs,
+    cachedBooks: cachedSlugs.length,
+    totalBooks,
+    hasMeta: keys.includes('__meta__'),
+    hasSubjects: keys.includes('__subjects__'),
+    isComplete: cachedSlugs.length >= totalBooks && totalBooks > 0,
+  };
+}
+
+export async function downloadSingleHadithBookOffline(slug: string): Promise<boolean> {
+  try {
+    void requestPersistentStorage();
+    const safeSlug = encodeURIComponent(slug);
+    let raw: BookBundleRaw | null = null;
+    try {
+      raw = await fetchStaticGzipJson<BookBundleRaw>(`/data/hadith/books/${safeSlug}.json`);
+    } catch {
+      raw = await fetchStaticGzipJson<BookBundleRaw>(`/data/hadith/books/${safeSlug}.json.gz`);
+    }
+    if (!raw || !Array.isArray(raw.hadiths)) return false;
+    return await setOfflineValue('hadith_books', `book:${slug}`, raw);
+  } catch {
+    return false;
+  }
+}
+
+export async function downloadAllHadithBooksOffline(
+  onProgress?: (p: { done: number; total: number; currentBook: string; skipped: number }) => void,
+  signal?: AbortSignal
+): Promise<HadithOfflineStats> {
+  void requestPersistentStorage();
+  const meta = await fetchClientHadithMeta();
+  await fetchClientSubjectsFull().catch(() => []);
+
+  const keys = new Set(
+    (await listOfflineKeys('hadith_books'))
+      .filter((k) => k.startsWith('book:'))
+      .map((k) => k.slice('book:'.length))
+  );
+
+  const books = meta.books;
+  let done = 0;
+  let skipped = 0;
+  const todo: ClientBookMeta[] = [];
+  for (const b of books) {
+    if (keys.has(b.slug)) {
+      done += 1;
+      skipped += 1;
+    } else {
+      todo.push(b);
+    }
+  }
+  onProgress?.({ done, total: books.length, currentBook: todo[0]?.bn || '', skipped });
+
+  const BATCH = 2;
+  for (let i = 0; i < todo.length; i += BATCH) {
+    if (signal?.aborted) break;
+    const batch = todo.slice(i, i + BATCH);
+    await Promise.all(
+      batch.map(async (b) => {
+        await downloadSingleHadithBookOffline(b.slug);
+        done += 1;
+        onProgress?.({ done, total: books.length, currentBook: b.bn, skipped });
+      })
+    );
+  }
+
+  return getHadithOfflineStats();
+}
+
+export async function clearHadithOfflineCache(): Promise<void> {
+  await deleteOfflineKeysByPrefix('hadith_books', 'book:');
+  bookCache.clear();
 }
 
 function hydrateFromBundle(

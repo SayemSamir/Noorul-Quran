@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { toBnDigits } from '../lib/tafhimData';
-import type { TafsirLang, TafsirSourceMeta } from '../lib/tafsirApi';
+import { TAFSIR_LANG_META, type TafsirLang, type TafsirSourceMeta } from '../lib/tafsirApi';
 import { TafhimCommentary } from './TafhimCommentary';
 
 export interface AyahTafsirPanelProps {
@@ -43,6 +43,8 @@ export interface AyahTafsirPanelProps {
   onChangeSource?: (sourceId: string) => void;
   onRetry?: () => void;
   onClose: () => void;
+  fromOffline?: boolean;
+  onOpenOfflineCenter?: () => void;
 }
 
 const PREVIEW_CHAR_LIMIT = 720;
@@ -128,6 +130,8 @@ export function AyahTafsirPanel({
   onChangeSource,
   onRetry,
   onClose,
+  fromOffline = false,
+  onOpenOfflineCenter,
 }: AyahTafsirPanelProps) {
   const [fontDelta, setFontDelta] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -135,7 +139,11 @@ export function AyahTafsirPanel({
   const [shared, setShared] = useState(false);
 
   const isBn = lang === 'bn';
-  const effectiveFontSize = Math.max(13, Math.min(26, baseFontSize + fontDelta));
+  const isAr = lang === 'ar';
+  const isUr = lang === 'ur';
+  const langMeta = TAFSIR_LANG_META[lang];
+  const isRtl = langMeta.rtl;
+  const effectiveFontSize = Math.max(13, Math.min(28, baseFontSize + fontDelta));
   const refLabel = verseRangeLabel || `${surahNumber}:${ayahNumber}`;
   const displayRef = isBn ? toBnDigits(refLabel) : refLabel;
 
@@ -201,7 +209,7 @@ export function AyahTafsirPanel({
       aria-label={
         isBn
           ? `বাংলা তাফসীর: ${bookName} (${displayRef})`
-          : `English Tafsir: ${bookName} (${refLabel})`
+          : `${langMeta.nativeLabel}: ${bookName} (${refLabel})`
       }
       className={`rounded-xl border border-l-4 ${accentBorder} ${panelSurface} overflow-hidden transition-all`}
     >
@@ -221,13 +229,24 @@ export function AyahTafsirPanel({
                     : 'text-[#8a6a1f]'
                 }
               >
-                {isBn ? 'বাংলা তাফসীর' : 'English Tafsir'}
+                {isBn
+                  ? 'বাংলা তাফসীর'
+                  : isAr
+                  ? 'আরবি তাফসীর · التفسير العربي'
+                  : isUr
+                  ? 'উর্দু তাফসীর · اردو تفسیر'
+                  : langMeta.nativeLabel}
               </span>
               <span className="opacity-35">·</span>
               <span className="tabular-nums opacity-75">
                 {isBn ? `আয়াত ${displayRef}` : `Ayah ${refLabel}`}
                 {markerLabel ? (isBn ? ` · টীকা ${markerLabel}` : ` · Note ${markerLabel}`) : ''}
               </span>
+              {fromOffline && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold normal-case font-bengali">
+                  ✓ {isBn || isAr || isUr ? 'অফলাইন' : 'Offline'}
+                </span>
+              )}
             </div>
 
             <h4
@@ -430,7 +449,7 @@ export function AyahTafsirPanel({
               </div>
             )}
 
-            <div className="relative">
+            <div className="relative" dir={isRtl ? 'rtl' : 'ltr'} lang={lang}>
               <TafhimCommentary
                 html={visibleHtml}
                 fontFamily={fontFamily}
@@ -476,14 +495,25 @@ export function AyahTafsirPanel({
 
         {/* Source attribution footer */}
         <div
-          className={`pt-2.5 border-t ${headerDivider} flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-60`}
+          className={`pt-2.5 border-t ${headerDivider} flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-75`}
         >
           <span className={isBn ? 'font-bengali' : ''}>
             {isBn ? `সূত্র: ${provider}` : `Source: ${provider}`}
           </span>
-          <span className="tabular-nums">
-            {surahName} · {isBn ? displayRef : refLabel}
-          </span>
+          <div className="flex items-center gap-2.5">
+            {onOpenOfflineCenter && (
+              <button
+                type="button"
+                onClick={onOpenOfflineCenter}
+                className="font-semibold text-[#0b4635] dark:text-[#f0d99a] underline underline-offset-2 cursor-pointer font-bengali"
+              >
+                {isBn || isAr || isUr ? 'অফলাইনে সব সেভ করুন' : 'Save all offline'}
+              </button>
+            )}
+            <span className="tabular-nums opacity-75">
+              {surahName} · {isBn ? displayRef : refLabel}
+            </span>
+          </div>
         </div>
       </div>
     </section>

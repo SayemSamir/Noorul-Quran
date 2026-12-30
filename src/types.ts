@@ -13,7 +13,7 @@ export type LibraryCollectionId =
   | 'research'
   | 'recommended';
 
-export type LibrarySortOption = 'recent' | 'alpha_asc' | 'alpha_desc' | 'pages_desc';
+export type LibrarySortOption = 'serial' | 'recent' | 'alpha_asc' | 'alpha_desc' | 'pages_desc';
 
 export interface LibraryBook {
   id: string;
@@ -40,6 +40,17 @@ export interface LibraryBook {
   year?: string;
   bookComa?: number;
   collections?: LibraryCollectionId[];
+  ibookSection?: string;
+  ibookGroup?: string;
+  ibookSectionOrder?: number;
+  ibookSerial?: number;
+  /** Runtime fields populated by serial volume grouping */
+  seriesKey?: string;
+  seriesTitle?: string;
+  volumeNumber?: number | null;
+  volumeLabel?: string | null;
+  seriesVolumes?: LibraryBook[];
+  seriesCount?: number;
 }
 
 export interface OfflineBookMeta {
@@ -178,7 +189,7 @@ export interface TafsirOption {
   slug: string;
   labelEn: string;
   labelBn: string;
-  language: 'bn' | 'en' | 'ar';
+  language: 'bn' | 'en' | 'ar' | 'id' | 'ru' | 'ur';
 }
 
 export interface HadithBook {

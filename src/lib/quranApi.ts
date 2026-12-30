@@ -7,6 +7,13 @@ import type {
   TafsirOption,
   VerseTimingSegment,
 } from '../types';
+import {
+  deleteOfflineKeysByPrefix,
+  getOfflineValue,
+  listOfflineKeys,
+  requestPersistentStorage,
+  setOfflineValue,
+} from './offlineStore';
 
 export const TAFSIR_OPTIONS: TafsirOption[] = [
   {
@@ -137,18 +144,102 @@ export function setCachedSurahDuration(reciterId: string, surahNumber: number, d
   }
 }
 
+export interface QuranOfflineStats {
+  downloadedSurahs: number;
+  totalSurahs: number;
+  hasSurahList: boolean;
+  isComplete: boolean;
+}
+
+export async function getQuranOfflineStats(): Promise<QuranOfflineStats> {
+  const keys = await listOfflineKeys('quran_surahs');
+  const surahKeys = keys.filter((k) => k.startsWith('surah:'));
+  return {
+    downloadedSurahs: surahKeys.length,
+    totalSurahs: 114,
+    hasSurahList: keys.includes('__surah_list__'),
+    isComplete: surahKeys.length >= 114,
+  };
+}
+
+export async function downloadAllQuranSurahs(
+  onProgress?: (p: { done: number; total: number; skipped: number }) => void,
+  signal?: AbortSignal
+): Promise<QuranOfflineStats> {
+  void requestPersistentStorage();
+  await fetchSurahList().catch(() => []);
+  const keys = new Set(
+    (await listOfflineKeys('quran_surahs')).filter((k) => k.startsWith('surah:'))
+  );
+  let done = 0;
+  let skipped = 0;
+  const todo: number[] = [];
+  for (let s = 1; s <= 114; s++) {
+    if (keys.has(`surah:${s}`)) {
+      done += 1;
+      skipped += 1;
+    } else {
+      todo.push(s);
+    }
+  }
+  onProgress?.({ done, total: 114, skipped });
+  const BATCH = 6;
+  for (let i = 0; i < todo.length; i += BATCH) {
+    if (signal?.aborted) break;
+    const batch = todo.slice(i, i + BATCH);
+    await Promise.all(
+      batch.map(async (n) => {
+        try {
+          await fetchSurahAyahs(n);
+        } catch {
+          // keep going for remaining surahs
+        } finally {
+          done += 1;
+          onProgress?.({ done, total: 114, skipped });
+        }
+      })
+    );
+  }
+  return getQuranOfflineStats();
+}
+
+export async function clearQuranOfflineCache(): Promise<void> {
+  await deleteOfflineKeysByPrefix('quran_surahs', 'surah:');
+  surahCache.clear();
+}
+
 export async function fetchSurahList(): Promise<SurahSummary[]> {
   if (surahListCache) return surahListCache;
-  const res = await fetch('https://api.alquran.cloud/v1/surah');
-  if (!res.ok) throw new Error('Failed to load Surah directory');
-  const json = (await res.json()) as { data: SurahSummary[] };
-  surahListCache = json.data;
-  return json.data;
+  const offlineList = await getOfflineValue<SurahSummary[]>('quran_surahs', '__surah_list__');
+  if (offlineList && offlineList.length === 114) {
+    surahListCache = offlineList;
+    return offlineList;
+  }
+  try {
+    const res = await fetch('https://api.alquran.cloud/v1/surah');
+    if (!res.ok) throw new Error('Failed to load Surah directory');
+    const json = (await res.json()) as { data: SurahSummary[] };
+    surahListCache = json.data;
+    void setOfflineValue('quran_surahs', '__surah_list__', json.data);
+    return json.data;
+  } catch (err) {
+    if (offlineList && offlineList.length > 0) {
+      surahListCache = offlineList;
+      return offlineList;
+    }
+    throw err;
+  }
 }
 
 export async function fetchSurahAyahs(surahNumber: number): Promise<AyahItem[]> {
   const cached = surahCache.get(surahNumber);
   if (cached) return cached;
+
+  const offlineHit = await getOfflineValue<AyahItem[]>('quran_surahs', `surah:${surahNumber}`);
+  if (offlineHit && offlineHit.length > 0) {
+    surahCache.set(surahNumber, offlineHit);
+    return offlineHit;
+  }
 
   const url = `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,bn.bengali,en.sahih,en.transliteration`;
   const res = await fetch(url);
@@ -178,6 +269,7 @@ export async function fetchSurahAyahs(surahNumber: number): Promise<AyahItem[]> 
   }));
 
   surahCache.set(surahNumber, merged);
+  void setOfflineValue('quran_surahs', `surah:${surahNumber}`, merged);
   return merged;
 }
 
@@ -323,17 +415,29 @@ export async function fetchSurahTafsir(
   const cached = tafsirCache.get(key);
   if (cached) return cached;
 
+  const idbHit = await getOfflineValue<{ ayahs?: Record<number, string> }>(
+    'tafsir_surahs',
+    `slug:${key}`
+  );
+  if (idbHit?.ayahs && Object.keys(idbHit.ayahs).length > 0) {
+    tafsirCache.set(key, idbHit.ayahs);
+    return idbHit.ayahs;
+  }
+
   const url = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/${slug}/${surahNumber}.json`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Tafsir unavailable (${slug} / Surah ${surahNumber})`);
-  const json = (await res.json()) as {
-    ayahs?: Array<{ ayah: number; text: string }>;
-  };
+  const json = (await res.json()) as
+    | { ayahs?: Array<{ ayah?: number; text?: string }> }
+    | Array<{ ayah?: number; text?: string }>;
+  const list = Array.isArray(json) ? json : json.ayahs ?? [];
   const map: Record<number, string> = {};
-  for (const item of json.ayahs ?? []) {
-    map[item.ayah] = item.text;
-  }
+  list.forEach((item, idx) => {
+    const num = typeof item.ayah === 'number' && item.ayah > 0 ? item.ayah : idx + 1;
+    if (typeof item.text === 'string') map[num] = item.text;
+  });
   tafsirCache.set(key, map);
+  void setOfflineValue('tafsir_surahs', `slug:${key}`, { ayahs: map, updatedAt: Date.now() });
   return map;
 }
 

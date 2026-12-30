@@ -19,16 +19,27 @@ function writeGzipJson(filePath, obj) {
   return gz.length;
 }
 
+function writePlainJson(filePath, obj) {
+  const jsonStr = JSON.stringify(obj);
+  fs.writeFileSync(filePath, jsonStr, 'utf8');
+  return jsonStr.length;
+}
+
 function main() {
   ensureDir(OUT_DATA);
   ensureDir(OUT_HADITH);
   ensureDir(OUT_HADITH_BOOKS);
 
-  // 1) Copy ibook-catalog.json (curated 241 Bangla & English books)
+  // 1) Copy ibook-catalog.json & ibook-sections.json (full ibook.au menu + 8,189 curated books)
   const ibookSrc = path.join(SRC_DATA, 'ibook-catalog.json');
   if (fs.existsSync(ibookSrc)) {
     fs.copyFileSync(ibookSrc, path.join(OUT_DATA, 'ibook-catalog.json'));
     console.log('[static-data] Copied ibook-catalog.json');
+  }
+  const ibookSectionsSrc = path.join(SRC_DATA, 'ibook-sections.json');
+  if (fs.existsSync(ibookSectionsSrc)) {
+    fs.copyFileSync(ibookSectionsSrc, path.join(OUT_DATA, 'ibook-sections.json'));
+    console.log('[static-data] Copied ibook-sections.json');
   }
 
   // 2) Copy tafhim.json.gz AND write plain dist/data/tafhim.json (Android APK ZIP compresses it automatically,
@@ -101,13 +112,17 @@ function main() {
     })),
   }));
 
-  const metaSize = writeGzipJson(path.join(OUT_HADITH, 'meta.json.gz'), {
+  const metaPayload = {
     books: booksMeta,
     subjects: subjectsMeta,
     totalHadiths: raw.hadiths.length,
-  });
+  };
+  const metaSize = writeGzipJson(path.join(OUT_HADITH, 'meta.json.gz'), metaPayload);
+  writePlainJson(path.join(OUT_HADITH, 'meta.json'), metaPayload);
 
-  const subjectsSize = writeGzipJson(path.join(OUT_HADITH, 'subjects.json.gz'), raw.subjects || []);
+  const subjectsPayload = raw.subjects || [];
+  const subjectsSize = writeGzipJson(path.join(OUT_HADITH, 'subjects.json.gz'), subjectsPayload);
+  writePlainJson(path.join(OUT_HADITH, 'subjects.json'), subjectsPayload);
 
   // Write compact per-book bundles so mobile devices only parse ~0.2-2.2 MB per book
   let totalBookBytes = 0;
@@ -155,7 +170,7 @@ function main() {
       ];
     }
 
-    const bytes = writeGzipJson(path.join(OUT_HADITH_BOOKS, `${slug}.json.gz`), {
+    const bundleObj = {
       slug,
       book: bookMeta,
       hadiths: remappedHadiths,
@@ -164,7 +179,10 @@ function main() {
       expl: explArr,
       grades: gradeArr,
       refs: refArr,
-    });
+    };
+
+    const bytes = writeGzipJson(path.join(OUT_HADITH_BOOKS, `${slug}.json.gz`), bundleObj);
+    writePlainJson(path.join(OUT_HADITH_BOOKS, `${slug}.json`), bundleObj);
     totalBookBytes += bytes;
   }
 

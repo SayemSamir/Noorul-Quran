@@ -1,6 +1,6 @@
 import { toBnDigits } from '../../../lib/tafhimData';
 import type { CorePrayerName, PrayerName } from './types';
-import { playArabicAudio } from './arabicAudio';
+import { playArabicAudio, type PlayArabicOptions } from './arabicAudio';
 
 export const PRAYER_LABELS: Record<PrayerName, { bn: string; en: string; ar: string }> = {
   Fajr: { bn: 'ফজর', en: 'Fajr', ar: 'الفجر' },
@@ -95,10 +95,10 @@ export function formatSyncTime(iso: string | null, uiLang: 'bn' | 'en'): string 
   }
 }
 
-/** Reliable Arabic audio playback via /api/tts/ar MP3 proxy + IndexedDB offline cache, with local SpeechSynthesis fallback. */
-export function speakArabic(text: string): boolean {
+/** Plays authentic studio reciter Arabic audio for Quranic & Hisnul Muslim Duas with offline/TTS fallback. */
+export function speakArabic(text: string, opts?: PlayArabicOptions): boolean {
   if (typeof window === 'undefined' || !text.trim()) return false;
-  void playArabicAudio(text);
+  void playArabicAudio(text, opts);
   return true;
 }
 

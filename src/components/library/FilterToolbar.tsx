@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowUpDown,
   Filter,
+  Layers,
   RotateCcw,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { registerBackHandler } from '../../lib/backNavigation';
 import type { LibraryCatalogMeta } from '../../lib/clientLibrary';
+import { toBanglaDigits } from '../../lib/librarySeries';
 import { CATEGORY_25_MAP, LIBRARY_CATEGORIES_25 } from '../../lib/libraryTaxonomy';
 import type { LibraryCollectionId, LibrarySortOption } from '../../types';
 
@@ -19,6 +21,7 @@ export interface LibraryFilterState {
   langFilter: LibraryLangFilter;
   category25: string;
   subcategory: string;
+  ibookSection: string;
   author: string;
   publisher: string;
   format: string;
@@ -27,6 +30,7 @@ export interface LibraryFilterState {
   onlineOnly: boolean;
   downloadOnly: boolean;
   sort: LibrarySortOption;
+  groupSeries: boolean;
 }
 
 const COLLECTION_LABELS: Record<LibraryCollectionId, { bn: string; en: string }> = {
@@ -46,6 +50,7 @@ interface FilterToolbarProps {
   searchQuery: string;
   meta: LibraryCatalogMeta | null;
   totalResults: number;
+  totalVolumes?: number;
   visibleCount: number;
   page: number;
   totalPages: number;
@@ -61,6 +66,7 @@ export function FilterToolbar({
   searchQuery,
   meta,
   totalResults,
+  totalVolumes,
   visibleCount,
   page,
   totalPages,
@@ -93,6 +99,7 @@ export function FilterToolbar({
     filters.langFilter !== 'all',
     Boolean(filters.category25),
     Boolean(filters.subcategory),
+    Boolean(filters.ibookSection),
     Boolean(filters.author),
     Boolean(filters.publisher),
     Boolean(filters.format),
@@ -111,6 +118,32 @@ export function FilterToolbar({
 
   const renderAdvancedFields = (isMobile = false) => (
     <div className={isMobile ? 'space-y-4' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-current/10'}>
+      {/* ibook.au Exact Section Select */}
+      {meta?.ibookSections && meta.ibookSections.length > 0 && (
+        <label className="block space-y-1">
+          <span className="text-[11px] font-semibold opacity-75 font-bengali">
+            {bn ? 'ibook.au অপশন (সিরিয়াল)' : 'ibook.au Section (Serial)'}
+          </span>
+          <select
+            value={filters.ibookSection}
+            onChange={(e) =>
+              onUpdateFilters({
+                ibookSection: e.target.value,
+                sourceTab: e.target.value ? 'ibook' : filters.sourceTab,
+              })
+            }
+            className={selectClass}
+          >
+            <option value="">{bn ? 'সব ibook.au অপশন' : 'All ibook.au Options'}</option>
+            {meta.ibookSections.map((sec) => (
+              <option key={sec.slug} value={sec.label}>
+                {sec.label} ({sec.count})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {/* 25 Primary Category Select */}
       <label className="block space-y-1">
         <span className="text-[11px] font-semibold opacity-75 font-bengali">
@@ -353,7 +386,36 @@ export function FilterToolbar({
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Group Multi-Volume Series Toggle */}
+              <button
+                type="button"
+                onClick={() => onUpdateFilters({ groupSeries: !filters.groupSeries })}
+                title={
+                  bn
+                    ? 'একই বইয়ের সব খণ্ড একসাথে দেখুন অথবা আলাদা কার্ডে দেখুন'
+                    : 'Toggle grouping multi-volume books together'
+                }
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap cursor-pointer transition font-bengali ${
+                  filters.groupSeries
+                    ? 'bg-[#052e24] border-[#d6b36a]/60 text-[#f0d99a]'
+                    : dark
+                      ? 'bg-white/5 border-white/15 text-[#a8b3aa] hover:border-[#d6b36a]/40'
+                      : 'bg-[#f8f6f0] border-[#052e24]/15 text-[#052e24] hover:border-[#052e24]/30'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-[#d6b36a]" />
+                <span>
+                  {filters.groupSeries
+                    ? bn
+                      ? 'খণ্ড একত্রিত'
+                      : 'Grouped'
+                    : bn
+                      ? 'আলাদা খণ্ড'
+                      : 'Individual'}
+                </span>
+              </button>
+
               {/* Sort Select */}
               <div className="relative inline-flex items-center">
                 <ArrowUpDown className="w-3.5 h-3.5 absolute left-2.5 pointer-events-none text-[#d6b36a]" />
@@ -369,10 +431,11 @@ export function FilterToolbar({
                       : 'bg-[#f8f6f0] border-[#052e24]/15 text-[#052e24]'
                   }`}
                 >
-                  <option value="recent">{bn ? 'সাম্প্রতিক সংযোজিত' : 'Recently Added'}</option>
+                  <option value="serial">{bn ? 'সিরিয়াল ও খণ্ড অনুযায়ী' : 'Serial & Volume Order'}</option>
                   <option value="alpha_asc">{bn ? 'শিরোনাম (ক–হ / A–Z)' : 'Title (A–Z)'}</option>
                   <option value="alpha_desc">{bn ? 'শিরোনাম (হ–ক / Z–A)' : 'Title (Z–A)'}</option>
                   <option value="pages_desc">{bn ? 'সর্বাধিক পৃষ্ঠা' : 'Page Count'}</option>
+                  <option value="recent">{bn ? 'সাম্প্রতিক সংযোজিত' : 'Recently Added'}</option>
                 </select>
               </div>
 
@@ -422,6 +485,17 @@ export function FilterToolbar({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#d6b36a]/18 border border-[#d6b36a]/40 text-xs font-semibold cursor-pointer"
               >
                 <span>“{searchQuery}”</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+
+            {filters.ibookSection && (
+              <button
+                type="button"
+                onClick={() => onUpdateFilters({ ibookSection: '' })}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#052e24] border border-[#d6b36a]/45 text-[#f0d99a] text-xs font-semibold cursor-pointer font-bengali"
+              >
+                <span>{filters.ibookSection}</span>
                 <X className="w-3 h-3" />
               </button>
             )}
@@ -556,8 +630,16 @@ export function FilterToolbar({
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs opacity-80 font-bengali">
         <span className="tabular-nums">
           {bn
-            ? `পাতা ${page}/${totalPages} · প্রদর্শিত ${visibleCount}টি বই (মোট ${totalResults.toLocaleString()}টি মিল পাওয়া গেছে)`
-            : `Page ${page}/${totalPages} · Showing ${visibleCount} books (${totalResults.toLocaleString()} matching)`}
+            ? `পাতা ${toBanglaDigits(page)}/${toBanglaDigits(totalPages)} · প্রদর্শিত ${toBanglaDigits(visibleCount)}টি · মোট ${toBanglaDigits(totalResults)}টি ${filters.groupSeries ? 'বই/সিরিজ' : 'বই'}${
+                totalVolumes && filters.groupSeries && totalVolumes > totalResults
+                  ? ` (${toBanglaDigits(totalVolumes)}টি মোট খণ্ডসহ)`
+                  : ''
+              }`
+            : `Page ${page}/${totalPages} · Showing ${visibleCount} · ${totalResults.toLocaleString()} ${filters.groupSeries ? 'titles/series' : 'books'}${
+                totalVolumes && filters.groupSeries && totalVolumes > totalResults
+                  ? ` (${totalVolumes.toLocaleString()} total volumes)`
+                  : ''
+              }`}
         </span>
       </div>
 
