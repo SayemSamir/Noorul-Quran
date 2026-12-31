@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Copy,
   Loader2,
+  Maximize2,
   Minus,
   Plus,
   RefreshCw,
@@ -45,12 +46,12 @@ export interface AyahTafsirPanelProps {
   onClose: () => void;
   fromOffline?: boolean;
   onOpenOfflineCenter?: () => void;
+  onOpenFullReader?: () => void;
 }
 
 const PREVIEW_CHAR_LIMIT = 720;
 
 function truncateHtmlSafely(raw: string, plainLengthLimit: number): string {
-  // Strip tags only to find clean paragraph breaks for safe preview truncation
   const stripped = String(raw || '').replace(/^\s*<\/p>\s*/i, '');
   if (typeof DOMParser === 'undefined') {
     return stripped.slice(0, plainLengthLimit);
@@ -132,6 +133,7 @@ export function AyahTafsirPanel({
   onClose,
   fromOffline = false,
   onOpenOfflineCenter,
+  onOpenFullReader,
 }: AyahTafsirPanelProps) {
   const [fontDelta, setFontDelta] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -198,11 +200,10 @@ export function AyahTafsirPanel({
   };
 
   const panelSurface = dark
-    ? 'bg-[#0b1612] border-[#d6b36a]/30 text-[#f5f2ea]'
-    : 'bg-[#f8f6f0] border-[#d8d0bc] text-[#052e24]';
+    ? 'bg-[#0b1612] border-[#d6b36a]/25 text-[#f5f2ea]'
+    : 'bg-[#fbf9f5] border-[#ded6c3] text-[#052e24]';
 
   const headerDivider = dark ? 'border-white/10' : 'border-[#052e24]/10';
-  const accentBorder = isBn ? 'border-l-[#0b4635] dark:border-l-[#d6b36a]' : 'border-l-[#b88f37] dark:border-l-[#f0d99a]';
 
   return (
     <section
@@ -211,22 +212,16 @@ export function AyahTafsirPanel({
           ? `বাংলা তাফসীর: ${bookName} (${displayRef})`
           : `${langMeta.nativeLabel}: ${bookName} (${refLabel})`
       }
-      className={`rounded-xl border border-l-4 ${accentBorder} ${panelSurface} overflow-hidden transition-all`}
+      className={`rounded-2xl border ${panelSurface} overflow-hidden transition-all`}
     >
-      {/* Panel Header */}
-      <div className={`px-4 py-3 border-b ${headerDivider} space-y-2.5`}>
+      {/* Clean hairline editorial header */}
+      <div className={`px-4 sm:px-5 py-3.5 border-b ${headerDivider} space-y-2.5`}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-semibold tracking-wide uppercase">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-semibold tracking-wider uppercase">
               <span
                 className={
-                  isBn
-                    ? dark
-                      ? 'text-emerald-300 font-bengali'
-                      : 'text-[#0b4635] font-bengali'
-                    : dark
-                    ? 'text-[#f0d99a]'
-                    : 'text-[#8a6a1f]'
+                  dark ? 'text-[#f0d99a]' : 'text-[#8a6a1f]'
                 }
               >
                 {isBn
@@ -243,9 +238,12 @@ export function AyahTafsirPanel({
                 {markerLabel ? (isBn ? ` · টীকা ${markerLabel}` : ` · Note ${markerLabel}`) : ''}
               </span>
               {fromOffline && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold normal-case font-bengali">
-                  ✓ {isBn || isAr || isUr ? 'অফলাইন' : 'Offline'}
-                </span>
+                <>
+                  <span className="opacity-35">·</span>
+                  <span className="text-emerald-700 dark:text-emerald-300 font-semibold normal-case font-bengali">
+                    {isBn || isAr || isUr ? 'অফলাইন সংরক্ষিত' : 'Offline Ready'}
+                  </span>
+                </>
               )}
             </div>
 
@@ -261,20 +259,40 @@ export function AyahTafsirPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={isBn ? 'তাফসীর বন্ধ করুন' : 'Collapse Tafsir'}
-            title={isBn ? 'বন্ধ করুন' : 'Collapse'}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition cursor-pointer ${
-              dark ? 'hover:bg-white/10 text-[#f0d99a]' : 'hover:bg-[#052e24]/8 text-[#052e24]'
-            }`}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {onOpenFullReader && (
+              <button
+                type="button"
+                onClick={onOpenFullReader}
+                aria-label={isBn ? 'সম্পূর্ণ তাফসীর ভিউ খুলুন' : 'Open full Tafsir reader'}
+                title={isBn ? 'সম্পূর্ণ তাফসীর পড়ুন' : 'Full reading view'}
+                className={`h-9 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  dark
+                    ? 'bg-[#d6b36a]/15 text-[#f0d99a] hover:bg-[#d6b36a]/25'
+                    : 'bg-[#052e24]/8 text-[#052e24] hover:bg-[#052e24]/14'
+                }`}
+              >
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline font-bengali">
+                  {isBn ? 'পূর্ণ ভিউ' : 'Full View'}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={isBn ? 'তাফসীর বন্ধ করুন' : 'Collapse Tafsir'}
+              title={isBn ? 'বন্ধ করুন' : 'Collapse'}
+              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition cursor-pointer ${
+                dark ? 'hover:bg-white/10 text-[#f0d99a]' : 'hover:bg-[#052e24]/8 text-[#052e24]'
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Toolbar row: optional source switch + font size + copy + share */}
+        {/* Toolbar row: source switch + font size + copy + share */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           {availableSources && availableSources.length > 1 && onChangeSource && selectedSourceId ? (
             <label className="inline-flex items-center gap-1.5 min-w-0">
@@ -286,7 +304,7 @@ export function AyahTafsirPanel({
                   onChangeSource(e.target.value);
                 }}
                 aria-label={isBn ? 'তাফসীর গ্রন্থ নির্বাচন করুন' : 'Select Tafsir source'}
-                className={`max-w-[205px] rounded-lg border px-2 py-1 text-xs outline-none cursor-pointer transition ${
+                className={`max-w-[215px] rounded-lg border px-2.5 py-1.5 text-xs outline-none cursor-pointer transition ${
                   isBn ? 'font-bengali' : ''
                 } ${
                   dark
@@ -302,11 +320,10 @@ export function AyahTafsirPanel({
               </select>
             </label>
           ) : (
-            <span className="text-[11px] opacity-55">{provider}</span>
+            <span className="text-[11px] opacity-60">{provider}</span>
           )}
 
           <div className="flex items-center gap-1">
-            {/* Font size controls */}
             <div
               className={`inline-flex items-center rounded-lg border ${
                 dark ? 'border-white/15 bg-[#101b17]' : 'border-[#052e24]/12 bg-white'
@@ -365,7 +382,7 @@ export function AyahTafsirPanel({
       </div>
 
       {/* Body Content */}
-      <div className="px-4 py-4 space-y-3">
+      <div className="px-4 sm:px-5 py-4 space-y-3.5">
         {loading && (
           <div className="flex items-center gap-2.5 py-6 justify-center text-sm opacity-75">
             <Loader2 className="w-4 h-4 animate-spin text-[#d6b36a]" />
@@ -376,7 +393,7 @@ export function AyahTafsirPanel({
         )}
 
         {!loading && error && (
-          <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+          <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <p className={isBn ? 'font-bengali' : ''}>
@@ -424,8 +441,8 @@ export function AyahTafsirPanel({
                         isBn ? 'font-bengali' : ''
                       } ${
                         dark
-                          ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f0d99a] hover:bg-[#172721]'
-                          : 'bg-white border-[#052e24]/20 text-[#052e24] hover:bg-[#eef4f1]'
+                          ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f0d99a] hover:bg-[#172721]'
+                          : 'bg-white border-[#052e24]/15 text-[#052e24] hover:bg-[#eef4f1]'
                       }`}
                     >
                       <BookOpen className="w-3 h-3 shrink-0 opacity-75" />
@@ -441,9 +458,9 @@ export function AyahTafsirPanel({
           <>
             {clauseText && (
               <div
-                className={`rounded-lg border-l-2 border-[#d6b36a] pl-3 pr-2 py-1.5 italic text-[13px] opacity-85 ${
+                className={`rounded-xl border border-[#d6b36a]/30 px-3.5 py-2 italic text-[13px] opacity-90 ${
                   isBn ? 'font-bengali' : ''
-                } ${dark ? 'bg-white/4' : 'bg-[#052e24]/4'}`}
+                } ${dark ? 'bg-white/[0.035]' : 'bg-[#f1ede2]/70'}`}
               >
                 “{clauseText}”
               </div>
@@ -460,36 +477,55 @@ export function AyahTafsirPanel({
               {isLengthy && !expanded && (
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-12 ${
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-14 ${
                     dark
                       ? 'bg-gradient-to-t from-[#0b1612] to-transparent'
-                      : 'bg-gradient-to-t from-[#f8f6f0] to-transparent'
+                      : 'bg-gradient-to-t from-[#fbf9f5] to-transparent'
                   }`}
                 />
               )}
             </div>
 
-            {isLengthy && (
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold pt-1 cursor-pointer transition ${
-                  isBn ? 'font-bengali' : ''
-                } ${dark ? 'text-[#f0d99a] hover:text-white' : 'text-[#0b4635] hover:text-[#052e24]'}`}
-              >
-                {expanded ? (
-                  <>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                    {isBn ? 'সংক্ষেপে দেখুন' : 'Show Less'}
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    {isBn ? 'সম্পূর্ণ তাফসীর পড়ুন' : 'Read More'}
-                  </>
-                )}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+              {isLengthy && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer transition ${
+                    isBn ? 'font-bengali' : ''
+                  } ${dark ? 'text-[#f0d99a] hover:text-white' : 'text-[#0b4635] hover:text-[#052e24]'}`}
+                >
+                  {expanded ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      {isBn ? 'সংক্ষেপে দেখুন' : 'Show Less'}
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      {isBn ? 'সম্পূর্ণ তাফসীর পড়ুন' : 'Read More'}
+                    </>
+                  )}
+                </button>
+              )}
+
+              {onOpenFullReader && (
+                <button
+                  type="button"
+                  onClick={onOpenFullReader}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-4 cursor-pointer transition ${
+                    isBn ? 'font-bengali' : ''
+                  } ${
+                    dark
+                      ? 'text-[#d6b36a] hover:text-[#f0d99a]'
+                      : 'text-[#8a6a1f] hover:text-[#052e24]'
+                  }`}
+                >
+                  <Maximize2 className="w-3 h-3" />
+                  {isBn ? 'সম্পূর্ণ তাফসীর পৃষ্ঠায় খুলুন' : 'Open in full Tafsir reader'}
+                </button>
+              )}
+            </div>
           </>
         )}
 
@@ -519,3 +555,4 @@ export function AyahTafsirPanel({
     </section>
   );
 }
+

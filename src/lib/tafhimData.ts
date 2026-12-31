@@ -303,8 +303,23 @@ export function cleanTranslationSegment(raw: string): string {
  * so it can be rendered safely in React without dangerouslySetInnerHTML.
  */
 export interface CommentaryBlock {
-  type: 'heading' | 'paragraph';
+  type: 'heading' | 'paragraph' | 'quote' | 'listitem';
   text: string;
+}
+
+function isBoldOnlyParagraph(el: HTMLElement): boolean {
+  const children = Array.from(el.childNodes).filter(
+    (n) => !(n.nodeType === Node.TEXT_NODE && !(n.textContent || '').trim())
+  );
+  if (children.length === 0) return false;
+  const allBold = children.every(
+    (n) =>
+      n.nodeType === Node.ELEMENT_NODE &&
+      /^(b|strong)$/i.test((n as HTMLElement).tagName)
+  );
+  if (!allBold) return false;
+  const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+  return text.length > 0 && text.length <= 140;
 }
 
 export function parseCommentaryBlocks(raw: string): CommentaryBlock[] {
@@ -326,9 +341,9 @@ export function parseCommentaryBlocks(raw: string): CommentaryBlock[] {
   const blocks: CommentaryBlock[] = [];
   let buffer = '';
 
-  const flushParagraph = () => {
+  const flushParagraph = (type: 'paragraph' | 'quote' | 'listitem' = 'paragraph') => {
     const t = buffer.replace(/\s+/g, ' ').trim();
-    if (t) blocks.push({ type: 'paragraph', text: t });
+    if (t) blocks.push({ type, text: t });
     buffer = '';
   };
 
@@ -348,7 +363,31 @@ export function parseCommentaryBlocks(raw: string): CommentaryBlock[] {
       return;
     }
 
-    if (tag === 'p' || tag === 'div' || tag === 'li' || tag === 'blockquote') {
+    if (tag === 'p' && isBoldOnlyParagraph(el)) {
+      flushParagraph();
+      const headingText = (el.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\s*:\s*$/, '');
+      if (headingText) blocks.push({ type: 'heading', text: headingText });
+      return;
+    }
+
+    if (tag === 'blockquote') {
+      flushParagraph();
+      const quoteText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (quoteText) blocks.push({ type: 'quote', text: quoteText });
+      return;
+    }
+
+    if (tag === 'li') {
+      flushParagraph();
+      el.childNodes.forEach(walk);
+      flushParagraph('listitem');
+      return;
+    }
+
+    if (tag === 'p' || tag === 'div') {
       flushParagraph();
       el.childNodes.forEach(walk);
       flushParagraph();
@@ -488,7 +527,7 @@ export function getTafhimSurahVerses(dataset: TafhimDataset, surahNumber: number
 /**
  * Normalizes Arabic text for search (matches the offline HTML's normalization).
  */
-const AR_DIACRITICS_RE = /[\u064B-\u065F\u0670\u0640]/g;
+const AR_DIACRITICS_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 export function normalizeForSearch(s: string): string {
   return String(s || '')
     .normalize('NFC')
@@ -512,6 +551,7 @@ const HARAKAT = /[\u064B-\u065F\u0670\u0653\u0654\u0655\u06D6-\u06ED]/;
 /**
  * Tokenizes Arabic text into tajweed-colored spans WITHOUT modifying, reordering,
  * or dropping a single Unicode code point from the original Uthmani text.
+ * Supports both standard sukoon (\u0652) and Uthmani jazm (\u06E1).
  */
 export function tokenizeTajweed(arabic: string): TajweedSpan[] {
   const spans: TajweedSpan[] = [];
@@ -534,6 +574,7 @@ export function tokenizeTajweed(arabic: string): TajweedSpan[] {
       clusterEnd++;
     }
     const cluster = arabic.slice(i, clusterEnd);
+    const hasSukoon = cluster.includes('\u0652') || cluster.includes('\u06E1');
 
     let rule: TajweedSpan['rule'] = 'normal';
     // Madd (long maddah \u0653 or superscript alif \u0670)
@@ -542,11 +583,11 @@ export function tokenizeTajweed(arabic: string): TajweedSpan[] {
     } else if ((ch === 'ن' || ch === 'م') && cluster.includes('\u0651')) {
       // Ghunnah (shadda on noon or meem)
       rule = 'ghunnah';
-    } else if (QALQALAH_LETTERS.has(ch) && cluster.includes('\u0652')) {
-      // Qalqalah (sukoon on ق ط ب ج د)
+    } else if (QALQALAH_LETTERS.has(ch) && hasSukoon) {
+      // Qalqalah (sukoon or Uthmani jazm on ق ط ب ج د)
       rule = 'qalqalah';
     } else if (
-      (ch === 'ن' && cluster.includes('\u0652')) ||
+      (ch === 'ن' && hasSukoon) ||
       cluster.includes('\u064B') ||
       cluster.includes('\u064C') ||
       cluster.includes('\u064D')

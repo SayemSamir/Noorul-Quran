@@ -20,6 +20,7 @@ import {
   type ReciterProfile,
 } from '../lib/reciterProfiles';
 import { toBnDigits } from '../lib/tafhimData';
+import { ReciterAvatar } from './reciters/ReciterAvatar';
 import type { OfflineSurahMeta } from '../lib/offlineAudio';
 import type {
   AudioQueueItem,
@@ -216,11 +217,11 @@ export function RecitersView({
           className={`rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 ${cardClass}`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <img
+            <ReciterAvatar
               src={cpReciter.image}
-              alt={cpReciter.name}
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-full object-cover object-top shrink-0 border border-[#d6b36a]/35"
+              name={cpReciter.name}
+              className="w-10 h-10 rounded-full border border-[#d6b36a]/35"
+              textClassName="text-xs font-semibold"
             />
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-[#d6b36a] font-bengali">
@@ -269,11 +270,11 @@ export function RecitersView({
               }`}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <img
+                <ReciterAvatar
                   src={slot.reciter.image}
-                  alt={slot.reciter.name}
-                  referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-full object-cover object-top ring-1 ring-[#d6b36a]/70 shrink-0"
+                  name={slot.reciter.name}
+                  className="w-12 h-12 rounded-full ring-1 ring-[#d6b36a]/70"
+                  textClassName="text-sm font-semibold"
                 />
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-[#f0d99a] font-bengali">
@@ -423,11 +424,11 @@ export function RecitersView({
                         }}
                         className="w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-[#d6b36a]/12 text-left cursor-pointer transition-colors"
                       >
-                        <img
+                        <ReciterAvatar
                           src={sug.image}
-                          alt={sug.name}
-                          referrerPolicy="no-referrer"
-                          className="w-8 h-8 rounded-full object-cover object-top shrink-0"
+                          name={sug.name}
+                          className="w-8 h-8 rounded-full"
+                          textClassName="text-[10px] font-semibold"
                         />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate font-bengali">
@@ -562,7 +563,7 @@ export function RecitersView({
             )}
           </div>
 
-          {/* Unified Qari Profile Cards (64 unique profiles) */}
+          {/* Unified Qari Profile Cards */}
           {filtered.length === 0 ? (
             <div className={`rounded-2xl border p-12 text-center space-y-3 ${cardClass}`}>
               <p className="text-base font-semibold font-bengali">
@@ -588,7 +589,7 @@ export function RecitersView({
                 const isPrimary = primaryReciter.id === activeVersion.id;
                 const isSecondary = secondaryReciter.id === activeVersion.id;
                 const isFav = favProfileSet.has(profile.profileId);
-                const imgBroken = failedImages.has(activeVersion.image);
+                const imgBroken = !activeVersion.image || failedImages.has(activeVersion.image);
 
                 return (
                   <article

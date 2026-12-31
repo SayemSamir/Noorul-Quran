@@ -98,18 +98,49 @@ export function TafhimCommentary({
   return (
     <div
       style={{ fontFamily, fontSize: `${fontSize}px`, color: textColor }}
-      className="space-y-3 leading-[1.85]"
+      className="space-y-4 leading-[1.9]"
     >
       {blocks.map((block, idx) => {
         if (block.type === 'heading') {
           return (
-            <h4
+            <h3
               key={idx}
               style={{ color: headingColor ?? textColor }}
-              className="font-bold text-[1.08em] pt-2 pb-0.5"
+              className={`font-bold text-[1.12em] leading-snug tracking-tight ${
+                idx === 0 ? 'pt-0.5' : 'pt-4 border-t border-current/10'
+              }`}
             >
               {renderMixedText(block.text, arabicColor)}
-            </h4>
+            </h3>
+          );
+        }
+
+        if (block.type === 'quote') {
+          const quoteIsArabic = isStandaloneArabicBlock(block.text);
+          return (
+            <blockquote
+              key={idx}
+              dir={quoteIsArabic ? 'rtl' : undefined}
+              lang={quoteIsArabic ? 'ar' : undefined}
+              className={`my-3 rounded-xl px-4 py-3.5 sm:px-5 border border-[#052e24]/10 dark:border-[#d6b36a]/20 bg-[#f1ede2]/65 dark:bg-white/[0.035] ${
+                quoteIsArabic ? 'tafsir-arabic-block text-center' : 'italic opacity-95'
+              }`}
+              style={quoteIsArabic ? { color: arabicColor } : undefined}
+            >
+              {quoteIsArabic ? block.text : renderMixedText(block.text, arabicColor)}
+            </blockquote>
+          );
+        }
+
+        if (block.type === 'listitem') {
+          return (
+            <div key={idx} className="flex items-start gap-2.5 pl-1">
+              <span
+                aria-hidden="true"
+                className="mt-[0.65em] w-1.5 h-1.5 rounded-full bg-[#b88f37] dark:bg-[#d6b36a] shrink-0"
+              />
+              <p className="flex-1 whitespace-pre-line">{renderMixedText(block.text, arabicColor)}</p>
+            </div>
           );
         }
 
@@ -120,7 +151,7 @@ export function TafhimCommentary({
               dir="rtl"
               lang="ar"
               style={{ color: arabicColor }}
-              className="tafsir-arabic-block my-2"
+              className="tafsir-arabic-block my-3"
             >
               {block.text}
             </p>
@@ -136,3 +167,4 @@ export function TafhimCommentary({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bookmark,
@@ -31,6 +31,25 @@ import {
 } from '../lib/clientHadithStore';
 import { toBnDigits } from '../lib/tafhimData';
 import { registerBackHandler } from '../lib/backNavigation';
+import { formatLocaleDigits, translate } from '../i18n/I18nContext';
+import {
+  fetchEnglishHadithResult,
+  getCachedEnglishHadith,
+  hasEnglishHadithEdition,
+  prefetchEnglishHadiths,
+  translateHadithGradeToEn,
+  type EnglishHadithEntry,
+} from '../lib/hadithEnglishApi';
+import {
+  formatBookRangeLabel,
+  getCachedEnglishSections,
+  getLocalizedBookChapterName,
+  getLocalizedBookIntro,
+  getLocalizedSubjectChapterName,
+  loadEnglishBookSections,
+  splitEnglishNarrator,
+  type EnglishSectionsMap,
+} from '../lib/hadithLocalization';
 import type { UiLang } from '../types';
 import { StandaloneHadithFallback } from './StandaloneHadithFallback';
 
@@ -95,6 +114,7 @@ interface SavedHadithBookmark {
   key: string; // `${bookSlug}:${number}`
   bookSlug: string;
   bookBn: string;
+  bookEn?: string;
   number: number;
   displayNumber?: string;
   grade: string;
@@ -143,16 +163,9 @@ const WEAK_BOOK_SLUGS = new Set([
   'ramadaner-durbol-hadis',
 ]);
 
-function formatHadithNum(num: number, displayNumber?: string): string {
-  if (displayNumber) return displayNumber;
-  return toBnDigits(num);
-}
-
-function formatChapterRange(c: BookChapterMeta): string {
-  if (c.n === 0 && c.first < 0 && c.last < 0) {
-    return `${toBnDigits(c.first + 1000)} - ${toBnDigits(c.last + 1000)}`;
-  }
-  return `${toBnDigits(c.first)} - ${toBnDigits(c.last)}`;
+function formatHadithNum(num: number, displayNumber: string | undefined, lang: UiLang = 'bn'): string {
+  if (displayNumber) return lang === 'bn' ? displayNumber : bnDigitsToAscii(displayNumber);
+  return formatLocaleDigits(num, lang);
 }
 
 // Module-level caches persist across tab switches for instant 0ms navigation
@@ -292,12 +305,13 @@ export function prefetchHadithData(): void {
   fetchBookChapterCached('bukhari', 1, 1).catch(() => {});
 }
 
-function pad2Bn(n: number): string {
-  return toBnDigits(n < 10 ? `0${n}` : String(n));
+function pad2Locale(n: number, lang: UiLang): string {
+  return formatLocaleDigits(n < 10 ? `0${n}` : String(n), lang);
 }
 
-function formatBnNum(n: number): string {
-  return toBnDigits(n.toLocaleString('en-US'));
+function formatCountLocale(n: number, lang: UiLang): string {
+  const s = n.toLocaleString('en-US');
+  return lang === 'bn' ? toBnDigits(s) : s;
 }
 
 function loadBookmarks(): SavedHadithBookmark[] {
@@ -345,6 +359,38 @@ function getGradeBadgeClass(grade: string, dark: boolean): string {
 }
 
 export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProps) {
+  const isBn = uiLang === 'bn';
+  const uiFont = isBn ? 'font-bengali' : 'font-sans';
+  const t = (key: string, vars?: Record<string, string | number>) => translate(uiLang, key, vars);
+  const fNum = (n: number) => formatCountLocale(n, uiLang);
+  const fPad = (n: number) => pad2Locale(n, uiLang);
+  const fDigits = (v: number | string) => formatLocaleDigits(v, uiLang);
+  const [enSectionsMap, setEnSectionsMap] = useState<EnglishSectionsMap>(() =>
+    getCachedEnglishSections()
+  );
+  const [showBookChaptersTable, setShowBookChaptersTable] = useState(false);
+  const [bookChapterTableQuery, setBookChapterTableQuery] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void loadEnglishBookSections().then((map) => {
+      if (active) setEnSectionsMap(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getBookLabel = (b: { bn: string; en?: string }) => (isBn ? b.bn : b.en || b.bn);
+  const getSubjectLabel = (s: { bn: string; en?: string }) => (isBn ? s.bn : s.en || s.bn);
+  const getGradeLabel = (g: string) => (isBn ? g : translateHadithGradeToEn(g));
+  const getBookChapterLabel = (slug: string, c: BookChapterMeta) =>
+    getLocalizedBookChapterName(slug, c.n, c.name, uiLang, enSectionsMap);
+  const getSubjectChapterLabel = (c: SubjectChapterMeta) =>
+    getLocalizedSubjectChapterName(c.name, c.n, uiLang);
+  const getBookIntroText = (b: BookMeta) => getLocalizedBookIntro(b.slug, b.intro, uiLang);
+  const getBookRangeText = (c: BookChapterMeta) => formatBookRangeLabel(c.first, c.last, uiLang);
+
   const initialMeta = readCachedMeta();
   const initialBukhari = feedMemoryCache.get(bookFeedKey('bukhari', 1, 1)) ?? null;
 
@@ -415,6 +461,16 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
   const [jumpMessage, setJumpMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [expandedExpl, setExpandedExpl] = useState<Record<string, boolean>>({});
+  const [showBnFallback, setShowBnFallback] = useState<Record<string, boolean>>({});
+  const [enEntries, setEnEntries] = useState<Record<string, EnglishHadithEntry | null | 'loading'>>({});
+  const requestedEnRef = useRef<Set<string>>(new Set());
+  const hadithMountedRef = useRef(true);
+  useEffect(() => {
+    hadithMountedRef.current = true;
+    return () => {
+      hadithMountedRef.current = false;
+    };
+  }, []);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [bookmarks, setBookmarks] = useState<SavedHadithBookmark[]>(() => loadBookmarks());
 
@@ -509,11 +565,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
         })
         .catch(() => {
           if (!active) return;
-          setMetaError(
-            uiLang === 'bn'
-              ? 'হাদিস ডেটাবেস লোড করা যায়নি। অনুগ্রহ করে পৃষ্ঠাটি রিলোড করুন।'
-              : 'Could not load Hadith database. Please reload.'
-          );
+          setMetaError(t('hadith.loadError'));
         })
         .finally(() => {
           if (active) setMetaLoading(false);
@@ -570,9 +622,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
       })
       .catch(() => {
         if (!active) return;
-        setFeedError(
-          uiLang === 'bn' ? 'এই অধ্যায়ের হাদিস লোড করা যায়নি।' : 'Failed to load chapter hadiths.'
-        );
+        setFeedError(t('hadith.loadChapterError'));
         setItems([]);
       })
       .finally(() => {
@@ -616,9 +666,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
       })
       .catch(() => {
         if (!active) return;
-        setFeedError(
-          uiLang === 'bn' ? 'এই বিষয়ের হাদিস লোড করা যায়নি।' : 'Failed to load subject hadiths.'
-        );
+        setFeedError(t('hadith.loadSubjectError'));
         setItems([]);
       })
       .finally(() => {
@@ -628,6 +676,95 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
       active = false;
     };
   }, [mode, activeSubject, selectedSubjectChapter, page, uiLang, reloadNonce]);
+
+  // Quietly prefetch English editions for visible items while reading in Bengali
+  // so toggling BN -> EN shows verified translations instantaneously.
+  useEffect(() => {
+    if (!isBn || items.length === 0) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const timer = window.setTimeout(() => {
+      void prefetchEnglishHadiths(items.slice(0, 15), 4);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [isBn, items]);
+
+  // Load verified English Hadith editions automatically when English UI is active.
+  // Never include `enEntries` in the dependency array (that caused cleanup cancellation).
+  useEffect(() => {
+    if (isBn) return;
+    const visible: Array<{ bookSlug: string; number: number }> =
+      mode === 'search'
+        ? searchResults
+        : mode === 'bookmarks'
+          ? bookmarks
+          : items;
+    if (visible.length === 0) return;
+
+    const immediate: Record<string, EnglishHadithEntry | null | 'loading'> = {};
+    const toFetch: Array<{ bookSlug: string; number: number; key: string }> = [];
+
+    for (const rec of visible) {
+      if (!hasEnglishHadithEdition(rec.bookSlug)) continue;
+      const k = `${rec.bookSlug}:${rec.number}`;
+      const mem = getCachedEnglishHadith(rec.bookSlug, rec.number);
+      if (mem !== undefined) {
+        immediate[k] = mem;
+        requestedEnRef.current.add(k);
+        continue;
+      }
+      if (requestedEnRef.current.has(k)) continue;
+      requestedEnRef.current.add(k);
+      immediate[k] = 'loading';
+      toFetch.push({ bookSlug: rec.bookSlug, number: rec.number, key: k });
+    }
+
+    if (Object.keys(immediate).length > 0) {
+      setEnEntries((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [k, v] of Object.entries(immediate)) {
+          if (next[k] !== v) {
+            next[k] = v;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
+
+    if (toFetch.length > 0) {
+      const CONCURRENCY = 6;
+      const runBatch = async () => {
+        for (let i = 0; i < toFetch.length; i += CONCURRENCY) {
+          if (!hadithMountedRef.current) return;
+          const chunk = toFetch.slice(i, i + CONCURRENCY);
+          const results = await Promise.all(
+            chunk.map((item) =>
+              fetchEnglishHadithResult(item.bookSlug, item.number).then((res) => ({
+                key: item.key,
+                res,
+              }))
+            )
+          );
+          if (!hadithMountedRef.current) return;
+          const updates: Record<string, EnglishHadithEntry | null> = {};
+          for (const { key, res } of results) {
+            if (res.status === 'ok') {
+              updates[key] = res.entry;
+            } else if (res.status === 'missing') {
+              updates[key] = null;
+            } else {
+              // Network error: show unavailable cleanly now, allow retry on next switch/navigation
+              requestedEnRef.current.delete(key);
+              updates[key] = null;
+            }
+          }
+          setEnEntries((prev) => ({ ...prev, ...updates }));
+        }
+      };
+      void runBatch();
+    }
+  }, [isBn, mode, items, searchResults, bookmarks]);
 
   const runSearch = async (qRaw?: string, scopeRaw?: string) => {
     const q = (qRaw ?? globalQuery).trim();
@@ -715,7 +852,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     if (!raw || !activeBook) return;
     const asciiNum = Number(bnDigitsToAscii(raw));
     if (isNaN(asciiNum) || asciiNum <= 0) {
-      setJumpMessage(uiLang === 'bn' ? 'সঠিক সংখ্যা লিখুন' : 'Enter valid number');
+      setJumpMessage(t('hadith.enterValidNumber'));
       window.setTimeout(() => setJumpMessage(null), 2500);
       return;
     }
@@ -729,9 +866,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
     if (!targetChapter) {
       setJumpMessage(
-        uiLang === 'bn'
-          ? `এই গ্রন্থে ১ থেকে ${toBnDigits(activeBook.total)} পর্যন্ত হাদিস রয়েছে`
-          : `This book contains hadiths 1 to ${activeBook.total}`
+        t('hadith.jumpRangeError', {
+          total: isBn ? toBnDigits(activeBook.total) : activeBook.total,
+        })
       );
       window.setTimeout(() => setJumpMessage(null), 3000);
       return;
@@ -746,9 +883,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     setJumpHadithInput('');
     setJumpMessage(null);
     showToast(
-      uiLang === 'bn'
-        ? `হাদিস নং ${toBnDigits(asciiNum)}-এ নিয়ে যাওয়া হচ্ছে...`
-        : `Navigating to Hadith #${asciiNum}...`
+      t('hadith.jumpingTo', {
+        num: isBn ? toBnDigits(asciiNum) : asciiNum,
+      })
     );
 
     window.setTimeout(() => {
@@ -772,6 +909,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               key,
               bookSlug: h.bookSlug,
               bookBn: h.bookBn,
+              bookEn: h.bookEn,
               number: h.number,
               ...(h.displayNumber ? { displayNumber: h.displayNumber } : {}),
               grade: h.grade,
@@ -783,52 +921,55 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             ...prev,
           ];
       saveBookmarks(next);
-      showToast(
-        isRemoving
-          ? (uiLang === 'bn' ? 'বুকমার্ক সরানো হয়েছে' : 'Bookmark removed')
-          : (uiLang === 'bn' ? 'বুকমার্কে সংরক্ষিত হয়েছে' : 'Saved to bookmarks')
-      );
+      showToast(isRemoving ? t('hadith.bookmarkRemoved') : t('hadith.bookmarkAdded'));
       return next;
     });
   };
 
-  const copyHadith = (h: HadithRecord) => {
+  const buildShareText = (h: HadithRecord): { title: string; text: string } => {
     const key = `${h.bookSlug}:${h.number}`;
-    const txt = [
-      `[${h.bookBn} · হাদিস ${formatHadithNum(h.number, h.displayNumber)}${h.grade ? ` (${h.grade})` : ''}]`,
+    const bookName = isBn ? h.bookBn : h.bookEn || h.bookBn;
+    const gradeLabel = h.grade ? getGradeLabel(h.grade) : '';
+    const title = `${bookName} · ${t('hadith.hadithLabel')} ${formatHadithNum(h.number, h.displayNumber, uiLang)}`;
+    const enState = enEntries[key];
+    const enEntry = enState && enState !== 'loading' ? enState : null;
+
+    if (!isBn) {
+      const parts = [
+        `[${title}${gradeLabel ? ` (${gradeLabel})` : ''}]`,
+        h.arabic,
+        enEntry ? enEntry.text : t('hadith.englishUnavailable'),
+        enEntry ? t('hadith.englishSourceNote', { source: `${enEntry.sourceLabel} — ${enEntry.translator}` }) : '',
+        `— ${t('hadith.brandSignature')}`,
+      ];
+      return { title, text: parts.filter(Boolean).join('\n\n') };
+    }
+
+    const parts = [
+      `[${title}${gradeLabel ? ` (${gradeLabel})` : ''}]`,
       h.arabic,
       h.narrator,
       h.bangla,
-      h.reference ? `রেফারেন্স: ${h.reference}` : '',
-      '— নূরুল কুরআন (Noorul Quran)',
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-    navigator.clipboard?.writeText(txt).catch(() => {});
+      h.reference ? `${t('hadith.referenceLabel')}: ${h.reference}` : '',
+      `— ${t('hadith.brandSignature')}`,
+    ];
+    return { title, text: parts.filter(Boolean).join('\n\n') };
+  };
+
+  const copyHadith = (h: HadithRecord) => {
+    const key = `${h.bookSlug}:${h.number}`;
+    const { text } = buildShareText(h);
+    navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedKey(key);
-    showToast(uiLang === 'bn' ? 'হাদিস ক্লিপবোর্ডে কপি হয়েছে' : 'Hadith copied to clipboard');
+    showToast(t('hadith.copiedToast'));
     window.setTimeout(() => setCopiedKey(null), 1500);
   };
 
   const shareHadith = async (h: HadithRecord) => {
-    const title = `${h.bookBn} · হাদিস ${formatHadithNum(h.number, h.displayNumber)}`;
-    const txt = [
-      `[${title}${h.grade ? ` (${h.grade})` : ''}]`,
-      h.arabic,
-      h.narrator,
-      h.bangla,
-      h.reference ? `রেফারেন্স: ${h.reference}` : '',
-      '— নূরুল কুরআন (Noorul Quran)',
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-
+    const { title, text } = buildShareText(h);
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({
-          title,
-          text: txt,
-        });
+        await navigator.share({ title, text });
         return;
       } catch {
         // User cancelled or share dismissed
@@ -850,15 +991,35 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
   const filteredBookChapters = useMemo(() => {
     const list = activeBook?.chapters ?? [];
+    const slug = activeBook?.slug ?? '';
     const q = sidebarQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        getLocalizedBookChapterName(slug, c.n, c.name, 'en', enSectionsMap)
+          .toLowerCase()
+          .includes(q) ||
         String(c.n).includes(q) ||
         toBnDigits(c.n).includes(q)
     );
-  }, [activeBook, sidebarQuery]);
+  }, [activeBook, sidebarQuery, enSectionsMap]);
+
+  const filteredBookTableChapters = useMemo(() => {
+    const list = activeBook?.chapters ?? [];
+    const slug = activeBook?.slug ?? '';
+    const q = bookChapterTableQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        getLocalizedBookChapterName(slug, c.n, c.name, 'en', enSectionsMap)
+          .toLowerCase()
+          .includes(q) ||
+        String(c.n).includes(q) ||
+        toBnDigits(c.n).includes(q)
+    );
+  }, [activeBook, bookChapterTableQuery, enSectionsMap]);
 
   const filteredSubjects = useMemo(() => {
     const q = sidebarQuery.trim().toLowerCase();
@@ -875,6 +1036,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     return list.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        getLocalizedSubjectChapterName(c.name, c.n, 'en').toLowerCase().includes(q) ||
         String(c.n).includes(q) ||
         toBnDigits(c.n).includes(q)
     );
@@ -887,6 +1049,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     return list.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        getLocalizedSubjectChapterName(c.name, c.n, 'en').toLowerCase().includes(q) ||
         String(c.n).includes(q) ||
         toBnDigits(c.n).includes(q)
     );
@@ -916,31 +1079,38 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     const key = `${h.bookSlug}:${h.number}`;
     const isBm = bookmarkKeys.has(key);
     const isExplOpen = !!expandedExpl[key];
+    const isBnFallbackOpen = !!showBnFallback[key];
+    const hasEnEd = hasEnglishHadithEdition(h.bookSlug);
+    const enState = enEntries[key];
+    const enEntry = enState && enState !== 'loading' ? enState : null;
+    const isEnLoading = !isBn && hasEnEd && enState === 'loading';
     const showSectionHeader =
       mode === 'books' && h.section && h.sectionKey && h.sectionKey !== prevSectionKey;
 
     return (
       <React.Fragment key={`${key}-${h.sectionKey}`}>
-        {/* Bab / Section Header (Matches screenshot 1!) */}
-        {showSectionHeader && h.section && (
+        {/* Bab / Section Header (never leak Bengali headings in English mode) */}
+        {showSectionHeader && h.section && (isBn || h.section.prefaceArabic) && (
           <div className="pt-4 pb-2 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0 mt-0.5">
-                <BookOpen className="w-4.5 h-4.5" />
+            {isBn && (h.section.label || h.section.title) && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0 mt-0.5">
+                  <BookOpen className="w-4.5 h-4.5" />
+                </div>
+                <div className={`space-y-0.5 ${uiFont}`}>
+                  {h.section.label && (
+                    <p className={`text-sm font-medium ${dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/70'}`}>
+                      {h.section.label}
+                    </p>
+                  )}
+                  {h.section.title && (
+                    <h3 className={`text-[16px] sm:text-[17px] font-bold ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}>
+                      {h.section.title}
+                    </h3>
+                  )}
+                </div>
               </div>
-              <div className="space-y-0.5 font-bengali">
-                {h.section.label && (
-                  <p className={`text-sm font-medium ${dark ? 'text-[#a8b3aa]' : 'text-[#052e24]/70'}`}>
-                    {h.section.label}
-                  </p>
-                )}
-                {h.section.title && (
-                  <h3 className={`text-[16px] sm:text-[17px] font-bold ${dark ? 'text-[#f5f2ea]' : 'text-[#052e24]'}`}>
-                    {h.section.title}
-                  </h3>
-                )}
-              </div>
-            </div>
+            )}
 
             {h.section.prefaceArabic && (
               <p
@@ -955,7 +1125,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               </p>
             )}
 
-            {h.section.prefaceBangla && (
+            {isBn && h.section.prefaceBangla && (
               <p
                 className={`font-bengali text-[14.5px] sm:text-[15px] leading-relaxed px-1 ${
                   dark ? 'text-[#9aa59a]' : 'text-[#44544a]'
@@ -974,15 +1144,15 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
         >
           {/* Top bar: Book + Number on left | Grade badge + Bookmark + Copy + Share on right */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center flex-wrap gap-2 font-bengali">
+            <div className={`flex items-center flex-wrap gap-2 ${uiFont}`}>
               <BookOpen className="w-4 h-4 text-[#22c55e]" />
               <span className="text-[15px] font-bold text-[#22c55e]">
-                {h.bookBn} · {formatHadithNum(h.number, h.displayNumber)}
+                {getBookLabel({ bn: h.bookBn, en: h.bookEn })} · {formatHadithNum(h.number, h.displayNumber, uiLang)}
               </span>
               {WEAK_BOOK_SLUGS.has(h.bookSlug) && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   <AlertTriangle className="w-3 h-3" />
-                  দুর্বল/জাল সংকলন
+                  {t('hadith.weakCollection')}
                 </span>
               )}
             </div>
@@ -990,20 +1160,20 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             <div className="flex items-center gap-1.5 sm:gap-2">
               {h.grade && (
                 <span
-                  className={`px-3 py-1 rounded-lg border text-xs font-bold font-bengali ${getGradeBadgeClass(
+                  className={`px-3 py-1 rounded-lg border text-xs font-bold ${uiFont} ${getGradeBadgeClass(
                     h.grade,
                     dark
                   )}`}
                 >
-                  {h.grade}
+                  {getGradeLabel(h.grade)}
                 </span>
               )}
 
               <button
                 type="button"
                 onClick={() => toggleBookmark(h)}
-                aria-label={isBm ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন'}
-                title={isBm ? 'বুকমার্ক সরান' : 'বুকমার্ক করুন'}
+                aria-label={isBm ? t('hadith.bookmarkRemove') : t('hadith.bookmarkAdd')}
+                title={isBm ? t('hadith.bookmarkRemove') : t('hadith.bookmarkAdd')}
                 className={`w-9 h-9 sm:w-10 sm:h-10 xl:w-8 xl:h-8 rounded-xl xl:rounded-lg flex items-center justify-center transition cursor-pointer ${
                   isBm
                     ? 'text-[#22c55e]'
@@ -1022,8 +1192,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               <button
                 type="button"
                 onClick={() => copyHadith(h)}
-                aria-label="হাদিস কপি করুন"
-                title="হাদিস কপি করুন"
+                aria-label={t('hadith.copyAria')}
+                title={t('hadith.copyAria')}
                 className={`w-9 h-9 sm:w-10 sm:h-10 xl:w-8 xl:h-8 rounded-xl xl:rounded-lg flex items-center justify-center transition cursor-pointer ${
                   dark
                     ? 'text-white/55 hover:text-white hover:bg-white/10'
@@ -1040,8 +1210,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               <button
                 type="button"
                 onClick={() => shareHadith(h)}
-                aria-label={uiLang === 'bn' ? 'হাদিস শেয়ার করুন' : 'Share hadith'}
-                title={uiLang === 'bn' ? 'হাদিস শেয়ার করুন' : 'Share hadith'}
+                aria-label={t('hadith.shareAria')}
+                title={t('hadith.shareAria')}
                 className={`w-9 h-9 sm:w-10 sm:h-10 xl:w-8 xl:h-8 rounded-xl xl:rounded-lg flex items-center justify-center transition cursor-pointer ${
                   dark
                     ? 'text-white/55 hover:text-white hover:bg-white/10'
@@ -1053,7 +1223,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             </div>
           </div>
 
-          {/* Full vowelled Arabic text */}
+          {/* Full vowelled Arabic text — ALWAYS untouched regardless of UI language */}
           {h.arabic && (
             <p
               dir="rtl"
@@ -1072,27 +1242,129 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             </p>
           )}
 
-          {/* Narrator line in emerald + Bangla translation */}
-          <div className="space-y-2.5 font-bengali">
-            {h.narrator && (
-              <p className={`text-[15.5px] sm:text-[16px] font-bold ${dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'}`}>
-                {h.narrator}
+          {/* Translation Body: Bengali in BN mode, Verified English edition in EN mode */}
+          {isBn ? (
+            <div className="space-y-2.5 font-bengali">
+              {h.narrator && (
+                <p className={`text-[15.5px] sm:text-[16px] font-bold ${dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'}`}>
+                  {h.narrator}
+                </p>
+              )}
+              <p
+                style={{ fontSize: `${banglaSize}px` }}
+                className={`leading-[1.9] whitespace-pre-line ${
+                  dark ? 'text-[#e5e7eb]' : 'text-[#1c2b22]'
+                }`}
+              >
+                {h.bangla}
               </p>
-            )}
-            <p
-              style={{ fontSize: `${banglaSize}px` }}
-              className={`leading-[1.9] whitespace-pre-line ${
-                dark ? 'text-[#e5e7eb]' : 'text-[#1c2b22]'
-              }`}
-            >
-              {h.bangla}
-            </p>
-          </div>
+            </div>
+          ) : (
+            <div className="space-y-3 font-sans">
+              {isEnLoading ? (
+                <div className="flex items-center gap-2 text-xs opacity-70 py-1">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#22c55e]" />
+                  <span>{t('hadith.englishLoading')}</span>
+                </div>
+              ) : enEntry ? (
+                (() => {
+                  const split = splitEnglishNarrator(enEntry.text);
+                  return (
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        {split.narrator && (
+                          <p
+                            className={`text-[15px] sm:text-[15.5px] font-bold ${
+                              dark ? 'text-[#4ade80]' : 'text-[#15803d]'
+                            }`}
+                          >
+                            {split.narrator}
+                          </p>
+                        )}
+                        <p
+                          style={{ fontSize: `${banglaSize}px` }}
+                          className={`leading-[1.82] whitespace-pre-line ${
+                            dark ? 'text-[#e5e7eb]' : 'text-[#1c2b22]'
+                          }`}
+                        >
+                          {split.body}
+                        </p>
+                      </div>
+                      <div
+                        className={`rounded-xl border px-4 py-3 text-xs sm:text-[13px] leading-relaxed space-y-1 ${subtleBox}`}
+                      >
+                        <p>
+                          <span className="font-semibold">Reference :</span>{' '}
+                          {getBookLabel({ bn: h.bookBn, en: h.bookEn })} {h.number}
+                        </p>
+                        {enEntry.reference?.book && enEntry.reference?.hadith && (
+                          <p className="opacity-85">
+                            <span className="font-semibold">In-book reference :</span>{' '}
+                            Book {enEntry.reference.book}, Hadith {enEntry.reference.hadith}
+                          </p>
+                        )}
+                        {enEntry.grades.length > 0 && (
+                          <p className="opacity-85">
+                            {enEntry.grades.map((g) => `${g.name}: ${g.grade}`).join(' · ')}
+                          </p>
+                        )}
+                        <p className="text-[11px] opacity-65 pt-0.5">
+                          {t('hadith.englishSourceNote', {
+                            source: `${enEntry.sourceLabel} · ${enEntry.translator}`,
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="space-y-2.5">
+                  <div
+                    className={`rounded-xl border border-amber-500/35 bg-amber-500/8 px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                      dark ? 'text-amber-200' : 'text-amber-900'
+                    }`}
+                  >
+                    {hasEnEd ? t('hadith.englishUnavailable') : t('hadith.englishBookUnavailable')}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowBnFallback((prev) => ({ ...prev, [key]: !prev[key] }))
+                    }
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                      isBnFallbackOpen
+                        ? 'bg-[#0b4635] text-[#f0d99a] border-[#0b4635]'
+                        : subtleBox
+                    }`}
+                  >
+                    {isBnFallbackOpen
+                      ? t('hadith.hideBengaliFallback')
+                      : t('hadith.viewBengaliFallback')}
+                  </button>
+                  {isBnFallbackOpen && (
+                    <div className={`rounded-xl border p-4 space-y-2 font-bengali ${subtleBox}`}>
+                      {h.narrator && (
+                        <p className={`text-[15px] font-bold ${dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'}`}>
+                          {h.narrator}
+                        </p>
+                      )}
+                      <p
+                        style={{ fontSize: `${banglaSize}px` }}
+                        className="leading-[1.85] whitespace-pre-line"
+                      >
+                        {h.bangla}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
-          {/* Reference / Takhrīj footer box (Matches screenshot 1!) */}
+          {/* Reference / Takhrīj footer box & Explanation (Sharh) */}
           {(h.reference || h.explanation) && (
             <div className="space-y-2.5">
-              {h.reference && (
+              {isBn && h.reference && (
                 <div
                   className={`rounded-xl border px-4 py-3 text-sm font-bengali leading-relaxed ${subtleBox}`}
                 >
@@ -1101,32 +1373,66 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               )}
 
               {h.explanation && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedExpl((prev) => ({ ...prev, [key]: !prev[key] }))
-                    }
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold font-bengali px-3 py-1.5 rounded-lg border transition cursor-pointer ${
-                      isExplOpen
-                        ? 'bg-[#16a34a] text-white border-[#16a34a]'
-                        : dark
-                        ? 'bg-white/5 text-emerald-300 border-white/10 hover:bg-white/10'
-                        : 'bg-[#ebf5ee] text-[#15803d] border-[#15803d]/20 hover:bg-[#dcfce7]'
-                    }`}
-                  >
-                    <MessageSquareText className="w-3.5 h-3.5" />
-                    {isExplOpen ? 'ব্যাখ্যা বন্ধ করুন' : 'হাদিসের ব্যাখ্যা দেখুন'}
-                  </button>
-
-                  {isExplOpen && (
-                    <div
-                      className={`mt-2.5 rounded-xl border p-4 font-bengali text-[15px] leading-[1.85] whitespace-pre-line ${subtleBox}`}
+                isBn ? (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedExpl((prev) => ({ ...prev, [key]: !prev[key] }))
+                      }
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold font-bengali px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                        isExplOpen
+                          ? 'bg-[#16a34a] text-white border-[#16a34a]'
+                          : dark
+                          ? 'bg-white/5 text-emerald-300 border-white/10 hover:bg-white/10'
+                          : 'bg-[#ebf5ee] text-[#15803d] border-[#15803d]/20 hover:bg-[#dcfce7]'
+                      }`}
                     >
-                      {h.explanation}
-                    </div>
-                  )}
-                </div>
+                      <MessageSquareText className="w-3.5 h-3.5" />
+                      {isExplOpen ? t('hadith.hideExplanation') : t('hadith.showExplanation')}
+                    </button>
+
+                    {isExplOpen && (
+                      <div
+                        className={`mt-2.5 rounded-xl border p-4 font-bengali text-[15px] leading-[1.85] whitespace-pre-line ${subtleBox}`}
+                      >
+                        {h.explanation}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs opacity-70 font-sans italic">
+                      {t('hadith.englishExplanationUnavailable')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedExpl((prev) => ({ ...prev, [key]: !prev[key] }))
+                      }
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold font-sans px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                        isExplOpen
+                          ? 'bg-[#0b4635] text-[#f0d99a] border-[#0b4635]'
+                          : dark
+                          ? 'bg-white/5 text-emerald-300 border-white/10 hover:bg-white/10'
+                          : 'bg-[#ebf5ee] text-[#15803d] border-[#15803d]/20 hover:bg-[#dcfce7]'
+                      }`}
+                    >
+                      <MessageSquareText className="w-3.5 h-3.5" />
+                      {isExplOpen
+                        ? t('hadith.hideBengaliExplanation')
+                        : t('hadith.viewBengaliExplanation')}
+                    </button>
+
+                    {isExplOpen && (
+                      <div
+                        className={`mt-2 rounded-xl border p-4 font-bengali text-[15px] leading-[1.85] whitespace-pre-line ${subtleBox}`}
+                      >
+                        {h.explanation}
+                      </div>
+                    )}
+                  </div>
+                )
               )}
             </div>
           )}
@@ -1137,12 +1443,12 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
   const renderSidebarContent = (showCloseBtn = false) => (
     <div className="flex flex-col h-full">
-      {/* Top pill toggle inside sidebar (বই/অধ্যায় OR বিষয়/অধ্যায়) */}
+      {/* Top pill toggle inside sidebar */}
       <div className="p-3.5 space-y-3 border-b border-current/8">
         {showCloseBtn && (
-          <div className="flex items-center justify-between font-bengali">
+          <div className={`flex items-center justify-between ${uiFont}`}>
             <span className="text-sm font-bold">
-              {mode === 'subjects' ? 'বিষয়ভিত্তিক সূচি' : 'হাদিস সূচি'}
+              {mode === 'subjects' ? t('hadith.subjectIndex') : t('hadith.index')}
             </span>
             <button
               type="button"
@@ -1150,7 +1456,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               className={`p-1.5 rounded-lg border cursor-pointer ${
                 dark ? 'border-white/15 bg-white/5' : 'border-[#052e24]/15 bg-[#f4f3ee]'
               }`}
-              aria-label="Close directory"
+              aria-label={t('hadith.closeDirectory')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -1167,7 +1473,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               setSidebarTab('primary');
               setSidebarQuery('');
             }}
-            className={`py-1.5 rounded-full text-sm font-semibold font-bengali transition cursor-pointer ${
+            className={`py-1.5 rounded-full text-sm font-semibold ${uiFont} transition cursor-pointer ${
               sidebarTab === 'primary'
                 ? dark
                   ? 'bg-[#1d221d] text-white shadow'
@@ -1175,7 +1481,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            {mode === 'subjects' ? 'বিষয়' : 'বই'}
+            {mode === 'subjects' ? t('hadith.subjectTab') : t('hadith.bookTab')}
           </button>
           <button
             type="button"
@@ -1183,7 +1489,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               setSidebarTab('chapters');
               setSidebarQuery('');
             }}
-            className={`py-1.5 rounded-full text-sm font-semibold font-bengali transition cursor-pointer ${
+            className={`py-1.5 rounded-full text-sm font-semibold ${uiFont} transition cursor-pointer ${
               sidebarTab === 'chapters'
                 ? dark
                   ? 'bg-[#1d221d] text-white shadow'
@@ -1191,7 +1497,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                 : 'opacity-65 hover:opacity-100'
             }`}
           >
-            অধ্যায়
+            {t('hadith.chapterTab')}
           </button>
         </div>
 
@@ -1205,11 +1511,11 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             placeholder={
               sidebarTab === 'primary'
                 ? mode === 'subjects'
-                  ? 'বিষয় সার্চ করুন'
-                  : 'বই সার্চ করুন'
-                : 'অধ্যায় সার্চ করুন'
+                  ? t('hadith.searchSubjectPlaceholder')
+                  : t('hadith.searchOnlyBookPlaceholder')
+                : t('hadith.searchChapterPlaceholder')
             }
-            className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm font-bengali outline-none transition ${
+            className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm ${uiFont} outline-none transition ${
               dark
                 ? 'bg-[#090c09] border-white/10 focus:border-[#22c55e] text-white placeholder:text-white/40'
                 : 'bg-[#f6f6f2] border-[#052e24]/12 focus:border-[#15803d] placeholder:text-[#4b5e53]/60'
@@ -1219,7 +1525,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
       </div>
 
       {/* Scrollable Directory List */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 font-bengali">
+      <div className={`flex-1 overflow-y-auto p-2.5 space-y-1.5 ${uiFont}`}>
         {mode !== 'subjects' && sidebarTab === 'primary' &&
           filteredBooks.map((b, idx) => {
             const active = b.slug === selectedBookSlug && mode === 'books';
@@ -1231,6 +1537,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                   setSelectedBookSlug(b.slug);
                   setSelectedBookChapter(b.chapters[0]?.n ?? 1);
                   setShowBooksOverview(false);
+                  setShowBookChaptersTable(true);
+                  setBookChapterTableQuery('');
                   setPage(1);
                   setMode('books');
                   setSidebarTab('chapters');
@@ -1253,14 +1561,17 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       : 'bg-[#e7efe9] text-[#155d37]'
                   }`}
                 >
-                  {pad2Bn(idx + 1)}
+                  {fPad(idx + 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold truncate">{b.bn}</p>
+                  <p className="text-sm font-semibold truncate">{getBookLabel(b)}</p>
                   <p className="text-[11px] opacity-60 flex items-center gap-1.5">
-                    <span>মোট হাদিস {formatBnNum(b.total)}</span>
+                    <span>{t('hadith.totalHadiths', { count: fNum(b.total) })}</span>
                     {WEAK_BOOK_SLUGS.has(b.slug) && (
-                      <span className="text-amber-600 dark:text-amber-400">· সতর্কতা</span>
+                      <span className="text-amber-600 dark:text-amber-400">· {t('hadith.warning')}</span>
+                    )}
+                    {!isBn && hasEnglishHadithEdition(b.slug) && (
+                      <span className="text-[#16a34a] font-semibold">· {t('hadith.englishBadge')}</span>
                     )}
                   </p>
                 </div>
@@ -1278,6 +1589,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                 onClick={() => {
                   setSelectedBookChapter(c.n);
                   setShowBooksOverview(false);
+                  setShowBookChaptersTable(false);
                   setPage(1);
                   setMode('books');
                   setSidebarOpenMobile(false);
@@ -1298,12 +1610,14 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       : 'bg-[#e7efe9] text-[#155d37]'
                   }`}
                 >
-                  {toBnDigits(c.n)}
+                  {fDigits(c.n)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{c.name}</p>
+                  <p className="text-sm font-semibold truncate">
+                    {activeBook ? getBookChapterLabel(activeBook.slug, c) : c.name}
+                  </p>
                   <p className="text-[11px] opacity-60">
-                    হাদিস রেঞ্জ: {formatChapterRange(c)}
+                    {t('hadith.hadithRange', { range: getBookRangeText(c) })}
                   </p>
                 </div>
               </button>
@@ -1339,12 +1653,12 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       : 'bg-[#e7efe9] text-[#155d37]'
                   }`}
                 >
-                  {pad2Bn(idx + 1)}
+                  {fPad(idx + 1)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{s.bn}</p>
+                  <p className="text-sm font-semibold truncate">{getSubjectLabel(s)}</p>
                   <p className="text-[11px] opacity-60">
-                    মোট হাদিস {formatBnNum(s.total)}
+                    {t('hadith.totalHadiths', { count: fNum(s.total) })}
                   </p>
                 </div>
               </button>
@@ -1379,12 +1693,12 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       : 'bg-[#e7efe9] text-[#155d37]'
                   }`}
                 >
-                  {pad2Bn(c.n)}
+                  {fPad(c.n)}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">{c.name}</p>
+                  <p className="text-sm font-semibold truncate">{getSubjectChapterLabel(c)}</p>
                   <p className="text-[11px] opacity-60">
-                    মোট হাদিস {toBnDigits(c.count)}
+                    {t('hadith.totalHadiths', { count: fDigits(c.count) })}
                   </p>
                 </div>
               </button>
@@ -1398,8 +1712,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
     return (
       <div className={`rounded-2xl border p-14 flex flex-col items-center gap-3 ${cardBg}`}>
         <Loader2 className="w-8 h-8 animate-spin text-[#d6b36a]" />
-        <p className="text-sm font-bengali opacity-75">
-          {uiLang === 'bn' ? 'হাদিস লাইব্রেরি লোড হচ্ছে...' : 'Loading Hadith library...'}
+        <p className={`text-sm ${uiFont} opacity-75`}>
+          {t('hadith.loadingLibrary')}
         </p>
       </div>
     );
@@ -1417,37 +1731,39 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
   return (
     <div className={`-mx-3 sm:-mx-5 lg:-mx-6 xl:-mx-8 -my-5 sm:-my-7 lg:-my-8 min-h-[calc(100vh-4rem)] ${shellBg}`}>
-      {/* Top Mode & Search Bar (clears portrait tablet 44px sub-nav cleanly) */}
+      {/* Top Mode & Search Bar */}
       <div
         className={`sticky top-14 md:top-[6.75rem] lg:top-16 z-20 border-b backdrop-blur-md ${
           dark ? 'bg-[#080f0d]/95 border-[#d6b36a]/20' : 'bg-white/95 border-[#052e24]/10'
         }`}
       >
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 flex-wrap font-bengali">
+          <div className={`flex items-center gap-2 flex-wrap ${uiFont}`}>
             <button
               type="button"
               onClick={() => setSidebarOpenMobile(true)}
               className={`lg:hidden min-w-[44px] h-11 px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer text-xs font-semibold ${
                 dark ? 'border-white/15 bg-white/5 text-[#f0d99a]' : 'border-[#052e24]/15 bg-[#f4f3ee] text-[#052e24]'
               }`}
-              aria-label="Open directory"
+              aria-label={t('hadith.openDirectory')}
             >
               <Menu className="w-4 h-4" />
-              <span className="hidden sm:inline">{uiLang === 'bn' ? 'সূচি' : 'Index'}</span>
+              <span className="hidden sm:inline">{t('hadith.indexLabel')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSidebarCollapsedDesktop((v) => !v)}
-              title={sidebarCollapsedDesktop ? 'সূচি দেখান' : 'সূচি লুকান'}
+              title={sidebarCollapsedDesktop ? t('hadith.showIndex') : t('hadith.hideIndex')}
               className={`hidden lg:inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition ${
                 dark ? 'border-white/15 bg-white/5 hover:bg-white/10 text-[#f0d99a]' : 'border-[#052e24]/15 bg-[#f4f3ee] hover:bg-[#e7efe9] text-[#052e24]'
               }`}
-              aria-label={sidebarCollapsedDesktop ? 'Show chapter sidebar' : 'Hide chapter sidebar'}
+              aria-label={sidebarCollapsedDesktop ? t('hadith.showIndex') : t('hadith.hideIndex')}
             >
               <Menu className="w-4 h-4" />
-              <span className="hidden xl:inline">{sidebarCollapsedDesktop ? (uiLang === 'bn' ? 'সূচি দেখান' : 'Show Index') : (uiLang === 'bn' ? 'সূচি' : 'Index')}</span>
+              <span className="hidden xl:inline">
+                {sidebarCollapsedDesktop ? t('hadith.showIndex') : t('hadith.indexLabel')}
+              </span>
             </button>
 
             <button
@@ -1468,7 +1784,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              হাদিস গ্রন্থ ({toBnDigits(books.length)})
+              {t('hadith.books')} ({fDigits(books.length)})
             </button>
 
             <button
@@ -1488,7 +1804,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               }`}
             >
               <Layers className="w-4 h-4" />
-              বিষয়ভিত্তিক ({toBnDigits(subjects.length)})
+              {t('hadith.subjects')} ({fDigits(subjects.length)})
             </button>
 
             <button
@@ -1503,20 +1819,20 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               }`}
             >
               <Bookmark className="w-4 h-4" />
-              বুকমার্ক ({toBnDigits(bookmarks.length)})
+              {t('common.bookmarks')} ({fDigits(bookmarks.length)})
             </button>
             {onOpenOfflineCenter && (
               <button
                 type="button"
                 onClick={onOpenOfflineCenter}
-                title={uiLang === 'bn' ? 'সব হাদীস অফলাইনে সেভ করুন' : 'Save all Hadith offline'}
+                title={t('hadith.offlineSaveTitle')}
                 className={`inline-flex items-center gap-1.5 min-h-[40px] lg:min-h-[36px] px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                   dark
                     ? 'bg-[#d6b36a]/15 border-[#d6b36a]/40 text-[#f0d99a] hover:bg-[#d6b36a]/25'
                     : 'bg-[#f8f3e4] border-[#c9a227]/60 text-[#052e24] hover:bg-[#efe4c3]'
                 }`}
               >
-                <span>{uiLang === 'bn' ? 'অফলাইন সেভ' : 'Offline'}</span>
+                <span>{t('hadith.offlineSave')}</span>
               </button>
             )}
           </div>
@@ -1527,32 +1843,33 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               e.preventDefault();
               runSearch();
             }}
-            className="flex items-center gap-1.5 w-full sm:w-auto"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto"
           >
             <select
+              aria-label={t('hadith.allBooksOption')}
               value={searchBookScope}
               onChange={(e) => setSearchBookScope(e.target.value)}
-              className={`hidden sm:block rounded-lg border px-2 py-1.5 text-xs font-bengali outline-none ${
+              className={`max-w-[140px] sm:max-w-[180px] min-h-[40px] lg:min-h-[36px] rounded-lg border px-2 py-1.5 text-xs ${uiFont} outline-none cursor-pointer ${
                 dark
                   ? 'bg-[#141914] border-white/12 text-white'
                   : 'bg-[#f4f3ee] border-[#052e24]/15 text-[#1a2e22]'
               }`}
             >
-              <option value="all">সব গ্রন্থ</option>
+              <option value="all">{t('hadith.allBooksOption')}</option>
               {books.map((b) => (
                 <option key={b.slug} value={b.slug}>
-                  {b.bn}
+                  {getBookLabel(b)}
                 </option>
               ))}
             </select>
-            <div className="relative flex-1 sm:w-64">
+            <div className="relative flex-1 min-w-[140px] sm:w-64">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-45" />
               <input
                 type="text"
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder={`সার্চ (${formatBnNum(totalHadiths)} হাদিস)...`}
-                className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bengali outline-none ${
+                placeholder={t('hadith.searchPlaceholder', { count: fNum(totalHadiths) })}
+                className={`w-full min-h-[40px] lg:min-h-[36px] pl-8 pr-3 py-1.5 rounded-lg border text-xs sm:text-sm ${uiFont} outline-none ${
                   dark
                     ? 'bg-[#141914] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
                     : 'bg-[#f4f3ee] border-[#052e24]/15 focus:border-[#15803d]'
@@ -1561,9 +1878,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             </div>
             <button
               type="submit"
-              className="min-h-[40px] lg:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold font-bengali cursor-pointer shrink-0"
+              className={`min-h-[40px] lg:min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold ${uiFont} cursor-pointer shrink-0`}
             >
-              খুঁজুন
+              {t('hadith.searchAction')}
             </button>
           </form>
         </div>
@@ -1596,8 +1913,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
         {/* Right Main Content Column */}
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 xl:px-10 py-6 pb-28">
           <div className="max-w-[900px] mx-auto space-y-5">
-          {/* Breadcrumbs (Matches both screenshots!) */}
-          <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-bengali opacity-75 flex-wrap">
+          {/* Breadcrumbs */}
+          <nav className={`flex items-center gap-1.5 text-xs sm:text-sm ${uiFont} opacity-75 flex-wrap`}>
             <button
               type="button"
               onClick={() => {
@@ -1609,29 +1926,34 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               className="inline-flex items-center gap-1 text-[#22c55e] hover:underline cursor-pointer"
             >
               <Home className="w-3.5 h-3.5" />
-              সব গ্রন্থ
+              {t('hadith.allBooksOption')}
             </button>
             <ChevronRight className="w-3.5 h-3.5 opacity-50" />
             {mode === 'books' && !showBooksOverview && activeBook && (
               <>
                 <button
                   type="button"
-                  onClick={() => setSidebarTab('primary')}
+                  onClick={() => {
+                    setShowBookChaptersTable(true);
+                    setSidebarTab('primary');
+                  }}
                   className="hover:underline cursor-pointer"
                 >
-                  {activeBook.bn}
+                  {getBookLabel(activeBook)}
                 </button>
-                {activeBookChapterMeta && (
+                {!showBookChaptersTable && activeBookChapterMeta && (
                   <>
                     <ChevronRight className="w-3.5 h-3.5 opacity-50" />
-                    <span className="font-semibold opacity-100">{activeBookChapterMeta.name}</span>
+                    <span className="font-semibold opacity-100">
+                      {getBookChapterLabel(activeBook.slug, activeBookChapterMeta)}
+                    </span>
                   </>
                 )}
               </>
             )}
             {mode === 'books' && showBooksOverview && (
               <span className="font-semibold opacity-100">
-                হাদিস গ্রন্থ ({toBnDigits(books.length)})
+                {t('hadith.books')} ({fDigits(books.length)})
               </span>
             )}
             {mode === 'subjects' && activeSubject && (
@@ -1641,7 +1963,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                   onClick={() => setSelectedSubjectChapter(null)}
                   className="hover:underline cursor-pointer"
                 >
-                  বিষয়ভিত্তিক
+                  {t('hadith.subjects')}
                 </button>
                 <ChevronRight className="w-3.5 h-3.5 opacity-50" />
                 <button
@@ -1649,32 +1971,34 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                   onClick={() => setSelectedSubjectChapter(null)}
                   className="hover:underline cursor-pointer"
                 >
-                  {activeSubject.bn}
+                  {getSubjectLabel(activeSubject)}
                 </button>
                 {activeSubjectChapterMeta && (
                   <>
                     <ChevronRight className="w-3.5 h-3.5 opacity-50" />
                     <span className="font-semibold opacity-100">
-                      {activeSubjectChapterMeta.name}
+                      {getSubjectChapterLabel(activeSubjectChapterMeta)}
                     </span>
                   </>
                 )}
               </>
             )}
-            {mode === 'bookmarks' && <span>সংরক্ষিত হাদিস</span>}
-            {mode === 'search' && <span>অনুসন্ধান: “{searchSubmitted}”</span>}
+            {mode === 'bookmarks' && <span>{t('hadith.bookmarks')}</span>}
+            {mode === 'search' && (
+              <span>{t('hadith.searchQueryCrumb', { query: searchSubmitted })}</span>
+            )}
           </nav>
 
           {/* ========== MODE: ALL HADITH BOOKS OVERVIEW (25 Books) ========== */}
           {mode === 'books' && showBooksOverview && (
-            <div className="space-y-4 font-bengali">
+            <div className={`space-y-4 ${uiFont}`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold">
-                    সকল হাদিস গ্রন্থ ({toBnDigits(books.length)})
+                    {t('hadith.allBooks')} ({fDigits(books.length)})
                   </h2>
                   <p className="text-xs opacity-65 mt-0.5">
-                    মোট সংরক্ষিত হাদিস {formatBnNum(totalHadiths)}টি
+                    {t('hadith.totalStored', { count: fNum(totalHadiths) })}
                   </p>
                 </div>
                 <div className="relative sm:w-64">
@@ -1683,7 +2007,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     type="text"
                     value={booksOverviewQuery}
                     onChange={(e) => setBooksOverviewQuery(e.target.value)}
-                    placeholder="গ্রন্থ সার্চ করুন..."
+                    placeholder={t('hadith.searchBookPlaceholder')}
                     className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
                       dark
                         ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
@@ -1696,6 +2020,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {filteredOverviewBooks.map((b, idx) => {
                   const isWeak = WEAK_BOOK_SLUGS.has(b.slug);
+                  const hasEn = hasEnglishHadithEdition(b.slug);
                   return (
                     <button
                       key={b.slug}
@@ -1704,6 +2029,8 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                         setSelectedBookSlug(b.slug);
                         setSelectedBookChapter(b.chapters[0]?.n ?? 1);
                         setShowBooksOverview(false);
+                        setShowBookChaptersTable(true);
+                        setBookChapterTableQuery('');
                         setSidebarTab('chapters');
                         setPage(1);
                         setShowBookIntro(false);
@@ -1718,22 +2045,29 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                             : 'bg-[#16a34a]/15 text-[#22c55e]'
                         }`}
                       >
-                        {pad2Bn(idx + 1)}
+                        {fPad(idx + 1)}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="text-[15px] font-bold leading-snug group-hover:text-[#22c55e] transition">
-                          {b.bn}
+                          {getBookLabel(b)}
                         </p>
-                        <p className="text-xs opacity-55 truncate">{b.en}</p>
+                        {isBn && b.en && (
+                          <p className="text-xs opacity-55 truncate">{b.en}</p>
+                        )}
                         <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] opacity-75">
-                          <span>হাদিস: {formatBnNum(b.total)}</span>
+                          <span>{t('hadith.hadithCount', { count: fNum(b.total) })}</span>
                           <span>·</span>
-                          <span>অধ্যায়: {toBnDigits(b.chapters.length)}</span>
+                          <span>{t('hadith.chapterCount', { count: fDigits(b.chapters.length) })}</span>
                         </div>
+                        {!isBn && hasEn && (
+                          <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#16a34a]/12 text-[#16a34a] border border-[#16a34a]/25">
+                            {t('hadith.englishBadge')}
+                          </span>
+                        )}
                         {isWeak && (
                           <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                             <AlertTriangle className="w-3 h-3" />
-                            দুর্বল/জাল হাদিস সংকলন
+                            {t('hadith.weakCollectionFull')}
                           </span>
                         )}
                       </div>
@@ -1743,27 +2077,127 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               </div>
               {filteredOverviewBooks.length === 0 && (
                 <div className={`rounded-2xl border p-10 text-center opacity-70 ${cardBg}`}>
-                  কোনো গ্রন্থ পাওয়া যায়নি।
+                  {t('hadith.noBookFound')}
                 </div>
               )}
             </div>
           )}
 
+          {/* ========== MODE: BOOK CHAPTERS TABLE (ihadis.com style) ========== */}
+          {mode === 'books' && !showBooksOverview && showBookChaptersTable && activeBook && (
+            <div className={`space-y-5 ${uiFont}`}>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-bold leading-snug">
+                      {getBookLabel(activeBook)}
+                    </h2>
+                    <p className="text-xs sm:text-sm opacity-65 mt-0.5 tabular-nums">
+                      {t('hadith.chapterCount', { count: fDigits(activeBook.chapters.length) })} ·{' '}
+                      {t('hadith.totalHadiths', { count: fNum(activeBook.total) })}
+                    </p>
+                  </div>
+                </div>
+                {getBookIntroText(activeBook) && (
+                  <p className="text-xs sm:text-sm leading-relaxed opacity-80">
+                    {getBookIntroText(activeBook)}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <h3 className="text-base sm:text-lg font-bold">
+                  {isBn
+                    ? `${getBookLabel(activeBook)}-এর সব অধ্যায়`
+                    : `${getBookLabel(activeBook)} Chapters`}
+                </h3>
+                <div className="relative sm:w-64">
+                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+                  <input
+                    type="text"
+                    value={bookChapterTableQuery}
+                    onChange={(e) => setBookChapterTableQuery(e.target.value)}
+                    placeholder={t('hadith.searchChapterPlaceholder')}
+                    className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
+                      dark
+                        ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
+                        : 'bg-white border-[#052e24]/15 focus:border-[#15803d]'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div className={`rounded-2xl border overflow-hidden shadow-xs ${cardBg}`}>
+                <div
+                  className={`grid grid-cols-12 px-3 sm:px-5 py-3 text-xs sm:text-sm font-bold ${
+                    dark ? 'bg-[#112412] text-[#4ade80]' : 'bg-[#ebf5ee] text-[#15803d]'
+                  }`}
+                >
+                  <span className="col-span-2">{t('hadith.chapterColNo')}</span>
+                  <span className="col-span-6 sm:col-span-7">{t('hadith.chapterColName')}</span>
+                  <span className="col-span-4 sm:col-span-3 text-right">
+                    {isBn ? 'হাদিস নম্বর' : 'Hadith Range'}
+                  </span>
+                </div>
+                <div className={`divide-y ${dark ? 'divide-white/8' : 'divide-[#0b4635]/8'}`}>
+                  {filteredBookTableChapters.map((c) => (
+                    <button
+                      key={c.n}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBookChapter(c.n);
+                        setShowBookChaptersTable(false);
+                        setPage(1);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`w-full min-h-[48px] grid grid-cols-12 items-center px-3 sm:px-5 py-3.5 text-left transition cursor-pointer ${
+                        dark ? 'hover:bg-white/5' : 'hover:bg-[#f4faf5]'
+                      }`}
+                    >
+                      <span className="col-span-2 text-sm opacity-75 tabular-nums">
+                        {fDigits(c.n)}
+                      </span>
+                      <span
+                        className={`col-span-6 sm:col-span-7 text-sm sm:text-[15px] font-semibold pr-2 ${
+                          dark ? 'text-[#86efac]' : 'text-[#155d37]'
+                        }`}
+                      >
+                        {getBookChapterLabel(activeBook.slug, c)}
+                      </span>
+                      <span className="col-span-4 sm:col-span-3 text-right text-xs sm:text-sm font-medium opacity-80 tabular-nums">
+                        {getBookRangeText(c)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ========== MODE: BOOKS READER ========== */}
-          {mode === 'books' && !showBooksOverview && activeBook && activeBookChapterMeta && (
+          {mode === 'books' && !showBooksOverview && !showBookChaptersTable && activeBook && activeBookChapterMeta && (
             <>
               {/* Chapter Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#16a34a]/15 text-[#22c55e] flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <div className="font-bengali">
+                  <button
+                    type="button"
+                    onClick={() => setShowBookChaptersTable(true)}
+                    title={t('hadith.backToChapters')}
+                    aria-label={t('hadith.backToChapters')}
+                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition ${cardBg}`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <div className={uiFont}>
                     <h2 className="text-lg sm:text-xl font-bold leading-snug">
-                      {activeBookChapterMeta.name}
+                      {getBookChapterLabel(activeBook.slug, activeBookChapterMeta)}
                     </h2>
-                    <p className="text-xs opacity-65">
-                      {activeBook.bn} · হাদিস {formatChapterRange(activeBookChapterMeta)}
+                    <p className="text-xs opacity-65 tabular-nums">
+                      {getBookLabel(activeBook)} · {t('hadith.hadithRangeInline', { range: getBookRangeText(activeBookChapterMeta) })}
                     </p>
                   </div>
                 </div>
@@ -1777,18 +2211,18 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                         type="text"
                         value={jumpHadithInput}
                         onChange={(e) => setJumpHadithInput(e.target.value)}
-                        placeholder={uiLang === 'bn' ? 'হাদিস নং...' : 'Hadith #...'}
-                        className="w-16 sm:w-20 bg-transparent text-xs font-bengali outline-none text-center placeholder:opacity-50"
+                        placeholder={t('hadith.jumpPlaceholder')}
+                        className={`w-16 sm:w-20 bg-transparent text-xs ${uiFont} outline-none text-center placeholder:opacity-50`}
                       />
                       <button
                         type="submit"
                         className="px-2 py-0.5 rounded-lg bg-[#16a34a] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#15803d]"
                       >
-                        {uiLang === 'bn' ? 'যান' : 'Go'}
+                        {t('hadith.jumpAction')}
                       </button>
                     </div>
                     {jumpMessage && (
-                      <div className="absolute top-full mt-1.5 right-0 z-30 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bengali bg-red-600 text-white shadow-lg animate-fade-in">
+                      <div className={`absolute top-full mt-1.5 right-0 z-30 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs ${uiFont} bg-red-600 text-white shadow-lg animate-fade-in`}>
                         {jumpMessage}
                       </div>
                     )}
@@ -1798,23 +2232,23 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                   <button
                     type="button"
                     onClick={() => setShowFontControl((v) => !v)}
-                    title={uiLang === 'bn' ? 'ফন্ট সাইজ পরিবর্তন' : 'Change font sizes'}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bengali font-medium cursor-pointer ${
+                    title={t('hadith.fontSizeTitle')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs ${uiFont} font-medium cursor-pointer ${
                       showFontControl ? 'border-[#22c55e] text-[#22c55e]' : subtleBox
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{uiLang === 'bn' ? 'ফন্ট সাইজ' : 'Font Size'}</span>
+                    <span className="hidden sm:inline">{t('hadith.fontSize')}</span>
                   </button>
 
-                  {activeBook.intro && (
+                  {getBookIntroText(activeBook) && (
                     <button
                       type="button"
                       onClick={() => setShowBookIntro((v) => !v)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bengali font-medium cursor-pointer ${subtleBox}`}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs ${uiFont} font-medium cursor-pointer ${subtleBox}`}
                     >
                       <Info className="w-3.5 h-3.5" />
-                      {showBookIntro ? 'পরিচিতি বন্ধ' : 'গ্রন্থ পরিচিতি'}
+                      {showBookIntro ? t('hadith.closeIntro') : t('hadith.bookIntro')}
                     </button>
                   )}
                 </div>
@@ -1822,9 +2256,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
               {/* Expandable Font Size Controls Bar */}
               {showFontControl && (
-                <div className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bengali ${cardBg}`}>
+                <div className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs ${uiFont} ${cardBg}`}>
                   <div className="flex items-center gap-2">
-                    <span className="opacity-75 font-semibold">আরবি ফন্ট:</span>
+                    <span className="opacity-75 font-semibold">{t('hadith.arabicFont')}</span>
                     <button
                       type="button"
                       onClick={() => updateArabicSize(-2)}
@@ -1843,7 +2277,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="opacity-75 font-semibold">অনুবাদ ফন্ট:</span>
+                    <span className="opacity-75 font-semibold">{t('hadith.translationFont')}</span>
                     <button
                       type="button"
                       onClick={() => updateBanglaSize(-1)}
@@ -1863,9 +2297,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                 </div>
               )}
 
-              {showBookIntro && activeBook.intro && (
-                <div className={`rounded-2xl border p-4 sm:p-5 text-sm font-bengali leading-relaxed ${cardBg}`}>
-                  {activeBook.intro}
+              {showBookIntro && getBookIntroText(activeBook) && (
+                <div className={`rounded-2xl border p-4 sm:p-5 text-sm ${uiFont} leading-relaxed ${cardBg}`}>
+                  {getBookIntroText(activeBook)}
                 </div>
               )}
 
@@ -1895,7 +2329,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               )}
 
               {feedError && !feedLoading && (
-                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
+                <div className={`rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm ${uiFont}`}>
                   <span>{feedError}</span>
                   <button
                     type="button"
@@ -1903,14 +2337,14 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    আবার চেষ্টা করুন
+                    {t('common.retry')}
                   </button>
                 </div>
               )}
 
               {!feedLoading && !feedError && items.length === 0 && (
-                <div className={`rounded-2xl border p-10 text-center text-sm font-bengali opacity-70 ${cardBg}`}>
-                  এই অধ্যায়ে কোনো হাদিস পাওয়া যায়নি।
+                <div className={`rounded-2xl border p-10 text-center text-sm ${uiFont} opacity-70 ${cardBg}`}>
+                  {t('hadith.noHadithInChapter')}
                 </div>
               )}
 
@@ -1924,7 +2358,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
               {/* Pagination */}
               {!feedLoading && totalPages > 1 && (
-                <div className="flex items-center justify-between gap-3 pt-2 font-bengali">
+                <div className={`flex items-center justify-between gap-3 pt-2 ${uiFont}`}>
                   <button
                     type="button"
                     disabled={page <= 1}
@@ -1935,10 +2369,10 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    পূর্ববর্তী পাতা
+                    {t('hadith.prevPage')}
                   </button>
                   <span className="text-xs opacity-70">
-                    পাতা {toBnDigits(page)} / {toBnDigits(totalPages)} ({formatBnNum(feedTotal)} হাদিস)
+                    {t('hadith.pageOf', { page: fDigits(page), total: fDigits(totalPages) })} ({t('hadith.totalHadiths', { count: fNum(feedTotal) })})
                   </span>
                   <button
                     type="button"
@@ -1949,7 +2383,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     }}
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
                   >
-                    পরবর্তী পাতা
+                    {t('hadith.nextPage')}
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -1957,17 +2391,17 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
             </>
           )}
 
-          {/* ========== MODE: SUBJECT-WISE TABLE VIEW (Screenshot 2!) ========== */}
+          {/* ========== MODE: SUBJECT-WISE TABLE VIEW ========== */}
           {mode === 'subjects' && activeSubject && selectedSubjectChapter === null && (
-            <div className="space-y-4 font-bengali">
+            <div className={`space-y-4 ${uiFont}`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold">
-                    {activeSubject.bn} - সব অধ্যায়
+                    {t('hadith.allChaptersHeading', { subject: getSubjectLabel(activeSubject) })}
                   </h2>
                   <p className="text-xs opacity-65 mt-0.5">
-                    মোট হাদিস {formatBnNum(activeSubject.total)} · অধ্যায়{' '}
-                    {toBnDigits(activeSubject.chapters.length)}টি
+                    {t('hadith.totalHadiths', { count: fNum(activeSubject.total) })} ·{' '}
+                    {t('hadith.chapterCountInline', { count: fDigits(activeSubject.chapters.length) })}
                   </p>
                 </div>
 
@@ -1977,7 +2411,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     type="text"
                     value={chapterTableQuery}
                     onChange={(e) => setChapterTableQuery(e.target.value)}
-                    placeholder="অধ্যায় সার্চ করুন"
+                    placeholder={t('hadith.searchChapterPlaceholder')}
                     className={`w-full pl-9 pr-3 py-2 rounded-full border text-sm outline-none ${
                       dark
                         ? 'bg-[#121612] border-white/12 focus:border-[#22c55e] text-white placeholder:text-white/40'
@@ -1995,9 +2429,9 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       : 'bg-[#ebf5ee] text-[#15803d]'
                   }`}
                 >
-                  <span className="col-span-2 sm:col-span-2">ক্রমিক নং</span>
-                  <span className="col-span-7 sm:col-span-8">অধ্যায়ের নাম</span>
-                  <span className="col-span-3 sm:col-span-2 text-right">মোট হাদিস</span>
+                  <span className="col-span-2 sm:col-span-2">{t('hadith.chapterColNo')}</span>
+                  <span className="col-span-7 sm:col-span-8">{t('hadith.chapterColName')}</span>
+                  <span className="col-span-3 sm:col-span-2 text-right">{t('hadith.chapterColCount')}</span>
                 </div>
 
                 <div className={`divide-y ${dark ? 'divide-white/8' : 'divide-[#0b4635]/8'}`}>
@@ -2015,17 +2449,17 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                       }`}
                     >
                       <span className="col-span-2 sm:col-span-2 text-sm opacity-75">
-                        {pad2Bn(c.n)}
+                        {fPad(c.n)}
                       </span>
                       <span
                         className={`col-span-7 sm:col-span-8 text-[15px] font-semibold pr-2 ${
                           dark ? 'text-[#86efac]' : 'text-[#155d37]'
                         }`}
                       >
-                        {c.name}
+                        {getSubjectChapterLabel(c)}
                       </span>
-                      <span className="col-span-3 sm:col-span-2 text-right text-sm font-medium opacity-80">
-                        {pad2Bn(c.count)}
+                      <span className="col-span-3 sm:col-span-2 text-right text-sm font-medium opacity-80 tabular-nums">
+                        {fPad(c.count)}
                       </span>
                     </button>
                   ))}
@@ -2038,25 +2472,78 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
           {mode === 'subjects' && activeSubject && selectedSubjectChapter !== null && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 font-bengali">
+                <div className={`flex items-center gap-3 ${uiFont}`}>
                   <button
                     type="button"
                     onClick={() => setSelectedSubjectChapter(null)}
                     className={`p-2 rounded-lg border cursor-pointer ${cardBg}`}
-                    title="সব অধ্যায়ে ফিরে যান"
+                    title={t('hadith.backToChapters')}
+                    aria-label={t('hadith.backToChapters')}
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold">
-                      {activeSubjectChapterMeta?.name ?? ''}
+                      {activeSubjectChapterMeta ? getSubjectChapterLabel(activeSubjectChapterMeta) : ''}
                     </h2>
                     <p className="text-xs opacity-65">
-                      {activeSubject.bn} · মোট {toBnDigits(feedTotal)}টি হাদিস
+                      {getSubjectLabel(activeSubject)} · {t('hadith.totalCountLabel', { count: fDigits(feedTotal) })}
                     </p>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFontControl((v) => !v)}
+                  title={t('hadith.fontSizeTitle')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs ${uiFont} font-medium cursor-pointer ${
+                    showFontControl ? 'border-[#22c55e] text-[#22c55e]' : subtleBox
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{t('hadith.fontSize')}</span>
+                </button>
               </div>
+
+              {showFontControl && (
+                <div className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs ${uiFont} ${cardBg}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="opacity-75 font-semibold">{t('hadith.arabicFont')}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateArabicSize(-2)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="tabular-nums px-1 font-semibold text-[#22c55e]">{arabicSize}px</span>
+                    <button
+                      type="button"
+                      onClick={() => updateArabicSize(2)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="opacity-75 font-semibold">{t('hadith.translationFont')}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateBanglaSize(-1)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="tabular-nums px-1 font-semibold text-[#22c55e]">{banglaSize}px</span>
+                    <button
+                      type="button"
+                      onClick={() => updateBanglaSize(1)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {feedLoading && (
                 <div className="space-y-4" aria-busy="true">
@@ -2083,7 +2570,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               )}
 
               {feedError && !feedLoading && (
-                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm font-bengali">
+                <div className={`rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 flex flex-wrap items-center justify-between gap-3 text-sm ${uiFont}`}>
                   <span>{feedError}</span>
                   <button
                     type="button"
@@ -2091,14 +2578,14 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-semibold cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    আবার চেষ্টা করুন
+                    {t('common.retry')}
                   </button>
                 </div>
               )}
 
               {!feedLoading && !feedError && items.length === 0 && (
-                <div className={`rounded-2xl border p-10 text-center text-sm font-bengali opacity-70 ${cardBg}`}>
-                  এই অধ্যায়ে কোনো হাদিস পাওয়া যায়নি।
+                <div className={`rounded-2xl border p-10 text-center text-sm ${uiFont} opacity-70 ${cardBg}`}>
+                  {t('hadith.noHadithInChapter')}
                 </div>
               )}
 
@@ -2107,7 +2594,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
               )}
 
               {!feedLoading && totalPages > 1 && (
-                <div className="flex items-center justify-between gap-3 pt-2 font-bengali">
+                <div className={`flex items-center justify-between gap-3 pt-2 ${uiFont}`}>
                   <button
                     type="button"
                     disabled={page <= 1}
@@ -2118,10 +2605,10 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    পূর্ববর্তী পাতা
+                    {t('hadith.prevPage')}
                   </button>
                   <span className="text-xs opacity-70">
-                    পাতা {toBnDigits(page)} / {toBnDigits(totalPages)}
+                    {t('hadith.pageOf', { page: fDigits(page), total: fDigits(totalPages) })}
                   </span>
                   <button
                     type="button"
@@ -2132,7 +2619,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
                     }}
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-sm font-medium disabled:opacity-35 cursor-pointer ${cardBg}`}
                   >
-                    পরবর্তী পাতা
+                    {t('hadith.nextPage')}
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -2143,26 +2630,26 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
           {/* ========== MODE: SEARCH RESULTS ========== */}
           {mode === 'search' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between font-bengali">
+              <div className={`flex items-center justify-between ${uiFont}`}>
                 <h2 className="text-lg font-bold">
-                  “{searchSubmitted}” এর ফলাফল ({formatBnNum(searchTotal)}টি মিল)
+                  {t('hadith.searchResultsFor', { query: searchSubmitted, count: fNum(searchTotal) })}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setMode('books')}
                   className="text-xs text-[#22c55e] hover:underline cursor-pointer"
                 >
-                  পাঠ্য পাতায় ফিরুন
+                  {t('hadith.backToReader')}
                 </button>
               </div>
               {searchLoading ? (
                 <div className={`rounded-2xl border p-12 flex flex-col items-center gap-3 ${cardBg}`}>
                   <Loader2 className="w-7 h-7 animate-spin text-[#22c55e]" />
-                  <p className="text-sm font-bengali opacity-70">অনুসন্ধান করা হচ্ছে...</p>
+                  <p className={`text-sm ${uiFont} opacity-70`}>{t('hadith.searching')}</p>
                 </div>
               ) : searchResults.length === 0 ? (
-                <div className={`rounded-2xl border p-10 text-center font-bengali opacity-70 ${cardBg}`}>
-                  কোনো হাদিস পাওয়া যায়নি। ভিন্ন শব্দ বা হাদিস নম্বর দিয়ে চেষ্টা করুন।
+                <div className={`rounded-2xl border p-10 text-center ${uiFont} opacity-70 ${cardBg}`}>
+                  {t('hadith.noSearchResultsHint')}
                 </div>
               ) : (
                 <div className="space-y-4">{searchResults.map((h) => renderHadithCard(h))}</div>
@@ -2172,69 +2659,171 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
           {/* ========== MODE: BOOKMARKS ========== */}
           {mode === 'bookmarks' && (
-            <div className="space-y-4 font-bengali">
-              <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-                <Bookmark className="w-5 h-5 text-[#22c55e]" />
-                সংরক্ষিত হাদিস ({toBnDigits(bookmarks.length)})
-              </h2>
+            <div className={`space-y-4 ${uiFont}`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+                  <Bookmark className="w-5 h-5 text-[#22c55e]" />
+                  {t('hadith.bookmarks')} ({fDigits(bookmarks.length)})
+                </h2>
+                {bookmarks.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFontControl((v) => !v)}
+                    title={t('hadith.fontSizeTitle')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs ${uiFont} font-medium cursor-pointer ${
+                      showFontControl ? 'border-[#22c55e] text-[#22c55e]' : subtleBox
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>{t('hadith.fontSize')}</span>
+                  </button>
+                )}
+              </div>
+              {showFontControl && bookmarks.length > 0 && (
+                <div className={`rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs ${uiFont} ${cardBg}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="opacity-75 font-semibold">{t('hadith.arabicFont')}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateArabicSize(-2)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="tabular-nums px-1 font-semibold text-[#22c55e]">{arabicSize}px</span>
+                    <button
+                      type="button"
+                      onClick={() => updateArabicSize(2)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="opacity-75 font-semibold">{t('hadith.translationFont')}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateBanglaSize(-1)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="tabular-nums px-1 font-semibold text-[#22c55e]">{banglaSize}px</span>
+                    <button
+                      type="button"
+                      onClick={() => updateBanglaSize(1)}
+                      className="w-7 h-7 rounded-lg border flex items-center justify-center font-bold hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
               {bookmarks.length === 0 ? (
                 <div className={`rounded-2xl border p-12 text-center opacity-70 ${cardBg}`}>
-                  এখনও কোনো হাদিস বুকমার্ক করা হয়নি।
+                  {t('hadith.noBookmarks')}
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {bookmarks.map((b) => (
-                    <article key={b.key} className={`rounded-2xl border p-5 space-y-3 ${cardBg}`}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-[#22c55e]">
-                          {b.bookBn} · {formatHadithNum(b.number, b.displayNumber)}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          {b.grade && (
-                            <span
-                              className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${getGradeBadgeClass(
-                                b.grade,
-                                dark
-                              )}`}
+                  {bookmarks.map((b) => {
+                    const matchedBook = books.find((x) => x.slug === b.bookSlug);
+                    const enLabel = b.bookEn || matchedBook?.en;
+                    const enState = enEntries[b.key];
+                    const enEntry = enState && enState !== 'loading' ? enState : null;
+                    const hasEnEd = hasEnglishHadithEdition(b.bookSlug);
+                    const showFallback = !!showBnFallback[b.key];
+                    return (
+                      <article key={b.key} className={`rounded-2xl border p-5 space-y-3 ${cardBg}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-[#22c55e]">
+                            {isBn ? b.bookBn : enLabel || b.bookBn} · {formatHadithNum(b.number, b.displayNumber, uiLang)}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {b.grade && (
+                              <span
+                                className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${getGradeBadgeClass(
+                                  b.grade,
+                                  dark
+                                )}`}
+                              >
+                                {getGradeLabel(b.grade)}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = bookmarks.filter((x) => x.key !== b.key);
+                                setBookmarks(next);
+                                saveBookmarks(next);
+                              }}
+                              className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:text-red-500 cursor-pointer"
+                              aria-label={t('hadith.bookmarkRemove')}
                             >
-                              {b.grade}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = bookmarks.filter((x) => x.key !== b.key);
-                              setBookmarks(next);
-                              saveBookmarks(next);
-                            }}
-                            className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:text-red-500 cursor-pointer"
-                            aria-label="Remove bookmark"
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        {b.arabic && (
+                          <p
+                            dir="rtl"
+                            lang="ar"
+                            style={{ fontFamily: '"Scheherazade New", "Amiri Quran", "Amiri", serif', fontSynthesisWeight: 'none' }}
+                            className="text-2xl font-normal text-right leading-[2.15]"
                           >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      {b.arabic && (
-                        <p
-                          dir="rtl"
-                          lang="ar"
-                          style={{ fontFamily: '"Scheherazade New", "Amiri Quran", "Amiri", serif', fontSynthesisWeight: 'none' }}
-                          className="text-2xl font-normal text-right leading-[2.15]"
-                        >
-                          {b.arabic}
-                        </p>
-                      )}
-                      {b.narrator && (
-                        <p className="text-sm font-bold text-[#22c55e]">{b.narrator}</p>
-                      )}
-                      <p className="text-[15px] leading-relaxed">{b.bangla}</p>
-                      {b.reference && (
-                        <div className={`rounded-lg border px-3 py-2 text-xs ${subtleBox}`}>
-                          {b.reference}
-                        </div>
-                      )}
-                    </article>
-                  ))}
+                            {b.arabic}
+                          </p>
+                        )}
+                        {isBn ? (
+                          <>
+                            {b.narrator && (
+                              <p className="text-sm font-bold text-[#22c55e]">{b.narrator}</p>
+                            )}
+                            <p className="text-[15px] leading-relaxed">{b.bangla}</p>
+                            {b.reference && (
+                              <div className={`rounded-lg border px-3 py-2 text-xs ${subtleBox}`}>
+                                {b.reference}
+                              </div>
+                            )}
+                          </>
+                        ) : enState === 'loading' ? (
+                          <div className="flex items-center gap-2 text-xs opacity-70">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#22c55e]" />
+                            <span>{t('hadith.englishLoading')}</span>
+                          </div>
+                        ) : enEntry ? (
+                          <>
+                            <p className="text-[15px] leading-relaxed font-sans">{enEntry.text}</p>
+                            <p className="text-[11px] opacity-65 font-sans">
+                              {t('hadith.englishSourceNote', { source: `${enEntry.sourceLabel} · ${enEntry.translator}` })}
+                            </p>
+                          </>
+                        ) : (
+                          <div className="space-y-2">
+                            <p className="text-xs text-amber-700 dark:text-amber-300">
+                              {hasEnEd ? t('hadith.englishUnavailable') : t('hadith.englishBookUnavailable')}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShowBnFallback((prev) => ({ ...prev, [b.key]: !prev[b.key] }))
+                              }
+                              className={`text-xs font-semibold px-2.5 py-1 rounded-lg border cursor-pointer ${subtleBox}`}
+                            >
+                              {showFallback
+                                ? t('hadith.hideBengaliFallback')
+                                : t('hadith.viewBengaliFallback')}
+                            </button>
+                            {showFallback && (
+                              <div className={`rounded-lg border p-3 font-bengali text-sm space-y-1.5 ${subtleBox}`}>
+                                {b.narrator && <p className="font-bold text-[#22c55e]">{b.narrator}</p>}
+                                <p className="leading-relaxed">{b.bangla}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -2245,7 +2834,7 @@ export function HadithView({ uiLang, dark, onOpenOfflineCenter }: HadithViewProp
 
       {/* Floating Action Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/40 px-4 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm font-bengali flex items-center gap-2 pointer-events-none transition-all">
+        <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#052e24] text-[#f0d99a] border border-[#d6b36a]/40 px-4 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm ${uiFont} flex items-center gap-2 pointer-events-none transition-all`}>
           <Check className="w-4 h-4 text-[#22c55e]" />
           <span>{toastMessage}</span>
         </div>

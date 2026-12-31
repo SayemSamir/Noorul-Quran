@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,6 +31,9 @@ import {
   SOURCE_ITEMS,
   type InfoPageId,
 } from '../lib/infoCenterData';
+import { RECITERS } from '../data/reciters';
+import { toBnDigits } from '../lib/tafhimData';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { UiLang } from '../types';
 
 interface InfoModalProps {
@@ -108,6 +111,12 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
   const [contactSubject, setContactSubject] = useState('');
   const [contactMsg, setContactMsg] = useState('');
   const [contactDraft, setContactDraft] = useState<SavedContactDraft | null>(null);
+  const modalPanelRef = useRef<HTMLDivElement | null>(null);
+  const mobileNavRef = useRef<HTMLElement | null>(null);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+
+  useDialogA11y(Boolean(pageId), modalPanelRef, onClose);
+  useDialogA11y(Boolean(pageId) && mobileNavOpen, mobileNavRef, closeMobileNav);
 
   useEffect(() => {
     if (pageId) {
@@ -119,16 +128,11 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
 
   useEffect(() => {
     if (!pageId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
     };
-  }, [pageId, onClose]);
+  }, [pageId]);
 
   if (!pageId) return null;
 
@@ -252,6 +256,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
       />
 
       <div
+        ref={modalPanelRef}
         className={`relative z-10 w-full max-w-5xl h-[90dvh] max-h-[820px] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
           dark
             ? 'bg-[#080f0d] text-[#f5f2ea] border-[#d6b36a]/30'
@@ -264,6 +269,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
             <button
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
+              aria-expanded={mobileNavOpen}
               aria-label={bn ? 'মেনু টগল করুন' : 'Toggle topics menu'}
               className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#f0d99a] cursor-pointer shrink-0"
             >
@@ -334,7 +340,12 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
 
           {/* Mobile Drawer Navigation inside Modal */}
           {mobileNavOpen && (
-            <div className="lg:hidden absolute inset-0 z-20 flex">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={bn ? 'সকল বিভাগ' : 'All Topics'}
+              className="lg:hidden absolute inset-0 z-20 flex"
+            >
               <button
                 type="button"
                 aria-label="Close topics menu"
@@ -342,6 +353,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
                 className="absolute inset-0 bg-black/45 cursor-pointer"
               />
               <aside
+                ref={mobileNavRef}
                 className={`relative z-10 w-72 max-w-[82%] h-full overflow-y-auto p-4 border-r shadow-2xl ${
                   dark
                     ? 'bg-[#0b1511] border-[#d6b36a]/25'
@@ -354,6 +366,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
                   </span>
                   <button
                     type="button"
+                    aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                     onClick={() => setMobileNavOpen(false)}
                     className="p-1 rounded-lg hover:bg-black/10 cursor-pointer"
                   >
@@ -410,7 +423,7 @@ export function InfoModal({ pageId, uiLang, dark = false, onSelectPage, onClose 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     { value: bn ? '১১৪' : '114', label: bn ? 'সূরা (৬,২৩৬ আয়াত)' : 'Surahs (6,236 Ayahs)' },
-                    { value: bn ? '৭১' : '71', label: bn ? 'প্রখ্যাত কারী' : 'Quran Reciters' },
+                    { value: bn ? toBnDigits(RECITERS.length) : String(RECITERS.length), label: bn ? 'প্রখ্যাত কারী' : 'Quran Reciters' },
                     { value: bn ? '৬' : '6', label: bn ? 'মূল হাদীস গ্রন্থ' : 'Major Hadith Books' },
                     { value: bn ? '১২' : '12', label: bn ? 'লাইফস্টাইল টুল' : 'Lifestyle Modules' },
                   ].map((stat, i) => (

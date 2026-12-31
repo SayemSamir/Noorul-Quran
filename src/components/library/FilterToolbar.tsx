@@ -13,7 +13,7 @@ import { toBanglaDigits } from '../../lib/librarySeries';
 import { CATEGORY_25_MAP, LIBRARY_CATEGORIES_25 } from '../../lib/libraryTaxonomy';
 import type { LibraryCollectionId, LibrarySortOption } from '../../types';
 
-export type LibrarySourceTab = 'all' | 'ibook' | 'dawateislami' | 'alislam';
+export type LibrarySourceTab = 'all' | 'ibook' | 'islamhouse' | 'dawateislami' | 'alislam';
 export type LibraryLangFilter = 'all' | 'bn' | 'en' | 'ur' | 'ar';
 
 export interface LibraryFilterState {
@@ -335,6 +335,7 @@ export function FilterToolbar({
               [
                 { id: 'all', bn: 'সকল গ্রন্থাগার', en: 'All Sources' },
                 { id: 'ibook', bn: 'বাংলা ও ইংরেজি আর্কাইভ', en: 'Curated Archive' },
+                { id: 'islamhouse', bn: 'ইসলামহাউস', en: 'IslamHouse' },
                 { id: 'dawateislami', bn: 'বিশ্ব ইসলামী গ্রন্থাগার', en: 'World Library' },
                 { id: 'alislam', bn: 'আর্কাইভ ডিজিটাল', en: 'Digital Archive' },
               ] as Array<{ id: LibrarySourceTab; bn: string; en: string }>

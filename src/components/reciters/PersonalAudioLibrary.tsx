@@ -14,6 +14,7 @@ import {
 import { RECITERS } from '../../data/reciters';
 import { RECITER_PROFILES, type ReciterProfile } from '../../lib/reciterProfiles';
 import { toBnDigits } from '../../lib/tafhimData';
+import { ReciterAvatar } from './ReciterAvatar';
 import type { OfflineSurahMeta } from '../../lib/offlineAudio';
 import type {
   AudioQueueItem,
@@ -108,11 +109,11 @@ export function PersonalAudioLibrary({
       {checkpoint && cpSurah && cpReciter && (
         <section className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${surfaceClass}`}>
           <div className="flex items-center gap-3.5 min-w-0">
-            <img
+            <ReciterAvatar
               src={cpReciter.image}
-              alt={cpReciter.name}
-              referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-xl object-cover object-top shrink-0 border border-[#d6b36a]/30"
+              name={cpReciter.name}
+              className="w-12 h-12 rounded-xl border border-[#d6b36a]/30"
+              textClassName="text-sm font-semibold"
             />
             <div className="min-w-0">
               <p className="text-xs font-medium text-[#d6b36a] font-bengali">
@@ -187,11 +188,11 @@ export function PersonalAudioLibrary({
                   onClick={() => onOpenProfile(p)}
                   className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                 >
-                  <img
+                  <ReciterAvatar
                     src={p.image}
-                    alt={p.name}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-xl object-cover object-top shrink-0"
+                    name={p.name}
+                    className="w-12 h-12 rounded-xl"
+                    textClassName="text-sm font-semibold"
                   />
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate font-bengali">

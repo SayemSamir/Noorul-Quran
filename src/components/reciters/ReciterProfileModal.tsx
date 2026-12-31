@@ -23,6 +23,7 @@ import {
 import { loadTafhimDataset, toBnDigits } from '../../lib/tafhimData';
 import type { OfflineSurahMeta } from '../../lib/offlineAudio';
 import type { CustomAudioPlaylist, Reciter, SurahSummary, UiLang } from '../../types';
+import { ReciterAvatar } from './ReciterAvatar';
 
 interface ReciterProfileModalProps {
   open: boolean;
@@ -226,11 +227,12 @@ export function ReciterProfileModal({
         <div className="shrink-0 bg-[#052e24] text-[#f5f2ea] px-4 sm:px-6 py-4 border-b border-[#d6b36a]/25">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <img
+              <ReciterAvatar
                 src={activeVersion.image}
-                alt={profile.name}
-                referrerPolicy="no-referrer"
-                className="w-16 h-16 sm:w-20 sm:h-20 aspect-square rounded-2xl object-cover object-top border border-[#d6b36a]/40 shrink-0 bg-[#081d14]"
+                name={profile.name}
+                className="w-16 h-16 sm:w-20 sm:h-20 aspect-square rounded-2xl border border-[#d6b36a]/40"
+                textClassName="text-xl font-semibold"
+                loading="eager"
               />
               <div className="min-w-0 space-y-1">
                 <h2 className="text-lg sm:text-2xl font-semibold leading-tight text-[#f8f5ec] truncate">
@@ -682,12 +684,11 @@ export function ReciterProfileModal({
                         : 'bg-white border-black/10 hover:border-[#052e24]/30'
                     }`}
                   >
-                    <img
+                    <ReciterAvatar
                       src={rel.image}
-                      alt={rel.name}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-11 h-11 rounded-xl object-cover object-top shrink-0 bg-[#052e24]"
+                      name={rel.name}
+                      className="w-11 h-11 rounded-xl"
+                      textClassName="text-xs font-semibold"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium truncate font-bengali">

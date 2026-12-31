@@ -6,48 +6,111 @@
   --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Noto Serif Bengali", sans-serif;
   --font-arabic: "Scheherazade New", "Amiri Quran", "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
 
-  /* Brand & Light Mode Tokens */
+  /* Warm Parchment Editorial Brand Tokens (Default — inspired by warm Mushaf paper) */
+  --color-nq-canvas: #fcf8f2;
+  --color-nq-surface: #f2ebe2;
+  --color-nq-card: #ffffff;
+  --color-nq-border: #e4d9cc;
+  --color-nq-accent: #6f4a31;
+  --color-nq-accent-deep: #5a3a25;
+  --color-nq-accent-soft: #efe5da;
+  --color-nq-ink: #1f1915;
+  --color-nq-ink-secondary: #4e4238;
+  --color-nq-ink-muted: #5f5146;
+
+  /* Legacy & Emerald Alternate Tokens */
   --color-emerald-darkest: #052e24;
   --color-emerald-deep: #0b4635;
   --color-forest: #123d2e;
   --color-gold: #d6b36a;
   --color-gold-light: #f0d99a;
-  --color-parchment: #f8f6f0;
-  --color-parchment-card: #ffffff;
-  --color-muted: #777f79;
+  --color-parchment: #fcf8f2;
+  --color-parchment-card: #f2ebe2;
+  --color-muted: #5f5146;
 
-  /* Dark Mode Tokens */
-  --color-dark-bg: #080f0d;
-  --color-dark-surface: #101b17;
-  --color-dark-elevated: #17251f;
-  --color-dark-text: #f5f2ea;
-  --color-dark-muted: #a8b3aa;
+  /* Warm Espresso Dark Mode Tokens */
+  --color-dark-bg: #171310;
+  --color-dark-surface: #221c17;
+  --color-dark-elevated: #2c241d;
+  --color-dark-text: #f5ede3;
+  --color-dark-muted: #c2b2a3;
 }
 
 :root {
+  --nq-bg: #fcf8f2;
+  --nq-surface: #ffffff;
+  --nq-sand: #f2ebe2;
+  --nq-sand-strong: #e8ded1;
+  --nq-border: #e4d9cc;
+  --nq-elevated: #f3ece3;
+  --nq-text: #1f1915;
+  --nq-text-secondary: #4e4238;
+  --nq-muted: #5f5146;
+  --nq-brand: #6f4a31;
+  --nq-brand-fg: #fcf8f2;
+  --nq-brand-deep: #5a3a25;
+  --nq-brand-royal: #8a6244;
+  --nq-brand-soft: #efe5da;
+  --nq-gold: #b8987b;
+  --nq-gold-soft: #efe5da;
+  --nq-hex-bg: #f1e9df;
+  --nq-hex-text: #1f1915;
+  --nq-nav-bg: rgba(252, 248, 242, 0.96);
+  --nq-nav-pill: #f1e9df;
+}
+
+.theme-emerald {
   --nq-bg: #f8f6f0;
   --nq-surface: #ffffff;
+  --nq-sand: #efeae0;
+  --nq-sand-strong: #e3dccc;
+  --nq-border: rgba(5, 46, 36, 0.12);
   --nq-elevated: #f1ede2;
   --nq-text: #052e24;
-  --nq-muted: #777f79;
+  --nq-text-secondary: #284137;
+  --nq-muted: #455c52;
   --nq-brand: #052e24;
+  --nq-brand-fg: #fcf8f2;
+  --nq-brand-deep: #04211a;
   --nq-brand-royal: #0b4635;
+  --nq-brand-soft: #e6efe9;
   --nq-gold: #d6b36a;
   --nq-gold-soft: #f0d99a;
+  --nq-hex-bg: #e7efe9;
+  --nq-hex-text: #052e24;
+  --nq-nav-bg: rgba(5, 46, 36, 0.97);
+  --nq-nav-pill: rgba(214, 179, 106, 0.22);
 }
 
 .dark {
-  --nq-bg: #080f0d;
-  --nq-surface: #101b17;
-  --nq-elevated: #17251f;
-  --nq-text: #f5f2ea;
-  --nq-muted: #a8b3aa;
+  --nq-bg: #171310;
+  --nq-surface: #221c17;
+  --nq-sand: #27201a;
+  --nq-sand-strong: #332922;
+  --nq-border: rgba(214, 179, 138, 0.18);
+  --nq-elevated: #2c241d;
+  --nq-text: #f5ede3;
+  --nq-text-secondary: #d8cbbe;
+  --nq-muted: #b8a898;
+  --nq-brand: #d6b38a;
+  --nq-brand-fg: #171310;
+  --nq-brand-deep: #e3c6a3;
+  --nq-brand-royal: #c49b6c;
+  --nq-brand-soft: rgba(214, 179, 138, 0.16);
+  --nq-gold: #d6b38a;
+  --nq-gold-soft: #e6ccaa;
+  --nq-hex-bg: #2c241d;
+  --nq-hex-text: #e6ccaa;
+  --nq-nav-bg: rgba(23, 19, 16, 0.96);
+  --nq-nav-pill: rgba(214, 179, 138, 0.18);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    background-color: var(--nq-bg);
+    color: var(--nq-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -55,6 +118,8 @@
   }
 
   body {
+    background-color: var(--nq-bg);
+    color: var(--nq-text);
     overflow-x: clip;
     -webkit-overflow-scrolling: touch;
     -webkit-tap-highlight-color: transparent;
@@ -67,12 +132,21 @@
     touch-action: manipulation;
   }
 
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   [dir="rtl"] {
     unicode-bidi: isolate;
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #d6b36a;
+    outline: 2px solid var(--nq-brand);
     outline-offset: 2px;
   }
 
@@ -91,6 +165,38 @@
   }
 }
 
+/* Soft rounded hexagonal badge used across Surah, Juz, Last Read & Quran Info lists */
+.nq-hex-badge {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--nq-hex-text);
+}
+
+.nq-hex-badge > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--nq-hex-bg);
+}
+
+.nq-hex-badge-active > svg {
+  fill: var(--nq-brand);
+}
+
+.nq-hex-badge-active {
+  color: #fcf8f2;
+}
+
+.dark .nq-hex-badge-active {
+  color: #171310;
+}
+
 .font-arabic {
   font-family: var(--font-arabic);
   font-weight: 400;
@@ -106,12 +212,42 @@
 
 .font-bengali {
   font-family: var(--font-bengali);
-  line-height: 1.85;
+  line-height: 1.8;
   letter-spacing: 0;
   word-spacing: normal;
   font-kerning: none;
   font-feature-settings: "liga" 1, "clig" 1, "calt" 1;
   text-rendering: optimizeLegibility;
+}
+
+/* Warm parchment range slider */
+input[type="range"].nq-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--nq-sand-strong);
+  cursor: pointer;
+}
+
+input[type="range"].nq-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--nq-brand);
+  border: 2px solid var(--nq-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+input[type="range"].nq-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--nq-brand);
+  border: 2px solid var(--nq-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
 }
 
 .tafsir-arabic-inline {
@@ -147,13 +283,13 @@
   text-align: center;
   padding: 0.55rem 0.9rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(214, 179, 106, 0.28);
-  background: rgba(214, 179, 106, 0.08);
+  border: 1px solid rgba(111, 74, 49, 0.22);
+  background: rgba(111, 74, 49, 0.06);
 }
 
 .dark .tafsir-arabic-block {
-  border-color: rgba(214, 179, 106, 0.25);
-  background: rgba(214, 179, 106, 0.07);
+  border-color: rgba(214, 179, 138, 0.24);
+  background: rgba(214, 179, 138, 0.07);
 }
 
 .tafhim-badge {
@@ -221,17 +357,15 @@
   }
 }
 
-/* Restrained warm gold ambient glow for dark surfaces */
 .islamic-pattern {
   background-image:
-    radial-gradient(circle at 18% 18%, rgba(214, 179, 106, 0.12) 0%, transparent 48%),
-    radial-gradient(circle at 82% 28%, rgba(214, 179, 106, 0.08) 0%, transparent 45%);
+    radial-gradient(circle at 18% 18%, rgba(214, 179, 138, 0.12) 0%, transparent 48%),
+    radial-gradient(circle at 82% 28%, rgba(214, 179, 138, 0.08) 0%, transparent 45%);
 }
 
-/* Smooth subtle scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -239,12 +373,16 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(214, 179, 106, 0.28);
+  background: rgba(111, 74, 49, 0.24);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(214, 179, 106, 0.52);
+  background: rgba(111, 74, 49, 0.44);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(214, 179, 138, 0.24);
 }
 
 .no-scrollbar {
@@ -254,6 +392,35 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes nqSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nqSlideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes nqSlideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 @keyframes nqHeroFadeIn {
@@ -277,19 +444,198 @@
   }
 }
 
+.nq-sheet-up {
+  animation: nqSheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.nq-slide-left {
+  animation: nqSlideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.nq-slide-right {
+  animation: nqSlideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
 .nq-hero-enter {
-  animation: nqHeroFadeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nqHeroFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .nq-ambient-light {
   animation: nqAmbientLight 8s ease-in-out infinite;
 }
 
+@keyframes nqSplashLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nqSplashAura {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes nqSplashOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nqSplashOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nqSplashRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nqSplashShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.nq-splash-logo {
+  animation: nqSplashLogoIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nq-splash-aura {
+  animation: nqSplashAura 3.4s ease-in-out infinite;
+}
+
+.nq-splash-orbit {
+  animation: nqSplashOrbit 24s linear infinite;
+}
+
+.nq-splash-orbit-rev {
+  animation: nqSplashOrbitReverse 36s linear infinite;
+}
+
+.nq-splash-rise {
+  animation: nqSplashRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nq-splash-shimmer {
+  animation: nqSplashShimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .nq-sheet-up,
+  .nq-slide-left,
+  .nq-slide-right,
   .nq-hero-enter,
-  .nq-ambient-light {
+  .nq-ambient-light,
+  .nq-splash-logo,
+  .nq-splash-aura,
+  .nq-splash-orbit,
+  .nq-splash-orbit-rev,
+  .nq-splash-rise,
+  .nq-splash-shimmer {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
   }
+
+  .nq-word-inline,
+  .nq-word-tile {
+    transition: none !important;
+  }
 }
+
+/* Word-by-Word Quran Audio Highlighting (Zero Layout Shift, Emerald Green & Gold) */
+.nq-word-inline {
+  display: inline-block;
+  padding: 0.04em 0.2em;
+  margin: 0.04em 0.05em;
+  border-radius: 0.48rem;
+  border: 1px solid transparent;
+  background-color: transparent;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  font-synthesis-style: none;
+  letter-spacing: 0;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
+}
+
+.nq-word-inline:hover {
+  background-color: rgba(214, 179, 106, 0.14);
+  border-color: rgba(214, 179, 106, 0.36);
+}
+
+.dark .nq-word-inline:hover {
+  background-color: rgba(214, 179, 106, 0.12);
+  border-color: rgba(214, 179, 106, 0.32);
+}
+
+.nq-word-active {
+  background: linear-gradient(
+    135deg,
+    rgba(11, 70, 53, 0.13) 0%,
+    rgba(214, 179, 106, 0.28) 100%
+  ) !important;
+  border-color: rgba(184, 134, 43, 0.72) !important;
+  color: #052e24 !important;
+  box-shadow:
+    0 2px 12px -2px rgba(11, 70, 53, 0.22),
+    inset 0 0 0 1px rgba(214, 179, 106, 0.35);
+}
+
+.dark .nq-word-active {
+  background: linear-gradient(
+    135deg,
+    rgba(16, 85, 62, 0.72) 0%,
+    rgba(214, 179, 106, 0.3) 100%
+  ) !important;
+  border-color: rgba(240, 217, 154, 0.82) !important;
+  color: #fef3c7 !important;
+  box-shadow:
+    0 2px 14px -2px rgba(214, 179, 106, 0.3),
+    inset 0 0 0 1px rgba(240, 217, 154, 0.28);
+}
+
+.nq-word-active .nq-word-tajweed {
+  color: inherit !important;
+}
+

@@ -77,12 +77,25 @@ export function loadReadingPrefs(): ReadingPrefs {
   }
 }
 
+export function hasSavedReadingPrefs(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_READING_PREFS) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function saveReadingPrefs(prefs: ReadingPrefs): void {
   try {
     localStorage.setItem(STORAGE_READING_PREFS, JSON.stringify(prefs));
   } catch {
     // ignore quota errors
   }
+}
+
+export function resetReadingPrefs(): ReadingPrefs {
+  saveReadingPrefs(DEFAULT_READING_PREFS);
+  return DEFAULT_READING_PREFS;
 }
 
 export function getArabicFontStack(font: ArabicFontOption): string {

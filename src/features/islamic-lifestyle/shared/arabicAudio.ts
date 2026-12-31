@@ -346,6 +346,7 @@ export async function playArabicAudio(
     if (speechOk) return true;
 
     if (gen === playGeneration) {
+      const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
       notify({
         status: 'error',
         text: clean,
@@ -353,7 +354,9 @@ export async function playArabicAudio(
         reciterNameBn: null,
         reciterNameEn: null,
         sourceType: null,
-        errorMsg: 'অডিও চালু করতে ইন্টারনেট সংযোগ প্রয়োজন (একবার শুনলে অফলাইনে সংরক্ষিত থাকে)।',
+        errorMsg: isEn
+          ? 'An internet connection is required to play audio (cached offline after first play).'
+          : 'অডিও চালু করতে ইন্টারনেট সংযোগ প্রয়োজন (একবার শুনলে অফলাইনে সংরক্ষিত থাকে)।',
       });
     }
     return false;

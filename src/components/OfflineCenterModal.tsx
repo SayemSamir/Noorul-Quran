@@ -5,7 +5,9 @@ import {
   Download,
   HardDrive,
   Headphones,
+  Layers,
   Loader2,
+  Pause,
   Play,
   ScrollText,
   Sparkles,
@@ -14,6 +16,13 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import {
+  clearMushafOfflineCache,
+  MUSHAF_TOTAL_PAGES,
+  pauseMushafDownload,
+  startOrResumeMushafDownload,
+  useMushafDownloadState,
+} from '../lib/mushafOffline';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import {
   clearHadithOfflineCache,
@@ -42,7 +51,13 @@ import {
   type TafsirLang,
   type TafsirOfflineStats,
 } from '../lib/tafsirApi';
+import {
+  clearWbwOffline,
+  downloadAllWbwOffline,
+  getWbwOfflineStats,
+} from '../lib/wordByWordApi';
 import { toBnDigits } from '../lib/tafhimData';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { UiLang } from '../types';
 
 export type OfflineCenterTab = 'overview' | 'tafsir' | 'hadith' | 'audio';
@@ -97,9 +112,11 @@ export function OfflineCenterModal({
   });
   const [hadithBooks, setHadithBooks] = useState<ClientBookMeta[]>([]);
   const [tafsirStats, setTafsirStats] = useState<Record<string, TafsirOfflineStats>>({});
+  const [wbwStats, setWbwStats] = useState({ downloadedSurahs: 0, totalSurahs: 114, isComplete: false });
 
   // Active download controllers
   const [quranProg, setQuranProg] = useState<{ done: number; total: number } | null>(null);
+  const [wbwProg, setWbwProg] = useState<{ done: number; total: number } | null>(null);
   const [hadithProg, setHadithProg] = useState<{ done: number; total: number; label: string } | null>(null);
   const [downloadingBookSlug, setDownloadingBookSlug] = useState<string | null>(null);
   const [tafsirProg, setTafsirProg] = useState<{
@@ -111,24 +128,31 @@ export function OfflineCenterModal({
   } | null>(null);
 
   const quranAbortRef = useRef<AbortController | null>(null);
+  const wbwAbortRef = useRef<AbortController | null>(null);
   const hadithAbortRef = useRef<AbortController | null>(null);
   const tafsirAbortRef = useRef<AbortController | null>(null);
+  const mushafOffline = useMushafDownloadState();
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(open, dialogPanelRef, onClose);
 
   useEffect(() => {
     if (open) setTab(initialTab);
   }, [open, initialTab]);
 
   const refreshAllStats = useCallback(async () => {
-    const [est, qSt, hSt, tSt] = await Promise.all([
+    const [est, qSt, hSt, tSt, wSt] = await Promise.all([
       getDeviceStorageEstimate(),
       getQuranOfflineStats(),
       getHadithOfflineStats(),
       getAllTafsirOfflineStats(),
+      getWbwOfflineStats(),
     ]);
     setStorageEst(est);
     setQuranStats(qSt);
     setHadithStats(hSt);
     setTafsirStats(tSt);
+    setWbwStats(wSt);
     fetchClientHadithMeta()
       .then((m) => setHadithBooks(m.books || []))
       .catch(() => {});
@@ -139,15 +163,10 @@ export function OfflineCenterModal({
     void refreshAllStats();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
     };
-  }, [open, onClose, refreshAllStats]);
+  }, [open, refreshAllStats]);
 
   if (!open) return null;
 
@@ -172,6 +191,28 @@ export function OfflineCenterModal({
     } finally {
       quranAbortRef.current = null;
       setQuranProg(null);
+      void refreshAllStats();
+    }
+  };
+
+  const handleDownloadWbw = async () => {
+    if (wbwProg) {
+      wbwAbortRef.current?.abort();
+      setWbwProg(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    wbwAbortRef.current = ctrl;
+    setWbwProg({ done: wbwStats.downloadedSurahs, total: 114 });
+    try {
+      await downloadAllWbwOffline(
+        (p) => setWbwProg({ done: p.done, total: p.total }),
+        ctrl.signal,
+        uiLang
+      );
+    } finally {
+      wbwAbortRef.current = null;
+      setWbwProg(null);
       void refreshAllStats();
     }
   };
@@ -274,6 +315,7 @@ export function OfflineCenterModal({
       />
 
       <div
+        ref={dialogPanelRef}
         className={`relative z-10 w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden font-bengali ${
           dark
             ? 'bg-[#080f0d] border-[#d6b36a]/30 text-[#f5f2ea]'
@@ -465,6 +507,89 @@ export function OfflineCenterModal({
                 </div>
               </div>
 
+              {/* Word-by-Word 114-Surah Offline Pack Card */}
+              <div className={`rounded-2xl border p-4 space-y-2.5 ${cardSurface}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-sm flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#d6b36a]" />
+                      {bn ? 'শব্দে শব্দে অর্থ (১১৪ সূরা)' : 'Word-by-Word Meanings (114 Surahs)'}
+                    </h4>
+                    <p className="text-[11px] opacity-70 mt-0.5">
+                      {bn
+                        ? 'প্রতিটি আরবি শব্দের অনুবাদ, রুট ও ব্যাকরণ অফলাইনে সেভ করুন'
+                        : 'Save word-by-word translations, Arabic roots & morphology offline'}
+                    </p>
+                  </div>
+                  {wbwStats.isComplete ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                      {bn ? 'প্রস্তুত' : 'Ready'}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold tabular-nums text-[#d6b36a] shrink-0">
+                      {num(wbwStats.downloadedSurahs)} / {num(114)}
+                    </span>
+                  )}
+                </div>
+
+                {(wbwProg || wbwStats.downloadedSurahs > 0) && (
+                  <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#0b4635] to-[#d6b36a] transition-all"
+                      style={{
+                        width: `${Math.round(
+                          ((wbwProg ? wbwProg.done : wbwStats.downloadedSurahs) / 114) * 100
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!isOnline && !wbwProg}
+                    onClick={() => void handleDownloadWbw()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#052e24] text-[#f0d99a] text-xs font-bold hover:bg-[#0b4635] disabled:opacity-45 cursor-pointer"
+                  >
+                    {wbwProg ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>
+                          {bn
+                            ? `ডাউনলোড হচ্ছে (${num(wbwProg.done)}/${num(114)}) · বাতিল`
+                            : `Downloading (${wbwProg.done}/114) · Cancel`}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          {wbwStats.isComplete
+                            ? bn
+                              ? 'পুনরায় যাচাই করুন'
+                              : 'Verify All'
+                            : bn
+                            ? 'সব ১১৪ সূরা শব্দার্থ সেভ'
+                            : 'Save All 114 Surahs'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  {wbwStats.downloadedSurahs > 0 && !wbwProg && (
+                    <button
+                      type="button"
+                      onClick={() => void clearWbwOffline().then(refreshAllStats)}
+                      className="p-2 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      title={bn ? 'শব্দার্থ ক্যাশ মুছুন' : 'Clear WBW cache'}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Hadith Card */}
               <div className={`rounded-2xl border p-4 space-y-2.5 ${cardSurface}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -543,6 +668,98 @@ export function OfflineCenterModal({
                   >
                     {bn ? 'গ্রন্থ তালিকা' : 'View Books'}
                   </button>
+                </div>
+              </div>
+
+              {/* 604-Page Mushaf Card */}
+              <div className={`rounded-2xl border p-4 space-y-2.5 ${cardSurface}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-sm flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-[#d6b36a]" />
+                      {bn ? '৬০৪ পৃষ্ঠা মুসহাফ (অফলাইন)' : '604-Page Mushaf (Offline)'}
+                    </h4>
+                    <p className="text-[11px] opacity-70 mt-0.5">
+                      {bn
+                        ? 'নূরানী, হাফেজী, মাদানী ও উসমানী মুসহাফ পৃষ্ঠা'
+                        : 'Noorani, Hafezi, Madani & Uthmani Mushaf pages'}
+                    </p>
+                  </div>
+                  {mushafOffline.cachedPages >= MUSHAF_TOTAL_PAGES ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                      {bn ? 'প্রস্তুত' : 'Ready'}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-bold tabular-nums text-[#d6b36a] shrink-0">
+                      {num(mushafOffline.cachedPages)} / {num(MUSHAF_TOTAL_PAGES)}
+                    </span>
+                  )}
+                </div>
+
+                {(mushafOffline.status === 'downloading' || mushafOffline.cachedPages > 0) && (
+                  <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#0b4635] to-[#d6b36a] transition-all"
+                      style={{
+                        width: `${Math.round((mushafOffline.cachedPages / MUSHAF_TOTAL_PAGES) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {mushafOffline.status === 'downloading' ? (
+                    <button
+                      type="button"
+                      onClick={pauseMushafDownload}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#052e24] text-[#f0d99a] text-xs font-bold hover:bg-[#0b4635] cursor-pointer"
+                    >
+                      <Pause className="w-3.5 h-3.5" />
+                      <span>
+                        {bn
+                          ? `বিরতি (${num(mushafOffline.cachedPages)}/${num(MUSHAF_TOTAL_PAGES)})`
+                          : `Pause (${mushafOffline.cachedPages}/604)`}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={(!isOnline && mushafOffline.cachedPages < MUSHAF_TOTAL_PAGES) || mushafOffline.cachedPages >= MUSHAF_TOTAL_PAGES}
+                      onClick={() => void startOrResumeMushafDownload()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#052e24] text-[#f0d99a] text-xs font-bold hover:bg-[#0b4635] disabled:opacity-45 cursor-pointer"
+                    >
+                      {mushafOffline.cachedPages > 0 && mushafOffline.cachedPages < MUSHAF_TOTAL_PAGES ? (
+                        <Play className="w-3.5 h-3.5" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {mushafOffline.cachedPages >= MUSHAF_TOTAL_PAGES
+                          ? bn
+                            ? 'সব ৬০৪ পৃষ্ঠা সংরক্ষিত ✓'
+                            : 'All 604 Pages Saved ✓'
+                          : mushafOffline.cachedPages > 0
+                          ? bn
+                            ? 'বাকিগুলো রিজিউম করুন'
+                            : 'Resume Remaining'
+                          : bn
+                          ? 'সব ৬০৪ পৃষ্ঠা ডাউনলোড করুন'
+                          : 'Download All 604 Pages'}
+                      </span>
+                    </button>
+                  )}
+
+                  {mushafOffline.cachedPages > 0 && mushafOffline.status !== 'downloading' && (
+                    <button
+                      type="button"
+                      onClick={() => void clearMushafOfflineCache()}
+                      className="p-2 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 cursor-pointer"
+                      title={bn ? 'মুসহাফ ক্যাশ মুছুন' : 'Clear Mushaf cache'}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 

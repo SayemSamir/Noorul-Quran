@@ -46,6 +46,9 @@ const ALLOWED_MEDIA_HOSTS = new Set([
   'blogger.googleusercontent.com',
   'archive.org',
   'www.archive.org',
+  'd1.islamhouse.com',
+  'islamhouse.com',
+  'www.islamhouse.com',
   'm.media-amazon.com',
   'images-na.ssl-images-amazon.com',
 ]);
@@ -76,7 +79,7 @@ interface RawDiHit {
 
 export interface ServerLibraryBook {
   id: string;
-  source: 'dawateislami' | 'alislam' | 'ibook';
+  source: 'dawateislami' | 'alislam' | 'ibook' | 'islamhouse';
   slug: string;
   title: string;
   altTitle?: string;

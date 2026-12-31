@@ -1,8 +1,18 @@
-export type AppTab = 'quran' | 'reciters' | 'hadith' | 'library' | 'lifestyle' | 'bookmarks';
+export type AppTab =
+  | 'home'
+  | 'subjects'
+  | 'collections'
+  | 'memorization'
+  | 'quran'
+  | 'reciters'
+  | 'hadith'
+  | 'library'
+  | 'lifestyle'
+  | 'bookmarks';
 export type UiLang = 'bn' | 'en';
-export type ReadingTheme = 'light' | 'dark';
+export type ReadingTheme = 'light' | 'dark' | 'emerald';
 
-export type LibrarySource = 'dawateislami' | 'alislam' | 'ibook';
+export type LibrarySource = 'dawateislami' | 'alislam' | 'ibook' | 'islamhouse';
 
 export type LibraryCollectionId =
   | 'featured'
@@ -114,6 +124,7 @@ export interface Reciter {
   ayahBitrate?: 64 | 128 | 192;
   surahCdnSlug?: string; // e.g. 'ar.abdulazizazzahrani'
   quranComId?: number; // e.g. 7 for Alafasy
+  ayahRecitationId?: number; // verified Quran.com /recitations/{id} endpoint with matched audio & word segments
   mp3quranServer?: string; // e.g. 'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/'
   supportsAyahAudio: boolean;
 }
@@ -159,12 +170,29 @@ export interface PlaybackCheckpoint {
   updatedAt: string;
 }
 
+export interface WordTimingSegment {
+  startWord: number; // 1-based inclusive word index inside Ayah
+  endWord: number; // 1-based inclusive word index inside Ayah
+  startMs: number;
+  endMs: number;
+}
+
 export interface VerseTimingSegment {
   verseKey: string; // e.g. '1:1'
   verseNumber: number; // ayah number in surah
   timestampFrom: number; // ms
   timestampTo: number; // ms
   durationMs: number;
+  wordSegments?: WordTimingSegment[];
+  hasValidWordSync?: boolean;
+}
+
+export interface AyahAudioTimingEntry {
+  verseKey: string;
+  verseNumber: number;
+  audioUrl: string;
+  wordSegments: WordTimingSegment[];
+  hasValidWordSync: boolean;
 }
 
 export interface AyahRepeatRange {

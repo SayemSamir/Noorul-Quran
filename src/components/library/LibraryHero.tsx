@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Clock, Library, Search, User, X } from 'lucide-react';
+import { formatExactCatalogCount } from '../../lib/libraryCatalogStats';
 import { LIBRARY_CATEGORIES_25, type LibraryCategoryDef } from '../../lib/libraryTaxonomy';
 import { formatBytes } from '../../lib/offlineLibrary';
 import type { LibraryBook } from '../../types';
@@ -109,8 +110,8 @@ export function LibraryHero({
             </h1>
             <p className="text-xs sm:text-sm text-[#dce3dc] font-bengali leading-relaxed">
               {bn
-                ? 'প্রামাণিক তাফসির, সিহাহ সিত্তাহ হাদিস, সীরাত, ফিকহ, দোয়া ও গবেষণাধর্মী হাজারো ইসলামী গ্রন্থ অনলাইনে পড়ুন, বুকশেলফে সংরক্ষণ করুন এবং যাচাইকৃত PDF সংগ্রহ করুন।'
-                : 'Explore thousands of verified Quran, Tafsir, Hadith, Seerat, Fiqh, and scholarly Islamic works—read online page by page, organize your personal bookshelf, or save verified PDFs.'}
+                ? `প্রামাণিক তাফসির, সিহাহ সিত্তাহ হাদিস, সীরাত, ফিকহ, দোয়া ও গবেষণাধর্মী ${formatExactCatalogCount(true, totalCatalogBooks)}টি ইসলামী গ্রন্থ অনলাইনে পড়ুন, বুকশেলফে সংরক্ষণ করুন এবং যাচাইকৃত PDF সংগ্রহ করুন।`
+                : `Explore ${formatExactCatalogCount(false, totalCatalogBooks)} verified Quran, Tafsir, Hadith, Seerat, Fiqh, Dua, and scholarly Islamic works—read online page by page, organize your personal bookshelf, or save verified PDFs.`}
             </p>
           </div>
 
@@ -134,7 +135,7 @@ export function LibraryHero({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-[#d6b36a]/20 text-xs sm:text-sm text-[#e8ece8]">
           <div className="flex items-baseline gap-1.5">
             <span className="text-base sm:text-lg font-bold text-[#f0d99a] tabular-nums">
-              {totalCatalogBooks.toLocaleString()}+
+              {formatExactCatalogCount(bn, totalCatalogBooks)}
             </span>
             <span className="text-xs text-[#c5d1c7] font-bengali">
               {bn ? 'যাচাইকৃত বই' : 'Verified Books'}

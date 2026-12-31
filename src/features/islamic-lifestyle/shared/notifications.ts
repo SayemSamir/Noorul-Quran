@@ -18,6 +18,7 @@ interface CapacitorLocalNotifPlugin {
 }
 
 function getCapacitorLocalNotifs(): CapacitorLocalNotifPlugin | null {
+  if (typeof window === 'undefined') return null;
   const w = window as unknown as {
     Capacitor?: { Plugins?: { LocalNotifications?: CapacitorLocalNotifPlugin } };
   };
@@ -41,7 +42,7 @@ export function getNotificationSupport(): {
   permission: NotificationPermission | 'unsupported';
 } {
   const capacitor = Boolean(getCapacitorLocalNotifs()?.schedule);
-  const web = typeof window !== 'undefined' && 'Notification' in window;
+  const web = typeof window !== 'undefined' && 'Notification' in window && typeof Notification !== 'undefined';
   const permission: NotificationPermission | 'unsupported' = web
     ? Notification.permission
     : 'unsupported';
@@ -58,7 +59,7 @@ export async function requestLifestyleNotifPermission(): Promise<'granted' | 'de
       return 'denied';
     }
   }
-  if (typeof window !== 'undefined' && 'Notification' in window) {
+  if (typeof window !== 'undefined' && 'Notification' in window && typeof Notification !== 'undefined') {
     try {
       const perm = await Notification.requestPermission();
       return perm === 'granted' ? 'granted' : 'denied';
@@ -140,7 +141,7 @@ export async function syncPrayerNotifications(
   }
 
   const enabledCount = CORE_PRAYERS.filter((p) => prefs[p].enabled).length;
-  if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+  if (typeof window !== 'undefined' && 'Notification' in window && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     return { scheduledCount: enabledCount, mode: 'web' };
   }
   return { scheduledCount: enabledCount, mode: 'none' };
@@ -151,7 +152,7 @@ export async function syncPrayerNotifications(
  * first (required on Android Chrome/PWA) and falling back to window.Notification.
  */
 export async function fireWebNotification(title: string, body: string): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (typeof window === 'undefined' || !('Notification' in window) || typeof Notification === 'undefined') return false;
   if (Notification.permission !== 'granted') return false;
 
   const options: NotificationOptions = {
@@ -345,19 +346,28 @@ export async function playAdhanAudio(): Promise<boolean> {
     audio.onerror = () => {
       if (adhanAudio === audio) {
         cleanupAdhan();
-        notifyAdhan({ status: 'error', errorMsg: 'আযান অডিও চালানো যায়নি।' });
+        const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
+        notifyAdhan({
+          status: 'error',
+          errorMsg: isEn ? 'Could not play Adhan audio.' : 'আযান অডিও চালানো যায়নি।',
+        });
       }
     };
 
     await audio.play();
     return true;
   } catch {
+    const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
     const chime = playGentleReminderChime();
     notifyAdhan({
       status: 'error',
-      errorMsg: chime
-        ? 'ব্রাউজার স্বয়ংক্রিয় আযান বন্ধ রাখলে উপরে টেস্ট বাটনে ক্লিক করে শুনুন।'
-        : 'আযান লোড করতে ইন্টারনেট সংযোগ প্রয়োজন।',
+      errorMsg: isEn
+        ? chime
+          ? 'If your browser blocks autoplay, tap the Test button above to hear the Adhan.'
+          : 'An internet connection is required to load Adhan audio.'
+        : chime
+          ? 'ব্রাউজার স্বয়ংক্রিয় আযান বন্ধ রাখলে উপরে টেস্ট বাটনে ক্লিক করে শুনুন।'
+          : 'আযান লোড করতে ইন্টারনেট সংযোগ প্রয়োজন।',
     });
     return false;
   }

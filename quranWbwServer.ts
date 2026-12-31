@@ -11,12 +11,16 @@ export interface WordMorphology {
   pos?: string;
 }
 
+export type WbwServerLang = 'bn' | 'en' | 'de' | 'hi' | 'id' | 'ru' | 'ta' | 'tr' | 'ur';
+
 export interface WbwWord {
   position: number;
   arabic: string;
   transliteration: string;
   meaningBn: string;
   meaningEn: string;
+  meaningLocalized?: string;
+  localizedLang?: string;
   audioUrl: string | null;
   root?: string;
   lemma?: string;
@@ -25,6 +29,7 @@ export interface WbwWord {
 
 export interface WbwVersePayload {
   surah: number;
+  lang?: WbwServerLang;
   verses: Record<number, WbwWord[]>;
 }
 
@@ -52,7 +57,8 @@ const POS_LABELS_BN: Record<string, string> = {
 
 // Map: surah -> Map<"ayah:word", WordMorphology>
 let morphologyIndex: Map<number, Map<string, WordMorphology>> | null = null;
-const wbwResponseCache = new Map<number, { json: Buffer; gzip: Buffer; etag: string }>();
+const wbwResponseCache = new Map<string, { json: Buffer; gzip: Buffer; etag: string }>();
+const VALID_WBW_LANGS = new Set<WbwServerLang>(['bn', 'en', 'de', 'hi', 'id', 'ru', 'ta', 'tr', 'ur']);
 
 export interface GlobalRootItem {
   root: string;
@@ -178,7 +184,7 @@ interface RawQcResponse {
   pagination?: { total_pages?: number };
 }
 
-async function fetchChapterWbwByLang(surah: number, lang: 'bn' | 'en'): Promise<RawQcVerse[]> {
+async function fetchChapterWbwByLang(surah: number, lang: WbwServerLang): Promise<RawQcVerse[]> {
   const firstUrl = `https://api.quran.com/api/v4/verses/by_chapter/${surah}?words=true&language=${lang}&word_fields=text_uthmani,audio_url,translation,transliteration&per_page=50&page=1`;
   const firstRes = await fetch(firstUrl, {
     headers: { Accept: 'application/json' },
@@ -210,6 +216,20 @@ async function fetchChapterWbwByLang(surah: number, lang: 'bn' | 'en'): Promise<
   return allVerses;
 }
 
+function buildVerseTextMap(rawVerses: RawQcVerse[]): Map<number, Map<number, string>> {
+  const byVerse = new Map<number, Map<number, string>>();
+  for (const v of rawVerses) {
+    const wm = new Map<number, string>();
+    for (const w of v.words ?? []) {
+      if (w.char_type_name !== 'end' && w.translation?.text) {
+        wm.set(w.position, w.translation.text.trim());
+      }
+    }
+    byVerse.set(v.verse_number, wm);
+  }
+  return byVerse;
+}
+
 export async function handleQuranWbw(req: Request, res: Response, rootDir: string): Promise<void> {
   const surah = Number.parseInt(String(req.params.surah ?? ''), 10);
   if (!Number.isFinite(surah) || surah < 1 || surah > 114) {
@@ -217,7 +237,12 @@ export async function handleQuranWbw(req: Request, res: Response, rootDir: strin
     return;
   }
 
-  const cached = wbwResponseCache.get(surah);
+  const rawLang = String(req.query.lang ?? 'bn').trim().toLowerCase() as WbwServerLang;
+  const reqLang: WbwServerLang = VALID_WBW_LANGS.has(rawLang) ? rawLang : 'bn';
+  const extraLang = reqLang !== 'bn' && reqLang !== 'en' ? reqLang : null;
+  const cacheKey = extraLang ? `${surah}:${extraLang}` : `${surah}:base`;
+
+  const cached = wbwResponseCache.get(cacheKey);
   if (cached) {
     res.setHeader('ETag', cached.etag);
     if (req.headers['if-none-match'] === cached.etag) {
@@ -238,25 +263,19 @@ export async function handleQuranWbw(req: Request, res: Response, rootDir: strin
 
   try {
     const morphMap = ensureMorphologyLoaded(rootDir).get(surah);
-    const [bnVerses, enVerses] = await Promise.all([
+    const [bnVerses, enVerses, extraVerses] = await Promise.all([
       fetchChapterWbwByLang(surah, 'bn'),
       fetchChapterWbwByLang(surah, 'en'),
+      extraLang ? fetchChapterWbwByLang(surah, extraLang).catch(() => []) : Promise.resolve([]),
     ]);
 
-    const enByVerse = new Map<number, Map<number, string>>();
-    for (const v of enVerses) {
-      const wm = new Map<number, string>();
-      for (const w of v.words ?? []) {
-        if (w.char_type_name !== 'end' && w.translation?.text) {
-          wm.set(w.position, w.translation.text.trim());
-        }
-      }
-      enByVerse.set(v.verse_number, wm);
-    }
+    const enByVerse = buildVerseTextMap(enVerses);
+    const extraByVerse = extraLang ? buildVerseTextMap(extraVerses) : null;
 
     const verses: Record<number, WbwWord[]> = {};
     for (const v of bnVerses) {
       const enMap = enByVerse.get(v.verse_number);
+      const extraMap = extraByVerse?.get(v.verse_number);
       const list: WbwWord[] = [];
       let wordIdx = 0;
       for (const w of v.words ?? []) {
@@ -264,12 +283,18 @@ export async function handleQuranWbw(req: Request, res: Response, rootDir: strin
         wordIdx += 1;
         const morph = morphMap?.get(`${v.verse_number}:${wordIdx}`);
         const audioPath = w.audio_url?.trim();
+        const localizedText = extraLang ? extraMap?.get(w.position) ?? '' : '';
         list.push({
           position: wordIdx,
           arabic: (w.text_uthmani || w.text || '').trim(),
           transliteration: (w.transliteration?.text || '').trim(),
           meaningBn: (w.translation?.text || '').trim(),
           meaningEn: enMap?.get(w.position) ?? '',
+          ...(extraLang && localizedText
+            ? { meaningLocalized: localizedText, localizedLang: extraLang }
+            : extraLang
+            ? { localizedLang: extraLang }
+            : {}),
           audioUrl: audioPath ? `https://audio.qurancdn.com/${audioPath}` : null,
           root: morph?.root,
           lemma: morph?.lemma,
@@ -279,15 +304,19 @@ export async function handleQuranWbw(req: Request, res: Response, rootDir: strin
       verses[v.verse_number] = list;
     }
 
-    const payload: WbwVersePayload = { surah, verses };
+    const payload: WbwVersePayload = {
+      surah,
+      ...(extraLang ? { lang: extraLang } : {}),
+      verses,
+    };
     const json = Buffer.from(JSON.stringify(payload), 'utf8');
     const gzip = zlib.gzipSync(json, { level: 6 });
-    const etag = `"wbw-v1-s${surah}-${json.length}"`;
+    const etag = `"wbw-v2-s${surah}-${extraLang ?? 'base'}-${json.length}"`;
 
-    if (wbwResponseCache.size > 114) {
+    if (wbwResponseCache.size > 240) {
       wbwResponseCache.clear();
     }
-    wbwResponseCache.set(surah, { json, gzip, etag });
+    wbwResponseCache.set(cacheKey, { json, gzip, etag });
 
     res.setHeader('ETag', etag);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -310,6 +339,8 @@ function isAllowedAudioHost(hostname: string): boolean {
   if (
     host === 'cdn.islamic.network' ||
     host === 'download.quranicaudio.com' ||
+    host === 'mirrors.quranicaudio.com' ||
+    host === 'verses.quran.com' ||
     host === 'audio.qurancdn.com' ||
     host === 'cdn.mp3quran.net' ||
     host === 'everyayah.com' ||

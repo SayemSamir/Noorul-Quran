@@ -83,6 +83,7 @@ const HAJJ_FAQS: Array<{
   aBn: string;
   aEn: string;
   ref: string;
+  refEn: string;
 }> = [
   {
     id: 'faq-types',
@@ -91,6 +92,7 @@ const HAJJ_FAQS: Array<{
     aBn: 'ইফরাদ: শুধু হজের নিয়ত। কিরান: এক ইহরামে উমরাহ ও হজ একত্রে। তামাত্তু: হজের মাসে প্রথমে উমরাহ করে হালাল হওয়া, পরে ৮ যিলহজে পুনরায় হজের ইহরাম বাঁধা। কিরান ও তামাত্তুতে দমে শোকর (কুরবানি) ওয়াজিব হয়।',
     aEn: 'Ifrad is Hajj alone; Qiran combines Umrah and Hajj in one Ihram; Tamattu performs Umrah first, exits Ihram, then re-enters Ihram for Hajj on 8th Dhu al-Hijjah. Qiran and Tamattu require a sacrificial animal (Hady).',
     ref: 'সূরা আল-বাকারা ২:১৯৬; সহীহ বুখারী ১৫৬২',
+    refEn: 'Surah al-Baqarah 2:196; Sahih al-Bukhari 1562',
   },
   {
     id: 'faq-miqat',
@@ -99,6 +101,7 @@ const HAJJ_FAQS: Array<{
     aBn: 'সম্ভব হলে মীকাতে ফিরে এসে ইহরাম বাঁধা উচিত। তা না পারলে দম (পশু কুরবানি) আদায় করতে হবে বলে অধিকাংশ ফকীহ মত দিয়েছেন। বাংলাদেশ থেকে সরাসরি জেদ্দাগামী যাত্রীদের উড়োজাহাজ থেকেই মীকাতের আগেই (ইয়ালামলাম/কারনুল মানাযিল) ইহরাম বাঁধতে হয়।',
     aEn: 'The majority hold one should return to the Miqat if feasible; otherwise a sacrificial penalty (Dam) applies. Air travelers must enter Ihram before crossing the Miqat airspace.',
     ref: 'সহীহ বুখারী ১৫২৪; আল-মুগনী',
+    refEn: 'Sahih al-Bukhari 1524; Al-Mughni',
   },
   {
     id: 'faq-women',
@@ -107,6 +110,7 @@ const HAJJ_FAQS: Array<{
     aBn: 'মহিলারা স্বাভাবিক শালীন পোশাক পরবেন; তবে মুখমণ্ডলে সরাসরি কাপড় লাগানো (নিকাব) ও হাতমোজা পরবেন না (হানাফি ও অধিকাংশ মত)। উমরাহ/হজ শেষে চুলের অগ্রভাগ থেকে প্রায় এক আঙুলের গিরা পরিমাণ কাটবেন।',
     aEn: 'Women wear modest regular attire without a stitched face-veil touching the face or gloves. For Taqsir, they trim approximately a fingertip length from the ends of their hair.',
     ref: 'সহীহ বুখারী ১৮৩৮; সুনানে আবূ দাউদ ১৯৮৪',
+    refEn: 'Sahih al-Bukhari 1838; Sunan Abi Dawud 1984',
   },
   {
     id: 'faq-ramy',
@@ -115,6 +119,7 @@ const HAJJ_FAQS: Array<{
     aBn: 'যিনি নিজে জামারাতে পৌঁছাতে শারীরিকভাবে অক্ষম, তিনি অন্য কাউকে নিজের পক্ষ থেকে পাথর নিক্ষেপের প্রতিনিধি (ওকিল) নিযুক্ত করতে পারেন—এ বিষয়ে মাযহাবসমূহে প্রশস্ততা রয়েছে।',
     aEn: 'Pilgrims genuinely unable to reach the Jamarat due to illness or frailty may appoint a qualified proxy to perform Ramy on their behalf.',
     ref: 'আল-হিদায়াহ; আল-মাজমূ',
+    refEn: "Al-Hidayah; Al-Majmu'",
   },
 ];
 
@@ -401,7 +406,7 @@ export function HajjUmrahModule({
               </h3>
               <p className="text-xs sm:text-sm opacity-85 leading-relaxed">{bn ? faq.aBn : faq.aEn}</p>
               <p className="text-[11px] opacity-65 pt-2 border-t border-current/10">
-                {bn ? 'সূত্র:' : 'Reference:'} {faq.ref}
+                {bn ? 'সূত্র:' : 'Reference:'} {bn ? faq.ref : faq.refEn}
               </p>
             </article>
           ))}

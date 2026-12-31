@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { UiLang } from '../types';
 
 interface PWAInstallButtonProps {
@@ -16,6 +17,9 @@ export function PWAInstallButton({
 }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const iosGuideRef = useRef<HTMLDivElement | null>(null);
+  const closeIOSGuide = useCallback(() => setShowIOSGuide(false), []);
+  useDialogA11y(showIOSGuide, iosGuideRef, closeIOSGuide);
   const bn = uiLang === 'bn';
 
   if (isInstalled) return null;
@@ -70,20 +74,29 @@ export function PWAInstallButton({
       )}
 
       {showIOSGuide && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={bn ? 'iPhone / iPad এ ইনস্টল করুন' : 'Install on iPhone / iPad'}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+        >
           <button
             type="button"
-            aria-label="Close install guide"
+            aria-label={bn ? 'বন্ধ করুন' : 'Close install guide'}
             onClick={() => setShowIOSGuide(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
           />
-          <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[#ffffff] dark:bg-[#101b17] text-[#052e24] dark:text-[#f5f2ea] border border-[#d6b36a]/35 shadow-2xl overflow-hidden">
+          <div
+            ref={iosGuideRef}
+            className="relative z-10 w-full max-w-sm rounded-2xl bg-[#ffffff] dark:bg-[#101b17] text-[#052e24] dark:text-[#f5f2ea] border border-[#d6b36a]/35 shadow-2xl overflow-hidden"
+          >
             <div className="bg-[#101b17] text-[#f0d99a] px-5 py-3.5 flex items-center justify-between">
               <h3 className="font-bold text-sm font-bengali">
                 {bn ? 'iPhone / iPad এ ইনস্টল করুন' : 'Install on iPhone / iPad'}
               </h3>
               <button
                 type="button"
+                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setShowIOSGuide(false)}
                 className="p-1 rounded-lg hover:bg-white/15 cursor-pointer"
               >
@@ -93,7 +106,7 @@ export function PWAInstallButton({
             <div className="p-5 space-y-3 text-sm font-bengali leading-relaxed">
               <p className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-[#101b17] text-[#f0d99a] text-xs font-bold flex items-center justify-center shrink-0">
-                  ১
+                  {bn ? '১' : '1'}
                 </span>
                 <span>
                   {bn ? 'Safari-এর নিচে ' : 'Tap the '}
@@ -104,7 +117,7 @@ export function PWAInstallButton({
               </p>
               <p className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-[#101b17] text-[#f0d99a] text-xs font-bold flex items-center justify-center shrink-0">
-                  ২
+                  {bn ? '২' : '2'}
                 </span>
                 <span>
                   {bn ? 'নিচে স্ক্রল করে ' : 'Scroll down and tap '}

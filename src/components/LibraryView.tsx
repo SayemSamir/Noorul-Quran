@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -25,9 +25,11 @@ import {
   searchClientAlislam,
   searchClientDi,
   searchClientIbook,
+  searchClientIslamhouse,
   suggestClientIbook,
   type LibraryCatalogMeta,
 } from '../lib/clientLibrary';
+import { CATALOG_BOOK_COUNT } from '../lib/libraryCatalogStats';
 import { enrichBookRuntime, LIBRARY_CATEGORIES_25, type LibraryCategoryDef } from '../lib/libraryTaxonomy';
 import {
   downloadBookPdf,
@@ -51,7 +53,9 @@ import { CategoryDirectory } from './library/CategoryDirectory';
 import { CollectionsShowcase } from './library/CollectionsShowcase';
 import { FilterToolbar, type LibraryFilterState } from './library/FilterToolbar';
 import { LibraryHero } from './library/LibraryHero';
-import { PdfBookReader } from './PdfBookReader';
+const PdfBookReader = lazy(() =>
+  import('./PdfBookReader').then((m) => ({ default: m.PdfBookReader }))
+);
 
 interface LibraryViewProps {
   uiLang: UiLang;
@@ -114,8 +118,8 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
   const [alislamLoading, setAlislamLoading] = useState(false);
 
   const [ibookBooks, setIbookBooks] = useState<LibraryBook[]>([]);
-  const [ibookTotal, setIbookTotal] = useState(8189);
-  const [ibookTotalVolumes, setIbookTotalVolumes] = useState(8189);
+  const [ibookTotal, setIbookTotal] = useState(CATALOG_BOOK_COUNT);
+  const [ibookTotalVolumes, setIbookTotalVolumes] = useState(CATALOG_BOOK_COUNT);
   const [ibookLoading, setIbookLoading] = useState(true);
   const [showAllIbookSections, setShowAllIbookSections] = useState(false);
 
@@ -254,7 +258,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     };
   }, [searchInput]);
 
-  // 3. Fetch Enriched 8,189-Book Catalog (serially sorted with grouped multi-volume series)
+  // 3. Fetch Enriched Full Book Catalog (serially sorted with grouped multi-volume series)
   const fetchIbookBooks = useCallback(async () => {
     if (
       filters.sourceTab !== 'all' &&
@@ -516,10 +520,33 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
     [filters]
   );
 
+  const islamhouseResult = useMemo(() => {
+    if (filters.sourceTab !== 'islamhouse' && filters.sourceTab !== 'all') {
+      return { total: 0, books: [] as LibraryBook[] };
+    }
+    const res = searchClientIslamhouse({
+      q: searchQuery,
+      lang: filters.langFilter,
+      page: 1,
+      ps: 26,
+    });
+    const matched = res.books.filter(matchesNonIbookFilters);
+    const slice =
+      filters.sourceTab === 'islamhouse'
+        ? matched.slice((page - 1) * 24, page * 24)
+        : matched.slice(0, 6);
+    return {
+      total: matched.length,
+      books: slice,
+    };
+  }, [filters.sourceTab, filters.langFilter, searchQuery, page, matchesNonIbookFilters]);
+
   const visibleBooks = useMemo(() => {
     let raw: LibraryBook[] = [];
     if (filters.sourceTab === 'ibook') {
       raw = ibookBooks;
+    } else if (filters.sourceTab === 'islamhouse') {
+      raw = islamhouseResult.books;
     } else if (filters.sourceTab === 'dawateislami') {
       raw = diBooks.filter(matchesNonIbookFilters);
     } else if (filters.sourceTab === 'alislam') {
@@ -529,7 +556,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       const combined: LibraryBook[] = [];
       const filteredDi = diBooks.filter(matchesNonIbookFilters);
       const filteredAlislam = alislamBooks.filter(matchesNonIbookFilters);
-      for (const b of [...ibookBooks, ...filteredDi, ...filteredAlislam]) {
+      for (const b of [...ibookBooks, ...islamhouseResult.books, ...filteredDi, ...filteredAlislam]) {
         if (!seen.has(b.id)) {
           seen.add(b.id);
           combined.push(b);
@@ -548,29 +575,33 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       return [...raw].sort((a, b) => (b.totalPages || 0) - (a.totalPages || 0));
     }
     return raw;
-  }, [filters.sourceTab, filters.sort, ibookBooks, diBooks, alislamBooks, matchesNonIbookFilters]);
+  }, [filters.sourceTab, filters.sort, ibookBooks, islamhouseResult.books, diBooks, alislamBooks, matchesNonIbookFilters]);
 
   const currentTotal =
     filters.sourceTab === 'ibook'
       ? ibookTotal
-      : filters.sourceTab === 'dawateislami'
-        ? diTotal
-        : filters.sourceTab === 'alislam'
-          ? alislamTotal
-          : ibookTotal + (hasNarrowFilter ? 0 : diTotal + alislamTotal);
+      : filters.sourceTab === 'islamhouse'
+        ? islamhouseResult.total
+        : filters.sourceTab === 'dawateislami'
+          ? diTotal
+          : filters.sourceTab === 'alislam'
+            ? alislamTotal
+            : ibookTotal + islamhouseResult.total + (hasNarrowFilter ? 0 : diTotal + alislamTotal);
 
   const totalPages =
     filters.sourceTab === 'ibook'
       ? Math.max(1, Math.ceil(ibookTotal / 24))
-      : filters.sourceTab === 'dawateislami'
-        ? Math.max(1, Math.ceil(diTotal / 24))
-        : filters.sourceTab === 'alislam'
-          ? Math.max(1, Math.ceil(alislamTotal / 18))
-          : Math.max(
-              1,
-              Math.ceil(ibookTotal / (hasNarrowFilter ? 24 : 16)),
-              hasNarrowFilter ? 1 : Math.ceil(diTotal / 8)
-            );
+      : filters.sourceTab === 'islamhouse'
+        ? Math.max(1, Math.ceil(islamhouseResult.total / 24))
+        : filters.sourceTab === 'dawateislami'
+          ? Math.max(1, Math.ceil(diTotal / 24))
+          : filters.sourceTab === 'alislam'
+            ? Math.max(1, Math.ceil(alislamTotal / 18))
+            : Math.max(
+                1,
+                Math.ceil(ibookTotal / (hasNarrowFilter ? 24 : 16)),
+                hasNarrowFilter ? 1 : Math.ceil(diTotal / 8)
+              );
 
   const isLoading =
     (filters.sourceTab === 'ibook' && ibookLoading) ||
@@ -700,7 +731,7 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
       <LibraryHero
         bn={bn}
         dark={dark}
-        totalCatalogBooks={meta?.total || 8189}
+        totalCatalogBooks={meta?.total || CATALOG_BOOK_COUNT}
         languagesCount={meta?.languages.length || 4}
         offlineCount={offlineList.length}
         offlineBytes={totalOfflineBytes}
@@ -1142,28 +1173,41 @@ export function LibraryView({ uiLang, dark }: LibraryViewProps) {
 
       {/* Fullscreen Continuous-Scroll Online PDF Reader */}
       {activeBook && (
-        <PdfBookReader
-          book={activeBook}
-          uiLang={uiLang}
-          dark={dark}
-          isOfflineSaved={Boolean(offlineMap[activeBook.id])}
-          offlineMeta={offlineMap[activeBook.id]}
-          isFavorite={favoriteIdSet.has(activeBook.id)}
-          onToggleFavorite={() => handleToggleFavorite(activeBook)}
-          onProgressUpdated={(currentPage, totalPgs) => {
-            updateRecentBookPages(activeBook.id, currentPage, totalPgs);
-            setRecentReads(listRecentlyReadBooks());
-          }}
-          onClose={() => setActiveBook(null)}
-          onOfflineChanged={(metaSaved, bookId) => {
-            setOfflineMap((prev) => {
-              const next = { ...prev };
-              if (metaSaved) next[bookId] = metaSaved;
-              else delete next[bookId];
-              return next;
-            });
-          }}
-        />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed inset-0 z-50 bg-[#f8f6f0] dark:bg-[#080f0d] flex flex-col items-center justify-center gap-3 font-bengali text-sm text-[var(--nq-brand)]"
+            >
+              <span className="w-8 h-8 rounded-full border-2 border-[var(--nq-border)] border-t-[var(--nq-brand)] animate-spin" />
+              <span>{uiLang === 'bn' ? 'পিডিএফ রিডার লোড হচ্ছে…' : 'Loading PDF reader…'}</span>
+            </div>
+          }
+        >
+          <PdfBookReader
+            book={activeBook}
+            uiLang={uiLang}
+            dark={dark}
+            isOfflineSaved={Boolean(offlineMap[activeBook.id])}
+            offlineMeta={offlineMap[activeBook.id]}
+            isFavorite={favoriteIdSet.has(activeBook.id)}
+            onToggleFavorite={() => handleToggleFavorite(activeBook)}
+            onProgressUpdated={(currentPage, totalPgs) => {
+              updateRecentBookPages(activeBook.id, currentPage, totalPgs);
+              setRecentReads(listRecentlyReadBooks());
+            }}
+            onClose={() => setActiveBook(null)}
+            onOfflineChanged={(metaSaved, bookId) => {
+              setOfflineMap((prev) => {
+                const next = { ...prev };
+                if (metaSaved) next[bookId] = metaSaved;
+                else delete next[bookId];
+                return next;
+              });
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

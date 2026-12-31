@@ -1,3 +1,6 @@
+import { RECITERS } from '../data/reciters';
+import { toBnDigits } from './tafhimData';
+
 export type InfoPageId =
   | 'about'
   | 'sources'
@@ -149,8 +152,8 @@ export const SOURCE_ITEMS: SourceItem[] = [
     licenseBn: 'অডিও সিডিএন স্ট্রিমিং',
     licenseEn: 'Audio CDN Streaming',
     url: 'https://everyayah.com',
-    descBn: '৭১ জন প্রখ্যাত কারীর আয়াতভিত্তিক ও পূর্ণ সূরা অডিও স্ট্রিমিং উৎস।',
-    descEn: 'Ayah-by-ayah and full-surah recitation streams for 71 renowned reciters.',
+    descBn: `${toBnDigits(RECITERS.length)} জন প্রখ্যাত কারীর আয়াতভিত্তিক ও পূর্ণ সূরা অডিও স্ট্রিমিং উৎস।`,
+    descEn: `Ayah-by-ayah and full-surah recitation streams for ${RECITERS.length} renowned reciters.`,
   },
   {
     category: 'hadith',

@@ -1,36 +1,165 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
+  BookText,
   HardDrive,
   Headphones,
   HelpCircle,
+  Home,
   ChevronDown,
   Languages,
   Library,
+  Lightbulb,
   Menu,
   Moon,
   MoonStar,
   ScrollText,
   Sun,
-  Trash2,
+  X,
 } from 'lucide-react';
-import { AppDrawer } from './components/AppDrawer';
+import { AppSplashScreen } from './components/AppSplashScreen';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
-import { HadithView, prefetchHadithData } from './components/HadithView';
+import { useI18n } from './i18n/I18nContext';
 import { IslamicCalligraphyHero } from './components/IslamicCalligraphyHero';
-import { IslamicLifestyleView } from './features/islamic-lifestyle/IslamicLifestyleView';
+import type { LifestyleModuleId } from './features/islamic-lifestyle/shared/types';
 import { PrayerAlertMonitor } from './features/islamic-lifestyle/shared/PrayerAlertMonitor';
+import { DailyReminderMonitor } from './components/DailyReminderMonitor';
 import { Footer } from './components/Footer';
 import { INFO_GROUPS, INFO_PAGES } from './lib/infoCenterData';
-import { InfoModal } from './components/InfoModal';
-import { LibraryView } from './components/LibraryView';
-import { OfflineCenterModal, type OfflineCenterTab } from './components/OfflineCenterModal';
+import { JumpToAyahSheet } from './components/JumpToAyahSheet';
+import { MobileBottomNav } from './components/MobileBottomNav';
+import { MobileHomeView } from './components/MobileHomeView';
+import type { MushafScriptMode } from './components/MushafView';
+import type { OfflineCenterTab } from './components/OfflineCenterModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { QuranReader } from './components/QuranReader';
-import { RecitersView } from './components/RecitersView';
+import { QuickToolsDrawer, ReaderBottomToolbar } from './components/ReaderEnhancements';
+import { SideMenuDrawer, type SecondaryPageId } from './components/SideMenuDrawer';
 import { SurahDirectoryView } from './components/SurahDirectoryView';
+
+// Lazy-loaded heavy views & modals to keep initial app shell fast on mobile/offline
+const CollectionView = lazy(() =>
+  import('./components/CollectionView').then((m) => ({ default: m.CollectionView }))
+);
+const DownloadManagerView = lazy(() =>
+  import('./components/DownloadManagerView').then((m) => ({ default: m.DownloadManagerView }))
+);
+const HadithView = lazy(() =>
+  import('./components/HadithView').then((m) => ({ default: m.HadithView }))
+);
+const IslamicLifestyleView = lazy(() =>
+  import('./features/islamic-lifestyle/IslamicLifestyleView').then((m) => ({
+    default: m.IslamicLifestyleView,
+  }))
+);
+const InfoModal = lazy(() =>
+  import('./components/InfoModal').then((m) => ({ default: m.InfoModal }))
+);
+const LibraryView = lazy(() =>
+  import('./components/LibraryView').then((m) => ({ default: m.LibraryView }))
+);
+const MemorizationView = lazy(() =>
+  import('./components/MemorizationView').then((m) => ({ default: m.MemorizationView }))
+);
+const MushafView = lazy(() =>
+  import('./components/MushafView').then((m) => ({ default: m.MushafView }))
+);
+const OfflineCenterModal = lazy(() =>
+  import('./components/OfflineCenterModal').then((m) => ({ default: m.OfflineCenterModal }))
+);
+const QuranicDuasView = lazy(() =>
+  import('./components/QuranicDuasView').then((m) => ({ default: m.QuranicDuasView }))
+);
+const QuranReader = lazy(() =>
+  import('./components/QuranReader').then((m) => ({ default: m.QuranReader }))
+);
+const RecitersView = lazy(() =>
+  import('./components/RecitersView').then((m) => ({ default: m.RecitersView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const ShareQrModal = lazy(() =>
+  import('./components/ShareQrModal').then((m) => ({ default: m.ShareQrModal }))
+);
+const SubjectQuranView = lazy(() =>
+  import('./components/SubjectQuranView').then((m) => ({ default: m.SubjectQuranView }))
+);
+const AboutAppView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.AboutAppView }))
+);
+const AboutTafsirView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.AboutTafsirView }))
+);
+const AcknowledgementsView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.AcknowledgementsView }))
+);
+const BugReportView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.BugReportView }))
+);
+const ContactUsView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.ContactUsView }))
+);
+const DailyAyahView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.DailyAyahView }))
+);
+const HelpUsView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.HelpUsView }))
+);
+const LastReadView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.LastReadView }))
+);
+const MosqueFinderView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.MosqueFinderView }))
+);
+const PrivacyPolicyView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.PrivacyPolicyView }))
+);
+const ProjectsView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.ProjectsView }))
+);
+const QuranInfoView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.QuranInfoView }))
+);
+const ShaanENuzulView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.ShaanENuzulView }))
+);
+const SupportView = lazy(() =>
+  import('./components/SecondaryPages').then((m) => ({ default: m.SupportView }))
+);
+import {
+  loadSelectedTranslationIds,
+  saveSelectedTranslationIds,
+} from './lib/quranTranslations';
+import {
+  clearLastReadHistory,
+  DEFAULT_FAVOURITES_FOLDER,
+  loadAppSettings,
+  loadFolderBookmarks,
+  loadFolders,
+  loadLastReadHistory,
+  loadMemorizationPlans,
+  loadNotes,
+  loadPins,
+  loadQuickAccessSurahs,
+  recordLastRead,
+  saveAppSettings,
+  saveFolderBookmarks,
+  saveFolders,
+  saveMemorizationPlans,
+  saveNotes,
+  savePins,
+  saveQuickAccessSurahs,
+  type AppSettingsPrefs,
+  type AyahNote,
+  type BookmarkFolder,
+  type FolderBookmark,
+  type LastReadEntry,
+  type MemorizationPlan,
+  type PinnedAyah,
+} from './lib/quranCollections';
+import { getSurahBnName, toBnDigits } from './lib/quranMeta';
 import { DEFAULT_PRIMARY_RECITER, DEFAULT_SECONDARY_RECITER, RECITERS } from './data/reciters';
 import {
   buildAyahAudioKey,
@@ -45,6 +174,7 @@ import {
   type OfflineSurahMeta,
 } from './lib/offlineAudio';
 import {
+  fetchAyahAudioTimingsForSurah,
   fetchChapterAudioWithTimings,
   fetchSurahAyahs,
   fetchSurahList,
@@ -53,6 +183,12 @@ import {
   resolveSurahAudioUrl,
   setCachedSurahDuration,
 } from './lib/quranApi';
+import {
+  findVerseSegmentAtMs,
+  findWordRangeAtMs,
+  getVerifiedAyahRecitationId,
+  hasReciterWordSyncForMode,
+} from './lib/wordTimingSync';
 import {
   addItemToCustomPlaylist,
   clearListeningHistory,
@@ -73,12 +209,19 @@ import {
   toggleFavoriteSurahNumber,
 } from './lib/audioLibrary';
 import { getAvailableSurahNumbers, isSurahAvailableForReciter } from './lib/reciterProfiles';
-import { loadReadingPrefs, saveReadingPrefs, type ReadingPrefs } from './lib/readingPrefs';
+import {
+  hasSavedReadingPrefs,
+  loadReadingPrefs,
+  saveReadingPrefs,
+  type ReadingPrefs,
+} from './lib/readingPrefs';
 import {
   initBackNavigation,
   registerBackHandler,
   setDefaultBackFallback,
 } from './lib/backNavigation';
+import { resolveAyahLoopOnEnded } from './lib/abLoop';
+import { useDialogA11y } from './lib/useDialogA11y';
 import type {
   AppTab,
   AudioQueueItem,
@@ -101,27 +244,48 @@ const STORAGE_PREFS = 'noorul_quran_prefs_v1';
 
 const STORAGE_TAB = 'noorul_quran_active_tab_v1';
 
+const VALID_TABS: AppTab[] = [
+  'home',
+  'subjects',
+  'collections',
+  'memorization',
+  'quran',
+  'reciters',
+  'hadith',
+  'library',
+  'lifestyle',
+  'bookmarks',
+];
+
 export default function App() {
   const [tab, setTab] = useState<AppTab>(() => {
     try {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const queryTab = params.get('tab') as AppTab | null;
+        if (queryTab && VALID_TABS.includes(queryTab)) {
+          return queryTab;
+        }
+      }
       const saved = localStorage.getItem(STORAGE_TAB) as AppTab | null;
-      if (saved && ['quran', 'reciters', 'hadith', 'library', 'lifestyle', 'bookmarks'].includes(saved)) {
+      if (saved && VALID_TABS.includes(saved)) {
         return saved;
       }
     } catch {
       // ignore
     }
-    return 'quran';
+    return 'home';
   });
-  const [uiLang, setUiLang] = useState<UiLang>('bn');
+  const { lang: uiLang, setLang: setUiLang, toggleLang } = useI18n();
   const [theme, setTheme] = useState<ReadingTheme>('light');
-  const [arabicSize, setArabicSize] = useState<number>(30);
 
   const [surahs, setSurahs] = useState<SurahSummary[]>([]);
   const [selectedSurah, setSelectedSurah] = useState<SurahSummary | null>(null);
   const [ayahs, setAyahs] = useState<AyahItem[]>([]);
   const [loadingSurah, setLoadingSurah] = useState(true);
   const [surahError, setSurahError] = useState<string | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
+  const [bootReady, setBootReady] = useState(false);
 
   const [primaryReciter, setPrimaryReciter] = useState<Reciter>(DEFAULT_PRIMARY_RECITER);
   const [secondaryReciter, setSecondaryReciter] = useState<Reciter>(DEFAULT_SECONDARY_RECITER);
@@ -147,6 +311,14 @@ export default function App() {
   const [sleepTimerEndsAt, setSleepTimerEndsAt] = useState<number | null>(null);
   const [ayahRepeatRange, setAyahRepeatRange] = useState<AyahRepeatRange | null>(null);
   const [chapterTimestamps, setChapterTimestamps] = useState<VerseTimingSegment[]>([]);
+  const [ayahTimingsMap, setAyahTimingsMap] = useState<
+    Record<number, import('./types').AyahAudioTimingEntry>
+  >({});
+  const [activeWordRange, setActiveWordRange] = useState<{
+    ayahNumber: number;
+    startWord: number;
+    endWord: number;
+  } | null>(null);
   const [favoriteReciterIds, setFavoriteReciterIds] = useState<string[]>(() =>
     loadFavoriteReciterIds()
   );
@@ -164,6 +336,7 @@ export default function App() {
   );
 
   const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(() => loadReadingPrefs());
+  const arabicSize = readingPrefs.arabicSize;
   const [offlineItems, setOfflineItems] = useState<OfflineSurahMeta[]>([]);
   const [offlineManagerOpen, setOfflineManagerOpen] = useState(false);
   const [offlineCenterTab, setOfflineCenterTab] = useState<OfflineCenterTab>('overview');
@@ -178,6 +351,48 @@ export default function App() {
   const [heroSearch, setHeroSearch] = useState('');
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
 
+  const [secondaryPage, setSecondaryPage] = useState<SecondaryPageId | null>(null);
+  const [downloadSubView, setDownloadSubView] = useState<'main' | 'translations' | 'mushaf' | 'qari'>('main');
+  const [mushafMode, setMushafMode] = useState<MushafScriptMode>('hafezi');
+  const [selectedTranslationIds, setSelectedTranslationIds] = useState<string[]>(() =>
+    loadSelectedTranslationIds()
+  );
+  const [jumpSheetOpen, setJumpSheetOpen] = useState(false);
+  const [shareQrOpen, setShareQrOpen] = useState(false);
+  const [quickToolsOpen, setQuickToolsOpen] = useState(false);
+  const [jumpToAyah, setJumpToAyah] = useState<{
+    surahNumber: number;
+    ayahNumber: number;
+    openTafsir?: boolean;
+    nonce: number;
+  } | null>(null);
+  const [lifestyleModule, setLifestyleModule] = useState<{
+    id: LifestyleModuleId;
+    subTab?: string;
+    nonce: number;
+  } | null>(null);
+
+  const [folders, setFolders] = useState<BookmarkFolder[]>(() => loadFolders());
+  const [folderBookmarks, setFolderBookmarks] = useState<FolderBookmark[]>(() =>
+    loadFolderBookmarks()
+  );
+  const [pins, setPins] = useState<PinnedAyah[]>(() => loadPins());
+  const [notes, setNotes] = useState<AyahNote[]>(() => loadNotes());
+  const [quickAccessSurahs, setQuickAccessSurahs] = useState<number[]>(() =>
+    loadQuickAccessSurahs()
+  );
+  const [lastReadHistory, setLastReadHistory] = useState<LastReadEntry[]>(() =>
+    loadLastReadHistory()
+  );
+  const [memoPlans, setMemoPlans] = useState<MemorizationPlan[]>(() => loadMemorizationPlans());
+  const [appSettings, setAppSettings] = useState<AppSettingsPrefs>(() => loadAppSettings());
+  const [readerNoteDraft, setReaderNoteDraft] = useState<{
+    surah: SurahSummary;
+    ayah: AyahItem;
+    title: string;
+    body: string;
+  } | null>(null);
+
   const [bookmarks, setBookmarks] = useState<BookmarkType[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_BOOKMARKS);
@@ -189,26 +404,61 @@ export default function App() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
+  const readerNoteRef = useRef<HTMLDivElement | null>(null);
   const helpMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeReaderNote = useCallback(() => setReaderNoteDraft(null), []);
+  useDialogA11y(Boolean(readerNoteDraft), readerNoteRef, closeReaderNote);
   const helpMenuHoverTsRef = useRef<number>(0);
   const fallbackTriedRef = useRef<Set<string>>(new Set());
   const lastCheckpointSaveRef = useRef<number>(0);
   const pendingSeekRef = useRef<number | null>(null);
   const checkpointRestoredRef = useRef(false);
+  const prefsLoadedRef = useRef(false);
+  const playRequestIdRef = useRef<number>(0);
+  const chapterTimestampsRef = useRef<VerseTimingSegment[]>([]);
+  const ayahTimingsMapRef = useRef<Record<number, import('./types').AyahAudioTimingEntry>>({});
+  const audioModeRef = useRef<'ayah' | 'surah'>('ayah');
+  const activeAyahNumberRef = useRef<number | null>(null);
+  const activeWordRangeRef = useRef<{
+    ayahNumber: number;
+    startWord: number;
+    endWord: number;
+  } | null>(null);
+  const repeatModeRef = useRef<AudioRepeatMode>('none');
+  const ayahFallbackUrlRef = useRef<string | null>(null);
   const activeReciter = activeSlot === 'primary' ? primaryReciter : secondaryReciter;
   const dark = theme === 'dark';
 
-  // Keep <html lang> synced with active UI language
   useEffect(() => {
-    document.documentElement.lang = uiLang;
-  }, [uiLang]);
+    chapterTimestampsRef.current = chapterTimestamps;
+  }, [chapterTimestamps]);
+
+  useEffect(() => {
+    ayahTimingsMapRef.current = ayahTimingsMap;
+  }, [ayahTimingsMap]);
+
+  useEffect(() => {
+    audioModeRef.current = audioMode;
+  }, [audioMode]);
+
+  useEffect(() => {
+    activeAyahNumberRef.current = activeAyahNumber;
+  }, [activeAyahNumber]);
+
+  useEffect(() => {
+    activeWordRangeRef.current = activeWordRange;
+  }, [activeWordRange]);
+
+  useEffect(() => {
+    repeatModeRef.current = repeatMode;
+  }, [repeatMode]);
 
   // Initialize Capacitor backButton and Web popstate navigation
   useEffect(() => {
     initBackNavigation();
   }, []);
 
-  // Back handler for mobile AppDrawer
+  // Back handler for mobile SideMenuDrawer
   useEffect(() => {
     if (!drawerOpen) return;
     return registerBackHandler(() => {
@@ -244,19 +494,68 @@ export default function App() {
     }, 20);
   }, [helpMenuOpen]);
 
+  // Back handlers for Jump sheet, Share QR, Quick Tools, Reader Note modal, and Secondary pages
+  useEffect(() => {
+    if (!jumpSheetOpen) return;
+    return registerBackHandler(() => {
+      setJumpSheetOpen(false);
+      return true;
+    }, 26);
+  }, [jumpSheetOpen]);
+
+  useEffect(() => {
+    if (!shareQrOpen) return;
+    return registerBackHandler(() => {
+      setShareQrOpen(false);
+      return true;
+    }, 26);
+  }, [shareQrOpen]);
+
+  useEffect(() => {
+    if (!quickToolsOpen) return;
+    return registerBackHandler(() => {
+      setQuickToolsOpen(false);
+      return true;
+    }, 25);
+  }, [quickToolsOpen]);
+
+  useEffect(() => {
+    if (!readerNoteDraft) return;
+    return registerBackHandler(() => {
+      setReaderNoteDraft(null);
+      return true;
+    }, 26);
+  }, [readerNoteDraft]);
+
+  useEffect(() => {
+    if (!secondaryPage) return;
+    return registerBackHandler(() => {
+      setSecondaryPage(null);
+      return true;
+    }, 20);
+  }, [secondaryPage]);
+
   // Default fallback navigation when hardware back button or side-swipe gesture occurs
   useEffect(() => {
     setDefaultBackFallback(() => {
+      if (secondaryPage) {
+        setSecondaryPage(null);
+        return true;
+      }
       if (tab === 'quran') {
-        if (quranViewMode === 'reader') {
-          setQuranViewMode('directory');
-          return true;
-        }
+        setTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
+      if (tab !== 'home') {
+        setTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
       }
       return false;
     });
     return () => setDefaultBackFallback(null);
-  }, [tab, quranViewMode]);
+  }, [tab, quranViewMode, secondaryPage]);
 
   // Close desktop Help & Info dropdown on outside click or Escape
   useEffect(() => {
@@ -277,32 +576,38 @@ export default function App() {
     };
   }, [helpMenuOpen]);
 
-  // Load saved preferences once
+  // Load saved preferences once (uiLang is initialized synchronously in I18nProvider)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_PREFS);
-      if (!raw) return;
-      const p = JSON.parse(raw) as {
-        uiLang?: UiLang;
-        theme?: ReadingTheme;
-        arabicSize?: number;
-        primaryId?: string;
-        secondaryId?: string;
-      };
-      if (p.uiLang) setUiLang(p.uiLang);
-      if (p.theme) setTheme(p.theme);
-      if (p.arabicSize) setArabicSize(p.arabicSize);
-      const pr = RECITERS.find((r) => r.id === p.primaryId);
-      const sr = RECITERS.find((r) => r.id === p.secondaryId);
-      if (pr) setPrimaryReciter(pr);
-      if (sr) setSecondaryReciter(sr);
+      if (raw) {
+        const p = JSON.parse(raw) as {
+          uiLang?: UiLang;
+          theme?: ReadingTheme;
+          arabicSize?: number;
+          primaryId?: string;
+          secondaryId?: string;
+        };
+        if (p.theme) setTheme(p.theme);
+        if (typeof p.arabicSize === 'number' && !hasSavedReadingPrefs()) {
+          const clamped = Math.min(48, Math.max(20, p.arabicSize));
+          setReadingPrefs((prev) => ({ ...prev, arabicSize: clamped }));
+        }
+        const pr = RECITERS.find((r) => r.id === p.primaryId);
+        const sr = RECITERS.find((r) => r.id === p.secondaryId);
+        if (pr) setPrimaryReciter(pr);
+        if (sr) setSecondaryReciter(sr);
+      }
     } catch {
       // ignore corrupted storage
+    } finally {
+      prefsLoadedRef.current = true;
     }
   }, []);
 
-  // Persist preferences
+  // Persist preferences without clobbering stored values before initial hydration
   useEffect(() => {
+    if (!prefsLoadedRef.current) return;
     try {
       localStorage.setItem(STORAGE_TAB, tab);
       localStorage.setItem(
@@ -320,12 +625,54 @@ export default function App() {
     }
   }, [tab, uiLang, theme, arabicSize, primaryReciter.id, secondaryReciter.id]);
 
-  // Sync Tailwind dark:* utilities with the active app theme
+  // Sync Tailwind dark:* utilities & theme-emerald CSS tokens with active theme
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-  }, [dark]);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('theme-emerald', theme === 'emerald');
+  }, [theme]);
 
-  // Persist bookmarks
+  // Global screen wake lock synced with appSettings.keepScreenOn & page visibility
+  useEffect(() => {
+    if (!appSettings.keepScreenOn) return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (!nav.wakeLock) return;
+
+    let cancelled = false;
+    let sentinel: { release: () => Promise<void> } | null = null;
+
+    const acquire = async () => {
+      try {
+        const s = await nav.wakeLock!.request('screen');
+        if (cancelled) {
+          void s.release().catch(() => {});
+        } else {
+          sentinel = s;
+        }
+      } catch {
+        // WakeLock blocked or unsupported in background/battery-saver mode
+      }
+    };
+
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible') {
+        void acquire();
+      }
+    };
+
+    void acquire();
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+      }
+    };
+  }, [appSettings.keepScreenOn]);
+
+  // Persist bookmarks & new collection store
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_BOOKMARKS, JSON.stringify(bookmarks));
@@ -334,10 +681,43 @@ export default function App() {
     }
   }, [bookmarks]);
 
+  useEffect(() => {
+    saveFolders(folders);
+  }, [folders]);
+
+  useEffect(() => {
+    saveFolderBookmarks(folderBookmarks);
+  }, [folderBookmarks]);
+
+  useEffect(() => {
+    savePins(pins);
+  }, [pins]);
+
+  useEffect(() => {
+    saveNotes(notes);
+  }, [notes]);
+
+  useEffect(() => {
+    saveQuickAccessSurahs(quickAccessSurahs);
+  }, [quickAccessSurahs]);
+
+  useEffect(() => {
+    saveMemorizationPlans(memoPlans);
+  }, [memoPlans]);
+
+  useEffect(() => {
+    saveAppSettings(appSettings);
+  }, [appSettings]);
+
   // Persist reading & font customization preferences
   useEffect(() => {
     saveReadingPrefs(readingPrefs);
   }, [readingPrefs]);
+
+  // Persist selected translations
+  useEffect(() => {
+    saveSelectedTranslationIds(selectedTranslationIds);
+  }, [selectedTranslationIds]);
 
   // Refresh saved offline audio list on mount
   const refreshOfflineItems = useCallback(async () => {
@@ -380,14 +760,19 @@ export default function App() {
       .catch(() => {
         setSurahError('Could not load the Quran directory. Please check your internet connection.');
         setLoadingSurah(false);
+      })
+      .finally(() => {
+        setBootReady(true);
       });
   }, []);
 
-  // Silently warm Hadith metadata & Bukhari Ch.1 in the background so opening Hadith is instant
+  // Silently warm Hadith metadata & Bukhari Ch.1 in the background after initial paint
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      prefetchHadithData();
-    }, 1200);
+      void import('./components/HadithView')
+        .then((m) => m.prefetchHadithData())
+        .catch(() => {});
+    }, 2500);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -411,6 +796,16 @@ export default function App() {
       active = false;
     };
   }, [selectedSurah]);
+
+  const resolveSurahAyahs = useCallback(
+    async (surahNumber: number): Promise<AyahItem[]> => {
+      if (selectedSurah?.number === surahNumber && ayahs.length > 0) {
+        return ayahs;
+      }
+      return fetchSurahAyahs(surahNumber);
+    },
+    [selectedSurah?.number, ayahs]
+  );
 
   const startAudioSrc = useCallback(
     async (src: string, offlineKey?: string, resumeAtSec?: number) => {
@@ -468,6 +863,115 @@ export default function App() {
     [playbackRate, volume, isMuted, uiLang]
   );
 
+  const syncHighlightFromMs = useCallback((ms: number) => {
+    if (!Number.isFinite(ms) || ms < 0) return;
+
+    if (audioModeRef.current === 'surah') {
+      const timestamps = chapterTimestampsRef.current;
+      if (timestamps.length === 0) {
+        if (activeWordRangeRef.current !== null) {
+          activeWordRangeRef.current = null;
+          setActiveWordRange(null);
+        }
+        return;
+      }
+
+      const seg = findVerseSegmentAtMs(timestamps, ms);
+      if (!seg) return;
+
+      // In Full-Surah mode with Repeat Ayah active, smoothly loop the active Ayah boundary
+      const curAyahRef = activeAyahNumberRef.current;
+      if (
+        repeatModeRef.current === 'ayah' &&
+        curAyahRef != null &&
+        seg.verseNumber !== curAyahRef
+      ) {
+        const loopSeg = timestamps.find((s) => s.verseNumber === curAyahRef);
+        const el = audioRef.current;
+        if (loopSeg && el && ms >= loopSeg.timestampTo - 30) {
+          const nextSec = Math.max(0, loopSeg.timestampFrom / 1000);
+          el.currentTime = nextSec;
+          return;
+        }
+      }
+
+      if (seg.verseNumber !== curAyahRef) {
+        activeAyahNumberRef.current = seg.verseNumber;
+        setActiveAyahNumber(seg.verseNumber);
+      }
+
+      const nextWord = seg.hasValidWordSync ? findWordRangeAtMs(seg.wordSegments, ms) : null;
+      const prev = activeWordRangeRef.current;
+      if (nextWord) {
+        if (
+          !prev ||
+          prev.ayahNumber !== seg.verseNumber ||
+          prev.startWord !== nextWord.startWord ||
+          prev.endWord !== nextWord.endWord
+        ) {
+          const updated = {
+            ayahNumber: seg.verseNumber,
+            startWord: nextWord.startWord,
+            endWord: nextWord.endWord,
+          };
+          activeWordRangeRef.current = updated;
+          setActiveWordRange(updated);
+        }
+      } else if (prev !== null) {
+        activeWordRangeRef.current = null;
+        setActiveWordRange(null);
+      }
+      return;
+    }
+
+    // Ayah-by-Ayah mode
+    const curAyah = activeAyahNumberRef.current;
+    if (curAyah == null) {
+      if (activeWordRangeRef.current !== null) {
+        activeWordRangeRef.current = null;
+        setActiveWordRange(null);
+      }
+      return;
+    }
+    const entry = ayahTimingsMapRef.current[curAyah];
+    const nextWord = entry?.hasValidWordSync ? findWordRangeAtMs(entry.wordSegments, ms) : null;
+    const prev = activeWordRangeRef.current;
+    if (nextWord) {
+      if (
+        !prev ||
+        prev.ayahNumber !== curAyah ||
+        prev.startWord !== nextWord.startWord ||
+        prev.endWord !== nextWord.endWord
+      ) {
+        const updated = {
+          ayahNumber: curAyah,
+          startWord: nextWord.startWord,
+          endWord: nextWord.endWord,
+        };
+        activeWordRangeRef.current = updated;
+        setActiveWordRange(updated);
+      }
+    } else if (prev !== null) {
+      activeWordRangeRef.current = null;
+      setActiveWordRange(null);
+    }
+  }, []);
+
+  // Frame-accurate audio clock loop (active ONLY while playing; zero wasted re-renders when word doesn't change)
+  useEffect(() => {
+    if (!isPlaying) return;
+    let rafId = 0;
+    const tick = () => {
+      const el = audioRef.current;
+      if (el && !el.paused) {
+        syncHighlightFromMs(el.currentTime * 1000);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPlaying, syncHighlightFromMs]);
+
   const playFullSurahWithReciter = useCallback(
     async (surah: SurahSummary, reciter: Reciter, resumeAtSec?: number) => {
       if (!isSurahAvailableForReciter(reciter, surah.number)) {
@@ -481,11 +985,19 @@ export default function App() {
         );
         return;
       }
+      const reqId = ++playRequestIdRef.current;
       fallbackTriedRef.current = new Set();
+      ayahFallbackUrlRef.current = null;
+      setAyahRepeatRange(null);
       setPlayingSurah(surah);
       setAudioMode('surah');
+      audioModeRef.current = 'surah';
       setActiveAyahNumber(null);
+      activeAyahNumberRef.current = null;
+      setActiveWordRange(null);
+      activeWordRangeRef.current = null;
       setChapterTimestamps([]);
+      chapterTimestampsRef.current = [];
       setAudioLoading(true);
       setPlayerVisible(true);
       setListeningHistory(
@@ -501,12 +1013,16 @@ export default function App() {
       const surahKey = buildSurahAudioKey(reciter.id, surah.number);
       try {
         const cachedBlob = await getOfflineAudioBlob(surahKey);
+        if (playRequestIdRef.current !== reqId) return;
         if (cachedBlob) {
-          // Warm real verse timestamps in background if online Quran.com reciter
           if (reciter.source === 'qurancom' && reciter.quranComId) {
             fetchChapterAudioWithTimings(reciter, surah.number)
               .then((payload) => {
-                if (payload.timestamps.length > 0) setChapterTimestamps(payload.timestamps);
+                if (playRequestIdRef.current !== reqId) return;
+                if (payload.timestamps.length > 0) {
+                  chapterTimestampsRef.current = payload.timestamps;
+                  setChapterTimestamps(payload.timestamps);
+                }
               })
               .catch(() => {});
           }
@@ -514,10 +1030,13 @@ export default function App() {
           return;
         }
         const payload = await fetchChapterAudioWithTimings(reciter, surah.number);
+        if (playRequestIdRef.current !== reqId) return;
         fallbackTriedRef.current.add(payload.url);
+        chapterTimestampsRef.current = payload.timestamps;
         setChapterTimestamps(payload.timestamps);
         await startAudioSrc(payload.url, surahKey, resumeAtSec);
       } catch {
+        if (playRequestIdRef.current !== reqId) return;
         setAudioLoading(false);
         setAudioError(
           uiLang === 'bn'
@@ -530,16 +1049,28 @@ export default function App() {
   );
 
   const playAyahWithReciter = useCallback(
-    (ayah: AyahItem, surah: SurahSummary, reciter: Reciter) => {
+    async (ayah: AyahItem, surah: SurahSummary, reciter: Reciter) => {
       if (!reciter.supportsAyahAudio) {
         void playFullSurahWithReciter(surah, reciter);
         return;
       }
+      const reqId = ++playRequestIdRef.current;
       fallbackTriedRef.current = new Set();
+      ayahFallbackUrlRef.current = null;
+      setAyahRepeatRange((prev) =>
+        prev && prev.surahNumber !== surah.number ? null : prev
+      );
       setPlayingSurah(surah);
       setActiveAyahNumber(ayah.numberInSurah);
+      activeAyahNumberRef.current = ayah.numberInSurah;
+      setActiveWordRange(null);
+      activeWordRangeRef.current = null;
       setAudioMode('ayah');
+      audioModeRef.current = 'ayah';
       setChapterTimestamps([]);
+      chapterTimestampsRef.current = [];
+      setAudioLoading(true);
+      setPlayerVisible(true);
       setListeningHistory(
         recordListeningHistory({
           reciterId: reciter.id,
@@ -550,8 +1081,33 @@ export default function App() {
           ayahNumber: ayah.numberInSurah,
         })
       );
+
       const ayahKey = buildAyahAudioKey(reciter.id, ayah.number);
-      void startAudioSrc(getAyahAudioUrl(reciter, ayah.number), ayahKey);
+      const fallbackUrl = getAyahAudioUrl(reciter, ayah.number);
+      let chosenUrl = fallbackUrl;
+
+      if (getVerifiedAyahRecitationId(reciter) !== null) {
+        const timingsMap = await fetchAyahAudioTimingsForSurah(reciter, surah.number);
+        if (playRequestIdRef.current !== reqId) return;
+        if (timingsMap) {
+          ayahTimingsMapRef.current = timingsMap;
+          setAyahTimingsMap(timingsMap);
+          const entry = timingsMap[ayah.numberInSurah];
+          if (entry?.audioUrl) {
+            chosenUrl = entry.audioUrl;
+            ayahFallbackUrlRef.current = chosenUrl !== fallbackUrl ? fallbackUrl : null;
+          }
+        } else {
+          ayahTimingsMapRef.current = {};
+          setAyahTimingsMap({});
+        }
+      } else {
+        ayahTimingsMapRef.current = {};
+        setAyahTimingsMap({});
+      }
+
+      if (playRequestIdRef.current !== reqId) return;
+      await startAudioSrc(chosenUrl, ayahKey);
     },
     [startAudioSrc, playFullSurahWithReciter]
   );
@@ -613,6 +1169,129 @@ export default function App() {
     [surahs, activeReciter, playAyahWithReciter, playFullSurahWithReciter]
   );
 
+  const handleNextAyah = useCallback(() => {
+    const targetSurah = playingSurah ?? selectedSurah;
+    if (!targetSurah) return;
+    if (audioMode === 'surah') {
+      const timestamps = chapterTimestampsRef.current;
+      if (timestamps.length > 0 && audioRef.current) {
+        const curAyah = activeAyahNumberRef.current ?? 0;
+        const nextSeg = timestamps.find((s) => s.verseNumber > curAyah) ?? timestamps[0];
+        if (nextSeg && nextSeg.verseNumber > curAyah) {
+          const nextSec = Math.max(0, nextSeg.timestampFrom / 1000);
+          audioRef.current.currentTime = nextSec;
+          setCurrentTime(nextSec);
+          syncHighlightFromMs(nextSec * 1000);
+          return;
+        }
+      }
+      // At end of Surah in Surah mode: transition to next Surah
+      const nextSurah = surahs.find(
+        (s) => s.number > targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+      );
+      if (nextSurah) {
+        setSelectedSurah(nextSurah);
+        void playFullSurahWithReciter(nextSurah, activeReciter);
+      }
+      return;
+    }
+
+    const cur = activeAyahNumber ?? 1;
+    if (cur < targetSurah.numberOfAyahs) {
+      void resolveSurahAyahs(targetSurah.number)
+        .then((list) => {
+          const nextAyah = list.find((a) => a.numberInSurah === cur + 1);
+          if (nextAyah) void playAyahWithReciter(nextAyah, targetSurah, activeReciter);
+        })
+        .catch(() => {});
+      return;
+    }
+    const nextSurah = surahs.find(
+      (s) => s.number > targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+    );
+    if (nextSurah) {
+      setSelectedSurah(nextSurah);
+      void resolveSurahAyahs(nextSurah.number)
+        .then((list) => {
+          if (list[0]) void playAyahWithReciter(list[0], nextSurah, activeReciter);
+        })
+        .catch(() => void playFullSurahWithReciter(nextSurah, activeReciter));
+    }
+  }, [
+    playingSurah,
+    selectedSurah,
+    audioMode,
+    surahs,
+    activeReciter,
+    activeAyahNumber,
+    resolveSurahAyahs,
+    playAyahWithReciter,
+    playFullSurahWithReciter,
+    syncHighlightFromMs,
+  ]);
+
+  const handlePrevAyah = useCallback(() => {
+    const targetSurah = playingSurah ?? selectedSurah;
+    if (!targetSurah) return;
+    if (audioMode === 'surah') {
+      const timestamps = chapterTimestampsRef.current;
+      if (timestamps.length > 0 && audioRef.current) {
+        const curAyah = activeAyahNumberRef.current ?? 1;
+        const prevSeg = [...timestamps].reverse().find((s) => s.verseNumber < curAyah);
+        if (prevSeg) {
+          const prevSec = Math.max(0, prevSeg.timestampFrom / 1000);
+          audioRef.current.currentTime = prevSec;
+          setCurrentTime(prevSec);
+          syncHighlightFromMs(prevSec * 1000);
+          return;
+        }
+      }
+      const prevCandidates = surahs.filter(
+        (s) => s.number < targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+      );
+      const prevSurah = prevCandidates[prevCandidates.length - 1];
+      if (prevSurah) {
+        setSelectedSurah(prevSurah);
+        void playFullSurahWithReciter(prevSurah, activeReciter);
+      }
+      return;
+    }
+
+    const cur = activeAyahNumber ?? 1;
+    if (cur > 1) {
+      void resolveSurahAyahs(targetSurah.number)
+        .then((list) => {
+          const prevAyah = list.find((a) => a.numberInSurah === cur - 1);
+          if (prevAyah) void playAyahWithReciter(prevAyah, targetSurah, activeReciter);
+        })
+        .catch(() => {});
+      return;
+    }
+    const prevCandidates = surahs.filter(
+      (s) => s.number < targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
+    );
+    const prevSurah = prevCandidates[prevCandidates.length - 1];
+    if (prevSurah) {
+      setSelectedSurah(prevSurah);
+      void resolveSurahAyahs(prevSurah.number)
+        .then((list) => {
+          if (list[0]) void playAyahWithReciter(list[0], prevSurah, activeReciter);
+        })
+        .catch(() => void playFullSurahWithReciter(prevSurah, activeReciter));
+    }
+  }, [
+    playingSurah,
+    selectedSurah,
+    audioMode,
+    surahs,
+    activeReciter,
+    activeAyahNumber,
+    resolveSurahAyahs,
+    playAyahWithReciter,
+    playFullSurahWithReciter,
+    syncHighlightFromMs,
+  ]);
+
   const handleNext = useCallback(() => {
     // Advance active queue first when populated
     if (queue.length > 0 && queueIndex >= 0) {
@@ -629,21 +1308,40 @@ export default function App() {
 
     const targetSurah = playingSurah ?? selectedSurah;
     if (!targetSurah) return;
-    if (audioMode === 'ayah' && ayahs.length > 0 && activeAyahNumber !== null) {
-      const nextIdx = ayahs.findIndex((a) => a.numberInSurah === activeAyahNumber) + 1;
-      if (nextIdx < ayahs.length) {
-        playAyahWithReciter(ayahs[nextIdx], targetSurah, activeReciter);
+    if (audioMode === 'ayah' && activeAyahNumber !== null) {
+      if (selectedSurah?.number === targetSurah.number && ayahs.length > 0) {
+        const nextIdx = ayahs.findIndex((a) => a.numberInSurah === activeAyahNumber) + 1;
+        if (nextIdx > 0 && nextIdx < ayahs.length) {
+          void playAyahWithReciter(ayahs[nextIdx], targetSurah, activeReciter);
+          return;
+        }
+      } else if (activeAyahNumber < targetSurah.numberOfAyahs) {
+        void resolveSurahAyahs(targetSurah.number)
+          .then((list) => {
+            const nextAyah = list.find((a) => a.numberInSurah === activeAyahNumber + 1);
+            if (nextAyah) void playAyahWithReciter(nextAyah, targetSurah, activeReciter);
+          })
+          .catch(() => {});
         return;
       }
     }
     // Skip unavailable Surahs for partial-collection reciters (e.g. Hazza Al-Balushi)
+    setAyahRepeatRange(null);
     const nextSurah = surahs.find(
       (s) => s.number > targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
     );
     if (nextSurah) {
       setSelectedSurah(nextSurah);
-      void playFullSurahWithReciter(nextSurah, activeReciter);
-    } else if (repeatMode === 'playlist') {
+      if (audioMode === 'ayah' && activeReciter.supportsAyahAudio) {
+        void resolveSurahAyahs(nextSurah.number)
+          .then((list) => {
+            if (list[0]) void playAyahWithReciter(list[0], nextSurah, activeReciter);
+          })
+          .catch(() => void playFullSurahWithReciter(nextSurah, activeReciter));
+      } else {
+        void playFullSurahWithReciter(nextSurah, activeReciter);
+      }
+    } else if (repeatMode === 'playlist' || repeatMode === 'surah') {
       const firstAvailable = surahs.find((s) => isSurahAvailableForReciter(activeReciter, s.number));
       if (firstAvailable) {
         setSelectedSurah(firstAvailable);
@@ -662,6 +1360,7 @@ export default function App() {
     activeAyahNumber,
     surahs,
     activeReciter,
+    resolveSurahAyahs,
     playAyahWithReciter,
     playFullSurahWithReciter,
   ]);
@@ -674,13 +1373,24 @@ export default function App() {
 
     const targetSurah = playingSurah ?? selectedSurah;
     if (!targetSurah) return;
-    if (audioMode === 'ayah' && ayahs.length > 0 && activeAyahNumber !== null) {
-      const prevIdx = ayahs.findIndex((a) => a.numberInSurah === activeAyahNumber) - 1;
-      if (prevIdx >= 0) {
-        playAyahWithReciter(ayahs[prevIdx], targetSurah, activeReciter);
+    if (audioMode === 'ayah' && activeAyahNumber !== null) {
+      if (selectedSurah?.number === targetSurah.number && ayahs.length > 0) {
+        const prevIdx = ayahs.findIndex((a) => a.numberInSurah === activeAyahNumber) - 1;
+        if (prevIdx >= 0) {
+          void playAyahWithReciter(ayahs[prevIdx], targetSurah, activeReciter);
+          return;
+        }
+      } else if (activeAyahNumber > 1) {
+        void resolveSurahAyahs(targetSurah.number)
+          .then((list) => {
+            const prevAyah = list.find((a) => a.numberInSurah === activeAyahNumber - 1);
+            if (prevAyah) void playAyahWithReciter(prevAyah, targetSurah, activeReciter);
+          })
+          .catch(() => {});
         return;
       }
     }
+    setAyahRepeatRange(null);
     const prevCandidates = surahs.filter(
       (s) => s.number < targetSurah.number && isSurahAvailableForReciter(activeReciter, s.number)
     );
@@ -700,9 +1410,42 @@ export default function App() {
     activeAyahNumber,
     surahs,
     activeReciter,
+    resolveSurahAyahs,
     playAyahWithReciter,
     playFullSurahWithReciter,
   ]);
+
+  const handleSelectReciterFromReader = useCallback(
+    (nextReciter: Reciter) => {
+      if (activeSlot === 'primary') setPrimaryReciter(nextReciter);
+      else setSecondaryReciter(nextReciter);
+
+      const targetSurah = playingSurah ?? selectedSurah;
+      if (!targetSurah) return;
+
+      if (audioMode === 'ayah' && nextReciter.supportsAyahAudio) {
+        const curNum = activeAyahNumber ?? 1;
+        void resolveSurahAyahs(targetSurah.number)
+          .then((list) => {
+            const ayah = list.find((a) => a.numberInSurah === curNum) ?? list[0];
+            if (ayah) void playAyahWithReciter(ayah, targetSurah, nextReciter);
+          })
+          .catch(() => void playFullSurahWithReciter(targetSurah, nextReciter));
+      } else {
+        void playFullSurahWithReciter(targetSurah, nextReciter);
+      }
+    },
+    [
+      activeSlot,
+      playingSurah,
+      selectedSurah,
+      audioMode,
+      activeAyahNumber,
+      resolveSurahAyahs,
+      playAyahWithReciter,
+      playFullSurahWithReciter,
+    ]
+  );
 
   const handleSwitchSlot = useCallback(
     (slot: 'primary' | 'secondary') => {
@@ -711,9 +1454,20 @@ export default function App() {
       const targetSurah = playingSurah ?? selectedSurah;
       if (!targetSurah) return;
       if (audioMode === 'ayah' && activeAyahNumber !== null) {
-        const ayah = ayahs.find((a) => a.numberInSurah === activeAyahNumber);
-        if (ayah) {
-          playAyahWithReciter(ayah, targetSurah, nextReciter);
+        if (selectedSurah?.number === targetSurah.number && ayahs.length > 0) {
+          const ayah = ayahs.find((a) => a.numberInSurah === activeAyahNumber);
+          if (ayah) {
+            playAyahWithReciter(ayah, targetSurah, nextReciter);
+            return;
+          }
+        } else {
+          void resolveSurahAyahs(targetSurah.number)
+            .then((list) => {
+              const ayah = list.find((a) => a.numberInSurah === activeAyahNumber);
+              if (ayah) playAyahWithReciter(ayah, targetSurah, nextReciter);
+              else void playFullSurahWithReciter(targetSurah, nextReciter);
+            })
+            .catch(() => void playFullSurahWithReciter(targetSurah, nextReciter));
           return;
         }
       }
@@ -727,30 +1481,89 @@ export default function App() {
       audioMode,
       activeAyahNumber,
       ayahs,
+      resolveSurahAyahs,
       playAyahWithReciter,
       playFullSurahWithReciter,
     ]
   );
 
-  const handleToggleBookmark = (surah: SurahSummary, ayah: AyahItem) => {
-    const id = `${surah.number}:${ayah.numberInSurah}`;
-    setBookmarks((prev) => {
-      if (prev.some((b) => b.id === id)) {
-        return prev.filter((b) => b.id !== id);
-      }
-      return [
-        {
-          id,
+  const openSurahInReader = useCallback(
+    (surah: SurahSummary, ayahNumber?: number, openTafsir = false) => {
+      setSelectedSurah(surah);
+      setQuranViewMode('reader');
+      setSecondaryPage(null);
+      setTab('quran');
+      setLastReadHistory(
+        recordLastRead({
           surahNumber: surah.number,
           surahName: surah.englishName,
-          ayahNumber: ayah.numberInSurah,
-          arabicSnippet: ayah.arabic,
-          translationSnippet: uiLang === 'bn' ? ayah.bangla : ayah.english,
-          savedAt: new Date().toISOString(),
-        },
-        ...prev,
-      ];
-    });
+          ayahNumber: ayahNumber ?? 1,
+        })
+      );
+      if (ayahNumber) {
+        setJumpToAyah({
+          surahNumber: surah.number,
+          ayahNumber,
+          openTafsir,
+          nonce: Date.now(),
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    []
+  );
+
+  const handleToggleBookmark = (surah: SurahSummary, ayah: AyahItem) => {
+    const id = `${surah.number}:${ayah.numberInSurah}`;
+    const entry: FolderBookmark = {
+      id,
+      folderId: DEFAULT_FAVOURITES_FOLDER.id,
+      surahNumber: surah.number,
+      surahName: surah.englishName,
+      ayahNumber: ayah.numberInSurah,
+      arabicSnippet: ayah.arabic,
+      translationSnippet: uiLang === 'bn' ? ayah.bangla : ayah.english,
+      savedAt: new Date().toISOString(),
+    };
+    setBookmarks((prev) =>
+      prev.some((b) => b.id === id) ? prev.filter((b) => b.id !== id) : [entry, ...prev]
+    );
+    setFolderBookmarks((prev) =>
+      prev.some((b) => b.id === id) ? prev.filter((b) => b.id !== id) : [entry, ...prev]
+    );
+  };
+
+  const handleTogglePin = (surah: SurahSummary, ayah: AyahItem) => {
+    const id = `${surah.number}:${ayah.numberInSurah}`;
+    setPins((prev) =>
+      prev.some((p) => p.id === id)
+        ? prev.filter((p) => p.id !== id)
+        : [
+            {
+              id,
+              surahNumber: surah.number,
+              surahName: surah.englishName,
+              ayahNumber: ayah.numberInSurah,
+              arabicSnippet: ayah.arabic,
+              translationSnippet: uiLang === 'bn' ? ayah.bangla : ayah.english,
+              pinnedAt: new Date().toISOString(),
+            },
+            ...prev,
+          ]
+    );
+  };
+
+  const handleRefreshCollections = () => {
+    const nextFolders = loadFolders();
+    const nextBm = loadFolderBookmarks();
+    setFolders(nextFolders);
+    setFolderBookmarks(nextBm);
+    setBookmarks(nextBm);
+    setPins(loadPins());
+    setNotes(loadNotes());
+    setQuickAccessSurahs(loadQuickAccessSurahs());
+    setMemoPlans(loadMemorizationPlans());
   };
 
   useEffect(() => {
@@ -808,15 +1621,26 @@ export default function App() {
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
-          target.isContentEditable)
+          target.isContentEditable ||
+          target.closest('[role="dialog"]'))
       ) {
         return;
       }
       if (!playerVisible) return;
+      const isInteractiveEl =
+        !!target &&
+        (target.tagName === 'BUTTON' ||
+          target.tagName === 'A' ||
+          target.tagName === 'SUMMARY' ||
+          target.getAttribute('role') === 'button' ||
+          target.getAttribute('role') === 'tab' ||
+          target.getAttribute('role') === 'slider');
       if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (isInteractiveEl) return;
         e.preventDefault();
         handleTogglePlay();
       } else if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (isInteractiveEl) return;
         const el = audioRef.current;
         if (el && Number.isFinite(el.duration)) {
           const next = Math.min(el.duration, el.currentTime + 10);
@@ -824,6 +1648,7 @@ export default function App() {
           setCurrentTime(next);
         }
       } else if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (isInteractiveEl) return;
         const el = audioRef.current;
         if (el) {
           const next = Math.max(0, el.currentTime - 10);
@@ -949,10 +1774,14 @@ export default function App() {
 
       if (shouldSaveAyahs) {
         setOfflineProgress({ done: 0, total: ayahs.length });
+        const timingsMap =
+          getVerifiedAyahRecitationId(activeReciter) !== null
+            ? await fetchAyahAudioTimingsForSurah(activeReciter, selectedSurah.number).catch(() => null)
+            : null;
         let totalBytes = 0;
         for (let i = 0; i < ayahs.length; i++) {
           const ayah = ayahs[i];
-          const url = getAyahAudioUrl(activeReciter, ayah.number);
+          const url = timingsMap?.[ayah.numberInSurah]?.audioUrl ?? getAyahAudioUrl(activeReciter, ayah.number);
           const blob = await fetchAudioViaProxy(url);
           await saveOfflineAudioBlob(buildAyahAudioKey(activeReciter.id, ayah.number), blob);
           totalBytes += blob.size;
@@ -1056,25 +1885,38 @@ export default function App() {
   );
 
   const navItems: Array<{ id: AppTab; labelBn: string; labelEn: string; icon: React.ReactNode }> = [
+    { id: 'home', labelBn: 'হোম', labelEn: 'Home', icon: <Home className="w-4 h-4" /> },
     { id: 'quran', labelBn: 'কুরআন', labelEn: 'Quran', icon: <BookOpen className="w-4 h-4" /> },
     { id: 'reciters', labelBn: 'কারীগণ', labelEn: 'Reciters', icon: <Headphones className="w-4 h-4" /> },
+    { id: 'subjects', labelBn: 'বিষয়', labelEn: 'Subjects', icon: <BookText className="w-4 h-4" /> },
+    { id: 'collections', labelBn: 'কালেকশন', labelEn: 'Saved', icon: <Bookmark className="w-4 h-4" /> },
+    { id: 'memorization', labelBn: 'মুখস্থ', labelEn: 'Hifz', icon: <Lightbulb className="w-4 h-4" /> },
     { id: 'hadith', labelBn: 'হাদীস', labelEn: 'Hadith', icon: <ScrollText className="w-4 h-4" /> },
     { id: 'library', labelBn: 'লাইব্রেরি', labelEn: 'Library', icon: <Library className="w-4 h-4" /> },
-    { id: 'lifestyle', labelBn: 'ইসলামিক লাইফস্টাইল', labelEn: 'Islamic Lifestyle', icon: <MoonStar className="w-4 h-4" /> },
-    {
-      id: 'bookmarks',
-      labelBn: `বুকমার্ক (${bookmarks.length})`,
-      labelEn: `Saved (${bookmarks.length})`,
-      icon: <Bookmark className="w-4 h-4" />,
-    },
+    { id: 'lifestyle', labelBn: 'লাইফস্টাইল', labelEn: 'Lifestyle', icon: <MoonStar className="w-4 h-4" /> },
   ];
+
+  const isEmeraldTheme = theme === 'emerald';
+  const hideMobileChromeHeader =
+    secondaryPage !== null ||
+    tab === 'home' ||
+    tab === 'quran';
+
+  const pinnedKeysSet = new Set(pins.map((p) => `${p.surahNumber}:${p.ayahNumber}`));
 
   return (
     <div
-      className={`min-h-screen transition-colors ${
-        dark ? 'bg-[#080f0d] text-[#f5f2ea]' : 'bg-[#f8f6f0] text-[#052e24]'
-      } ${playerVisible ? 'pb-52 md:pb-24 lg:pb-28' : 'pb-20 md:pb-10'}`}
+      className={`min-h-screen transition-colors bg-[var(--nq-bg)] text-[var(--nq-text)] ${
+        playerVisible ? 'pb-52 md:pb-24 lg:pb-28' : 'pb-24 md:pb-10'
+      }`}
     >
+      {showSplash && (
+        <AppSplashScreen
+          uiLang={uiLang}
+          isDataReady={bootReady}
+          onFinished={() => setShowSplash(false)}
+        />
+      )}
       <a
         href="#noorul-main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#d6b36a] focus:text-[#052e24] focus:font-semibold focus:shadow-lg"
@@ -1086,19 +1928,22 @@ export default function App() {
       {/* Hidden global audio element */}
       <audio
         ref={audioRef}
+        onPlay={(e) => {
+          syncHighlightFromMs(e.currentTarget.currentTime * 1000);
+        }}
+        onSeeked={(e) => {
+          const t = e.currentTarget.currentTime;
+          setCurrentTime(t);
+          syncHighlightFromMs(t * 1000);
+        }}
+        onRateChange={(e) => {
+          syncHighlightFromMs(e.currentTarget.currentTime * 1000);
+        }}
         onTimeUpdate={(e) => {
           const el = e.currentTarget;
           const t = el.currentTime;
           setCurrentTime(t);
-
-          // Real Quran.com verse-segment highlighting in full-Surah mode (only when API provides timestamps)
-          if (audioMode === 'surah' && chapterTimestamps.length > 0) {
-            const ms = t * 1000;
-            const seg = chapterTimestamps.find((s) => ms >= s.timestampFrom && ms < s.timestampTo);
-            if (seg && seg.verseNumber !== activeAyahNumber) {
-              setActiveAyahNumber(seg.verseNumber);
-            }
-          }
+          syncHighlightFromMs(t * 1000);
 
           // Throttled playback checkpoint persistence (~every 3s)
           const now = Date.now();
@@ -1148,42 +1993,106 @@ export default function App() {
             pendingSeekRef.current = null;
             el.currentTime = resumeAt;
             setCurrentTime(resumeAt);
+            syncHighlightFromMs(resumeAt * 1000);
           }
         }}
         onEnded={() => {
-          // A-B ayah repeat range handling
-          if (
-            audioMode === 'ayah' &&
-            ayahRepeatRange &&
-            playingSurah?.number === ayahRepeatRange.surahNumber &&
-            activeAyahNumber !== null
-          ) {
-            if (activeAyahNumber >= ayahRepeatRange.endAyah) {
-              const nextLoop = ayahRepeatRange.completedLoops + 1;
-              if (ayahRepeatRange.maxLoops === 0 || nextLoop < ayahRepeatRange.maxLoops) {
-                setAyahRepeatRange({ ...ayahRepeatRange, completedLoops: nextLoop });
-                const startAyah = ayahs.find((a) => a.numberInSurah === ayahRepeatRange.startAyah);
-                if (startAyah && playingSurah) {
-                  playAyahWithReciter(startAyah, playingSurah, activeReciter);
-                  return;
-                }
-              } else {
-                setAyahRepeatRange(null);
-              }
+          // A-B ayah repeat range handling (works even if reader switched to another Surah)
+          if (audioMode === 'ayah') {
+            const transition = resolveAyahLoopOnEnded(
+              ayahRepeatRange,
+              playingSurah?.number,
+              activeAyahNumber
+            );
+            if (transition.action === 'playAyah' && playingSurah) {
+              setAyahRepeatRange(transition.nextRange);
+              void resolveSurahAyahs(playingSurah.number)
+                .then((list) => {
+                  const targetAyah = list.find(
+                    (a) => a.numberInSurah === transition.targetAyah
+                  );
+                  if (targetAyah) {
+                    void playAyahWithReciter(targetAyah, playingSurah, activeReciter);
+                  } else {
+                    setAyahRepeatRange(null);
+                    setIsPlaying(false);
+                  }
+                })
+                .catch(() => {
+                  setAyahRepeatRange(null);
+                  setIsPlaying(false);
+                });
+              return;
+            }
+            if (transition.action === 'stop') {
+              setAyahRepeatRange(null);
+              setIsPlaying(false);
+              return;
             }
           }
 
-          if (repeatMode === 'ayah' || repeatMode === 'surah') {
+          if (repeatMode === 'ayah') {
+            const el = audioRef.current;
+            if (audioMode === 'surah' && activeAyahNumberRef.current != null && chapterTimestampsRef.current.length > 0) {
+              const seg = chapterTimestampsRef.current.find((s) => s.verseNumber === activeAyahNumberRef.current);
+              if (el && seg) {
+                const startSec = Math.max(0, seg.timestampFrom / 1000);
+                el.currentTime = startSec;
+                setCurrentTime(startSec);
+                syncHighlightFromMs(startSec * 1000);
+                el.play().catch(() => {});
+                return;
+              }
+            }
+            if (el) {
+              el.currentTime = 0;
+              setCurrentTime(0);
+              syncHighlightFromMs(0);
+              el.play().catch(() => {});
+            }
+            return;
+          }
+
+          if (repeatMode === 'surah') {
+            if (audioMode === 'ayah' && playingSurah) {
+              const cur = activeAyahNumber ?? 1;
+              void resolveSurahAyahs(playingSurah.number)
+                .then((list) => {
+                  const nextAyah =
+                    cur < playingSurah.numberOfAyahs
+                      ? list.find((a) => a.numberInSurah === cur + 1)
+                      : list[0];
+                  if (nextAyah) {
+                    void playAyahWithReciter(nextAyah, playingSurah, activeReciter);
+                  }
+                })
+                .catch(() => setIsPlaying(false));
+              return;
+            }
             const el = audioRef.current;
             if (el) {
               el.currentTime = 0;
+              setCurrentTime(0);
+              syncHighlightFromMs(0);
               el.play().catch(() => {});
             }
-          } else {
-            handleNext();
+            return;
           }
+
+          handleNext();
         }}
         onError={() => {
+          // If matched ayah URL failed, fall back cleanly to islamic.network and disable stale word timings for that clip
+          if (audioMode === 'ayah' && ayahFallbackUrlRef.current && !playingFromOffline) {
+            const fallbackUrl = ayahFallbackUrlRef.current;
+            ayahFallbackUrlRef.current = null;
+            ayahTimingsMapRef.current = {};
+            setAyahTimingsMap({});
+            setActiveWordRange(null);
+            activeWordRangeRef.current = null;
+            void startAudioSrc(fallbackUrl);
+            return;
+          }
           // Single guarded fallback URL retry for full-Surah streams
           const targetSurah = playingSurah ?? selectedSurah;
           if (audioMode === 'surah' && targetSurah && !playingFromOffline) {
@@ -1191,6 +2100,11 @@ export default function App() {
             const nextUrl = fallbacks.find((u) => !fallbackTriedRef.current.has(u));
             if (nextUrl) {
               fallbackTriedRef.current.add(nextUrl);
+              ayahTimingsMapRef.current = {};
+              chapterTimestampsRef.current = [];
+              setChapterTimestamps([]);
+              setActiveWordRange(null);
+              activeWordRangeRef.current = null;
               void startAudioSrc(nextUrl);
               return;
             }
@@ -1205,74 +2119,83 @@ export default function App() {
         }}
       />
 
-      {/* Slide-Over Adaptive Drawer (Mobile & Tablet) */}
-      <AppDrawer
+      {/* Slide-in Warm Parchment Side Menu Drawer */}
+      <SideMenuDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        tab={tab}
-        onSelectTab={(nextTab) => {
-          setTab(nextTab);
-          if (nextTab === 'quran') {
-            setQuranViewMode('directory');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        }}
         uiLang={uiLang}
         onChangeLang={setUiLang}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        playerVisible={playerVisible}
-        onTogglePlayer={() => setPlayerVisible((v) => !v)}
-        arabicSize={arabicSize}
-        onChangeArabicSize={(size) => {
-          setArabicSize(size);
-          setReadingPrefs((prev) => ({ ...prev, arabicSize: size }));
+        onOpenTab={(nextTab) => {
+          setSecondaryPage(null);
+          setTab(nextTab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
-        bookmarksCount={bookmarks.length}
-        offlineAudioCount={offlineItems.length}
-        onOpenOfflineManager={() => openOfflineCenter('overview')}
+        onOpenPage={(page) => {
+          if (page === 'noorani') setMushafMode('noorani');
+          else if (page === 'hafezi') setMushafMode('hafezi');
+          else if (page === 'downloads') setDownloadSubView('main');
+          setSecondaryPage(page);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenShareQr={() => setShareQrOpen(true)}
         onOpenInfoPage={(id) => setActiveInfoPage(id)}
       />
 
-      {/* Sticky Top Header: Deep Emerald Editorial Navigation */}
+      {/* Sticky Top Header: Warm Parchment (default) / Espresso Dark / Emerald */}
       <header
-        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#052e24]/95 backdrop-blur-md text-[#f5f2ea] border-b border-[#d6b36a]/25 shadow-sm ${
-          tab === 'quran' && quranViewMode === 'directory' ? 'hidden lg:block' : ''
-        }`}
+        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top)] backdrop-blur-md border-b shadow-xs ${
+          isEmeraldTheme
+            ? 'bg-[#052e24]/95 text-[#f5f2ea] border-[#d6b36a]/25'
+            : 'bg-[var(--nq-bg)]/95 text-[var(--nq-text)] border-[var(--nq-border)]'
+        } ${hideMobileChromeHeader ? 'hidden md:block' : ''}`}
       >
-        <div className="max-w-[1440px] mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-8 h-14 md:h-16 flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-6">
+        <div className="max-w-[1440px] mx-auto px-2.5 sm:px-5 lg:px-6 xl:px-8 h-14 md:h-16 flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-4">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
             {/* Hamburger button for Mobile & Tablet */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={uiLang === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
-              className="lg:hidden w-10 h-10 sm:w-11 sm:h-11 sm:-ml-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              className={`lg:hidden w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer shrink-0 ${
+                isEmeraldTheme
+                  ? 'bg-white/5 hover:bg-white/10 border-white/10 text-[#f0d99a]'
+                  : 'bg-[var(--nq-sand)]/70 hover:bg-[var(--nq-sand)] border-[var(--nq-border)] text-[var(--nq-brand)]'
+              }`}
             >
-              <Menu className="w-5 h-5 text-[#f0d99a]" />
+              <Menu className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={() => {
-                setTab('quran');
-                setQuranViewMode('reader');
+                setSecondaryPage(null);
+                setTab('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]/70"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--nq-brand)]/50"
             >
               <img
                 src="/noorul-logo-round.png"
                 alt="Noorul Quran"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shadow-md border border-[#d6b36a]/55 object-contain shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shadow-xs border border-[var(--nq-border)] object-contain shrink-0"
               />
               <div className="text-left min-w-0">
-                <p className="font-bold text-[13px] sm:text-base xl:text-lg leading-tight text-[#f0d99a] whitespace-nowrap">
+                <p
+                  className={`font-bold text-[14px] sm:text-base leading-tight whitespace-nowrap font-bengali ${
+                    isEmeraldTheme ? 'text-[#f0d99a]' : 'text-[var(--nq-text)]'
+                  }`}
+                >
                   {uiLang === 'bn' ? 'নূরুল কুরআন' : 'Noorul Quran'}
                 </p>
-                <p className="text-[11px] text-[#a8b3aa] whitespace-nowrap hidden xl:block">
+                <p
+                  className={`text-[10.5px] whitespace-nowrap hidden xl:block ${
+                    isEmeraldTheme ? 'text-[#a8b3aa]' : 'text-[var(--nq-muted)]'
+                  }`}
+                >
                   {uiLang === 'bn'
-                    ? 'কুরআন · হাদীস · লাইব্রেরি · ৭১ কারী'
-                    : 'Quran · Hadith · Library · 71 Reciters'}
+                    ? 'কুরআন · হাদীস · লাইব্রেরি · ২৯ তাফসীর'
+                    : 'Quran · Hadith · Library · 29 Tafsirs'}
                 </p>
               </div>
             </button>
@@ -1281,33 +2204,43 @@ export default function App() {
           {/* Desktop & 1024px Landscape Tablet Navigation */}
           <nav
             aria-label={uiLang === 'bn' ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
-            className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 h-full relative"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 h-full relative"
           >
             {navItems.map((item) => {
-              const isActive = tab === item.id;
+              const isActive =
+                !secondaryPage &&
+                (tab === item.id || (item.id === 'collections' && tab === 'bookmarks'));
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => {
+                    setSecondaryPage(null);
                     setTab(item.id);
                     setHelpMenuOpen(false);
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative h-full inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 text-xs xl:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
+                  className={`relative h-full inline-flex items-center gap-1.5 px-2 xl:px-2.5 text-xs xl:text-[13px] font-semibold ${
+                    uiLang === 'bn' ? 'font-bengali' : 'font-sans'
+                  } transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                    isEmeraldTheme ? 'focus-visible:ring-[#f0d99a]' : 'focus-visible:ring-[var(--nq-brand)]'
+                  } ${
                     isActive
-                      ? 'text-[#f0d99a]'
-                      : 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
+                      ? isEmeraldTheme
+                        ? 'text-[#f0d99a]'
+                        : 'text-[var(--nq-brand)] font-bold'
+                      : isEmeraldTheme
+                      ? 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
+                      : 'text-[var(--nq-muted)] hover:text-[var(--nq-text)]'
                   }`}
                 >
-                  <span className={`hidden xl:inline-flex ${isActive ? 'text-[#d6b36a]' : 'text-[#f5f2ea]/65'}`}>
-                    {item.icon}
-                  </span>
                   <span>{uiLang === 'bn' ? item.labelBn : item.labelEn}</span>
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full bg-[#d6b36a]"
+                      className={`absolute bottom-0 inset-x-2 h-[2.5px] rounded-t-full ${
+                        isEmeraldTheme ? 'bg-[#d6b36a]' : 'bg-[var(--nq-brand)]'
+                      }`}
                     />
                   )}
                 </button>
@@ -1336,14 +2269,18 @@ export default function App() {
                   }
                   setHelpMenuOpen((v) => !v);
                 }}
-                className={`h-full inline-flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3.5 text-xs xl:text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
+                className={`h-full inline-flex items-center gap-1 px-2.5 xl:px-3 text-xs xl:text-[13px] font-semibold font-bengali transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   helpMenuOpen
-                    ? 'text-[#f0d99a]'
-                    : 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
+                    ? isEmeraldTheme
+                      ? 'text-[#f0d99a]'
+                      : 'text-[var(--nq-brand)]'
+                    : isEmeraldTheme
+                    ? 'text-[#f5f2ea]/80 hover:text-[#f5f2ea]'
+                    : 'text-[var(--nq-muted)] hover:text-[var(--nq-text)]'
                 }`}
               >
-                <HelpCircle className="hidden xl:block w-4 h-4 text-[#d6b36a]" />
-                <span>{uiLang === 'bn' ? 'সহায়তা ও তথ্য' : 'Help & Info'}</span>
+                <HelpCircle className="hidden xl:block w-4 h-4 text-[var(--nq-brand)]" />
+                <span>{uiLang === 'bn' ? 'সহায়তা' : 'Help'}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 opacity-75 transition-transform duration-150 ${
                     helpMenuOpen ? 'rotate-180' : ''
@@ -1450,9 +2387,13 @@ export default function App() {
               onClick={() => openOfflineCenter('overview')}
               aria-label={uiLang === 'bn' ? 'অফলাইন সেন্টার' : 'Offline Center'}
               title={uiLang === 'bn' ? 'অফলাইন সেন্টার (সব অফলাইন)' : 'Offline Center (Save offline)'}
-              className="w-10 h-10 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-xs font-semibold cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              className={`w-10 h-10 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors shrink-0 ${
+                isEmeraldTheme
+                  ? 'bg-white/8 hover:bg-white/15 border-[#d6b36a]/30 text-[#f5f2ea]'
+                  : 'bg-[var(--nq-sand)]/70 hover:bg-[var(--nq-sand)] border-[var(--nq-border)] text-[var(--nq-brand)]'
+              }`}
             >
-              <HardDrive className="w-4 h-4 text-[#d6b36a] shrink-0" />
+              <HardDrive className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline font-bengali">
                 {uiLang === 'bn' ? 'অফলাইন' : 'Offline'}
               </span>
@@ -1460,21 +2401,42 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
+              onClick={toggleLang}
               aria-label={uiLang === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-              className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[40px] px-2 sm:px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-[#d6b36a]/30 text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              className={`inline-flex items-center gap-1 min-h-[40px] px-2 sm:px-3 py-1.5 rounded-xl border text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                isEmeraldTheme
+                  ? 'bg-white/8 hover:bg-white/15 border-[#d6b36a]/30 text-[#f5f2ea]'
+                  : 'bg-[var(--nq-sand)]/70 hover:bg-[var(--nq-sand)] border-[var(--nq-border)] text-[var(--nq-brand)]'
+              }`}
             >
-              <Languages className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
+              <Languages className="w-3.5 h-3.5 shrink-0" />
               <span>{uiLang === 'bn' ? 'EN' : 'বাংলা'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-              aria-label={uiLang === 'bn' ? 'থিম পরিবর্তন করুন' : 'Toggle theme'}
-              className="w-10 h-10 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 flex items-center justify-center cursor-pointer transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d99a]"
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : t === 'dark' ? 'emerald' : 'light'))}
+              aria-label={uiLang === 'bn' ? 'থিম পরিবর্তন করুন' : 'Cycle theme'}
+              title={
+                uiLang === 'bn'
+                  ? theme === 'light'
+                    ? 'থিম: পার্চমেন্ট লাইট (পরিবর্তনে ক্লিক করুন)'
+                    : theme === 'dark'
+                    ? 'থিম: এস্প্রেসো ডার্ক (পরিবর্তনে ক্লিক করুন)'
+                    : 'থিম: এমেরাল্ড ক্লাসিক (পরিবর্তনে ক্লিক করুন)'
+                  : theme === 'light'
+                  ? 'Theme: Parchment Light (click to cycle)'
+                  : theme === 'dark'
+                  ? 'Theme: Espresso Dark (click to cycle)'
+                  : 'Theme: Emerald Classic (click to cycle)'
+              }
+              className={`w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
+                isEmeraldTheme
+                  ? 'bg-white/8 hover:bg-white/15 border-white/15 text-[#f0d99a]'
+                  : 'bg-[var(--nq-sand)]/70 hover:bg-[var(--nq-sand)] border-[var(--nq-border)] text-[var(--nq-brand)]'
+              }`}
             >
-              {dark ? <Sun className="w-4 h-4 text-[#f0d99a]" /> : <Moon className="w-4 h-4" />}
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -1482,34 +2444,42 @@ export default function App() {
         {/* Dedicated Tablet Portrait Navigation Strip (768px–1023px) */}
         <nav
           aria-label={uiLang === 'bn' ? 'ট্যাবলেট নেভিগেশন' : 'Tablet navigation'}
-          className="hidden md:flex lg:hidden items-stretch justify-around border-t border-white/10 px-3 bg-[#052e24]"
+          className={`hidden md:flex lg:hidden items-stretch justify-around border-t px-2 overflow-x-auto no-scrollbar ${
+            isEmeraldTheme
+              ? 'border-white/10 bg-[#052e24]'
+              : 'border-[var(--nq-border)] bg-[var(--nq-bg)]'
+          }`}
         >
           {navItems.map((item) => {
-            const isActive = tab === item.id;
-            const shortBn =
-              item.id === 'lifestyle'
-                ? 'লাইফস্টাইল'
-                : item.id === 'bookmarks'
-                  ? `বুকমার্ক (${bookmarks.length})`
-                  : item.labelBn;
-            const shortEn =
-              item.id === 'lifestyle' ? 'Lifestyle' : item.labelEn;
+            const isActive =
+              !secondaryPage &&
+              (tab === item.id || (item.id === 'collections' && tab === 'bookmarks'));
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setSecondaryPage(null);
+                  setTab(item.id);
+                }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex-1 min-h-[44px] px-2 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0d99a]/60 ${
-                  isActive ? 'text-[#f0d99a]' : 'text-[#f5f2ea]/78 hover:text-[#f5f2ea]'
+                className={`relative flex-1 min-h-[44px] px-2 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold font-bengali whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? isEmeraldTheme
+                      ? 'text-[#f0d99a]'
+                      : 'text-[var(--nq-brand)] font-bold'
+                    : isEmeraldTheme
+                    ? 'text-[#f5f2ea]/78 hover:text-[#f5f2ea]'
+                    : 'text-[var(--nq-muted)] hover:text-[var(--nq-text)]'
                 }`}
               >
-                <span className={isActive ? 'text-[#d6b36a]' : 'text-[#f5f2ea]/65'}>{item.icon}</span>
-                <span className="truncate font-bengali">{uiLang === 'bn' ? shortBn : shortEn}</span>
+                <span>{uiLang === 'bn' ? item.labelBn : item.labelEn}</span>
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-t-full bg-[#d6b36a]"
+                    className={`absolute bottom-0 inset-x-3 h-[2.5px] rounded-t-full ${
+                      isEmeraldTheme ? 'bg-[#d6b36a]' : 'bg-[var(--nq-brand)]'
+                    }`}
                   />
                 )}
               </button>
@@ -1518,72 +2488,414 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Premium Islamic Architectural Calligraphy Hero */}
-      {tab === 'quran' && quranViewMode === 'reader' && (
-        <IslamicCalligraphyHero
-          uiLang={uiLang}
-          surahs={surahs}
-          selectedSurah={selectedSurah}
-          activeReciter={activeReciter}
-          heroSearch={heroSearch}
-          onChangeHeroSearch={setHeroSearch}
-          onSelectSurahFromSearch={(s) => {
-            setSelectedSurah(s);
-            setHeroSearch('');
-            setQuranViewMode('reader');
-            document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onScrollToReader={() => {
-            document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onListenRecitation={playFullSurahWithReciter}
-          onOpenReciters={() => {
-            setTab('reciters');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onOpenDirectory={() => {
-            setQuranViewMode('directory');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-        />
+      {/* Premium Islamic Architectural Calligraphy Hero (Desktop only inside reader) */}
+      {!secondaryPage && tab === 'quran' && quranViewMode === 'reader' && (
+        <div className="hidden lg:block">
+          <IslamicCalligraphyHero
+            uiLang={uiLang}
+            surahs={surahs}
+            selectedSurah={selectedSurah}
+            activeReciter={activeReciter}
+            heroSearch={heroSearch}
+            onChangeHeroSearch={setHeroSearch}
+            onSelectSurahFromSearch={(s, ayah) => {
+              openSurahInReader(s, ayah);
+              setHeroSearch('');
+            }}
+            onScrollToReader={() => {
+              document.getElementById('noorul-main-content')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            onListenRecitation={playFullSurahWithReciter}
+            onOpenReciters={() => {
+              setTab('reciters');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenDirectory={() => {
+              setTab('home');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </div>
       )}
 
       {/* Main Content */}
       <main
         id="noorul-main-content"
         className={`max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 xl:px-8 ${
-          tab === 'quran' && quranViewMode === 'directory' ? 'pt-3 lg:pt-8 pb-8' : 'py-5 sm:py-7 lg:py-8'
+          !secondaryPage && (tab === 'home' || tab === 'subjects')
+            ? 'pt-2 sm:pt-4 lg:pt-6 pb-8'
+            : 'py-4 sm:py-6 lg:py-8'
         }`}
       >
-        {tab === 'quran' && quranViewMode === 'directory' && (
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              aria-live="polite"
+              className="min-h-[40vh] flex flex-col items-center justify-center gap-3 text-[var(--nq-muted)] font-bengali text-sm"
+            >
+              <span className="w-8 h-8 rounded-full border-2 border-[var(--nq-border)] border-t-[var(--nq-brand)] animate-spin" />
+              <span>{uiLang === 'bn' ? 'লোড হচ্ছে…' : 'Loading…'}</span>
+            </div>
+          }
+        >
+        {secondaryPage === 'settings' && (
+          <SettingsView
+            uiLang={uiLang}
+            onChangeLang={setUiLang}
+            theme={theme}
+            onChangeTheme={setTheme}
+            readingPrefs={readingPrefs}
+            onChangeReadingPrefs={setReadingPrefs}
+            appSettings={appSettings}
+            onChangeAppSettings={setAppSettings}
+            primaryReciter={primaryReciter}
+            onOpenQariPicker={() => {
+              setDownloadSubView('qari');
+              setSecondaryPage('downloads');
+            }}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {(secondaryPage === 'downloads' || secondaryPage === 'qari-picker') && (
+          <DownloadManagerView
+            uiLang={uiLang}
+            offlineAudioCount={offlineItems.length}
+            primaryReciter={primaryReciter}
+            onSelectReciter={(r) => {
+              setPrimaryReciter(r);
+              setActiveSlot('primary');
+            }}
+            onOpenOfflineCenter={(t) => openOfflineCenter(t)}
+            appSettings={appSettings}
+            onChangeAppSettings={setAppSettings}
+            selectedTranslationIds={selectedTranslationIds}
+            onChangeSelectedTranslationIds={setSelectedTranslationIds}
+            initialSubView={secondaryPage === 'qari-picker' ? 'qari' : downloadSubView}
+            onOpenMushaf={(mode) => {
+              setMushafMode(mode);
+              setSecondaryPage(mode === 'noorani' ? 'noorani' : 'hafezi');
+            }}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {(secondaryPage === 'noorani' || secondaryPage === 'hafezi') && (
+          <MushafView
+            uiLang={uiLang}
+            initialMode={mushafMode}
+            surahs={surahs}
+            onOpenSurahAyah={(s, ayah) => openSurahInReader(s, ayah)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'quranic-duas' && (
+          <QuranicDuasView
+            uiLang={uiLang}
+            surahs={surahs}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+            onOpenHisnulDuas={() => {
+              setSecondaryPage(null);
+              setLifestyleModule({ id: 'dua-adhkar', nonce: Date.now() });
+              setTab('lifestyle');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'daily-ayah' && (
+          <DailyAyahView
+            uiLang={uiLang}
+            surahs={surahs}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'last-read' && (
+          <LastReadView
+            uiLang={uiLang}
+            surahs={surahs}
+            history={lastReadHistory}
+            onClearHistory={() => {
+              clearLastReadHistory();
+              setLastReadHistory([]);
+            }}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'quran-info' && (
+          <QuranInfoView
+            uiLang={uiLang}
+            surahs={surahs}
+            onOpenSurah={(s) => openSurahInReader(s)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'shaan-e-nuzul' && (
+          <ShaanENuzulView
+            uiLang={uiLang}
+            surahs={surahs}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'mosque-finder' && (
+          <MosqueFinderView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'support' && (
+          <SupportView
+            uiLang={uiLang}
+            onOpenShareQr={() => setShareQrOpen(true)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'projects' && (
+          <ProjectsView
+            uiLang={uiLang}
+            onOpenTab={(nextTab) => {
+              setSecondaryPage(null);
+              setTab(nextTab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenPage={(page) => {
+              if (page === 'noorani') setMushafMode('noorani');
+              else if (page === 'hafezi') setMushafMode('hafezi');
+              setSecondaryPage(page);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'bug-report' && (
+          <BugReportView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'acknowledgements' && (
+          <AcknowledgementsView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'contact' && (
+          <ContactUsView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'help-us' && (
+          <HelpUsView
+            uiLang={uiLang}
+            onOpenShareQr={() => setShareQrOpen(true)}
+            onOpenPage={(p) => {
+              if (p === 'downloads') setDownloadSubView('main');
+              setSecondaryPage(p);
+            }}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'privacy' && (
+          <PrivacyPolicyView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'about-app' && (
+          <AboutAppView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {secondaryPage === 'about-tafsir' && (
+          <AboutTafsirView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
+        )}
+
+        {!secondaryPage && tab === 'home' && (
+          <MobileHomeView
+            uiLang={uiLang}
+            surahs={surahs}
+            lastReadSurah={selectedSurah}
+            quickAccessSurahs={quickAccessSurahs}
+            onSaveQuickAccess={(nums) => setQuickAccessSurahs(nums)}
+            onOpenSurah={(surah, ayahNumber, openTafsir) =>
+              openSurahInReader(surah, ayahNumber, openTafsir)
+            }
+            onOpenJump={() => setJumpSheetOpen(true)}
+            onOpenMenu={() => setDrawerOpen(true)}
+            onOpenTab={(nextTab) => {
+              setTab(nextTab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenPage={(page) => {
+              if (page === 'noorani') setMushafMode('noorani');
+              else if (page === 'hafezi') setMushafMode('hafezi');
+              else if (page === 'downloads') setDownloadSubView('main');
+              setSecondaryPage(page);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenLifestyleModule={(moduleId, subTab) => {
+              setLifestyleModule({ id: moduleId, subTab, nonce: Date.now() });
+              setTab('lifestyle');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {!secondaryPage && tab === 'subjects' && (
+          <SubjectQuranView
+            uiLang={uiLang}
+            surahs={surahs}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+          />
+        )}
+
+        {!secondaryPage && (tab === 'collections' || tab === 'bookmarks') && (
+          <CollectionView
+            uiLang={uiLang}
+            surahs={surahs}
+            folders={folders}
+            bookmarks={folderBookmarks}
+            pins={pins}
+            notes={notes}
+            onCreateFolder={(name, color) => {
+              const id = `fld_${Date.now()}`;
+              setFolders((prev) => [
+                ...prev,
+                { id, name, color, createdAt: new Date().toISOString() },
+              ]);
+            }}
+            onDeleteFolder={(folderId) => {
+              setFolders((prev) => prev.filter((f) => f.id !== folderId));
+              setFolderBookmarks((prev) =>
+                prev.map((b) =>
+                  b.folderId === folderId
+                    ? { ...b, folderId: DEFAULT_FAVOURITES_FOLDER.id }
+                    : b
+                )
+              );
+            }}
+            onRemoveBookmark={(id) => {
+              setBookmarks((prev) => prev.filter((b) => b.id !== id));
+              setFolderBookmarks((prev) => prev.filter((b) => b.id !== id));
+            }}
+            onMoveBookmark={(id, nextFolderId) => {
+              setFolderBookmarks((prev) =>
+                prev.map((b) => (b.id === id ? { ...b, folderId: nextFolderId } : b))
+              );
+            }}
+            onRemovePin={(id) => setPins((prev) => prev.filter((p) => p.id !== id))}
+            onSaveNote={(noteInput) => {
+              const now = new Date().toISOString();
+              if (noteInput.id) {
+                setNotes((prev) =>
+                  prev.map((n) =>
+                    n.id === noteInput.id ? { ...n, ...noteInput, updatedAt: now } : n
+                  )
+                );
+              } else {
+                setNotes((prev) => [
+                  { ...noteInput, id: `note_${Date.now()}`, updatedAt: now },
+                  ...prev,
+                ]);
+              }
+            }}
+            onDeleteNote={(id) => setNotes((prev) => prev.filter((n) => n.id !== id))}
+            onRefreshAll={handleRefreshCollections}
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+          />
+        )}
+
+        {!secondaryPage && tab === 'memorization' && (
+          <MemorizationView
+            uiLang={uiLang}
+            surahs={surahs}
+            plans={memoPlans}
+            onCreatePlan={(planInput) => {
+              const now = new Date().toISOString();
+              setMemoPlans((prev) => [
+                {
+                  ...planInput,
+                  id: `memo_${Date.now()}`,
+                  completedAyahKeys: [],
+                  createdAt: now,
+                  updatedAt: now,
+                },
+                ...prev,
+              ]);
+            }}
+            onToggleAyahComplete={(planId, ayahKey) => {
+              setMemoPlans((prev) =>
+                prev.map((p) => {
+                  if (p.id !== planId) return p;
+                  const exists = p.completedAyahKeys.includes(ayahKey);
+                  return {
+                    ...p,
+                    completedAyahKeys: exists
+                      ? p.completedAyahKeys.filter((k) => k !== ayahKey)
+                      : [...p.completedAyahKeys, ayahKey],
+                    updatedAt: new Date().toISOString(),
+                  };
+                })
+              );
+            }}
+            onDeletePlan={(planId) =>
+              setMemoPlans((prev) => prev.filter((p) => p.id !== planId))
+            }
+            onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
+            onSyncReminder={(enabled, time) =>
+              setAppSettings((prev) => ({
+                ...prev,
+                dailyNotification: enabled,
+                dailyNotificationTime: time,
+              }))
+            }
+          />
+        )}
+
+        {!secondaryPage && tab === 'quran' && quranViewMode === 'directory' && (
           <SurahDirectoryView
             uiLang={uiLang}
             dark={dark}
             surahs={surahs}
             lastReadSurah={selectedSurah}
-            onOpenSurah={(surah) => {
-              setSelectedSurah(surah);
-              setQuranViewMode('reader');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onOpenSurah={(surah, ayah) => openSurahInReader(surah, ayah)}
             onOpenDrawer={() => setDrawerOpen(true)}
           />
         )}
 
-        {tab === 'quran' && quranViewMode === 'reader' && (
+        {!secondaryPage && tab === 'quran' && quranViewMode === 'reader' && (
           <QuranReader
             uiLang={uiLang}
             dark={dark}
             surahs={surahs}
             selectedSurah={selectedSurah}
-            onSelectSurah={setSelectedSurah}
+            onSelectSurah={(s) => openSurahInReader(s)}
             ayahs={ayahs}
             loading={loadingSurah}
             error={surahError}
             activeAyahNumber={
               playingSurah?.number === selectedSurah?.number ? activeAyahNumber : null
             }
+            activeWordRange={
+              playingSurah?.number === selectedSurah?.number ? activeWordRange : null
+            }
             isPlaying={isPlaying}
+            audioPlayerVisible={playerVisible}
+            activeReciter={activeReciter}
+            audioMode={audioMode}
+            wordSyncSupported={hasReciterWordSyncForMode(activeReciter, audioMode)}
+            wordSyncActive={
+              playingSurah?.number === selectedSurah?.number &&
+              (audioMode === 'surah'
+                ? chapterTimestamps.some((t) => t.hasValidWordSync)
+                : Boolean(
+                    activeAyahNumber != null && ayahTimingsMap[activeAyahNumber]?.hasValidWordSync
+                  ))
+            }
+            onSelectReciter={handleSelectReciterFromReader}
             onPlayAyah={(ayah) => {
               if (!selectedSurah) return;
               if (
@@ -1593,17 +2905,25 @@ export default function App() {
               ) {
                 handleTogglePlay();
               } else {
-                playAyahWithReciter(ayah, selectedSurah, activeReciter);
+                void playAyahWithReciter(ayah, selectedSurah, activeReciter);
               }
             }}
             onPlayFullSurah={() => {
-              if (selectedSurah) playFullSurahWithReciter(selectedSurah, activeReciter);
+              if (!selectedSurah) return;
+              if (
+                playingSurah?.number === selectedSurah.number &&
+                audioMode === 'surah' &&
+                audioRef.current?.src
+              ) {
+                handleTogglePlay();
+              } else {
+                void playFullSurahWithReciter(selectedSurah, activeReciter);
+              }
             }}
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}
             arabicSize={arabicSize}
             onChangeArabicSize={(size) => {
-              setArabicSize(size);
               setReadingPrefs((prev) => ({ ...prev, arabicSize: size }));
             }}
             readingPrefs={readingPrefs}
@@ -1619,13 +2939,29 @@ export default function App() {
             }}
             onOpenOfflineCenter={() => openOfflineCenter('tafsir')}
             onBackToDirectory={() => {
-              setQuranViewMode('directory');
+              setTab('home');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenJump={() => setJumpSheetOpen(true)}
+            onOpenQuickTools={() => setQuickToolsOpen(true)}
+            selectedTranslationIds={selectedTranslationIds}
+            appSettings={appSettings}
+            onChangeAppSettings={setAppSettings}
+            pinnedKeys={pinnedKeysSet}
+            onTogglePin={handleTogglePin}
+            onAddNote={(surah, ayah) =>
+              setReaderNoteDraft({
+                surah,
+                ayah,
+                title: `${getSurahBnName(surah.number, surah.englishName)} ${surah.number}:${ayah.numberInSurah}`,
+                body: '',
+              })
+            }
+            jumpToAyah={jumpToAyah}
           />
         )}
 
-        {tab === 'reciters' && (
+        {!secondaryPage && tab === 'reciters' && (
           <RecitersView
             uiLang={uiLang}
             dark={dark}
@@ -1769,7 +3105,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'hadith' && (
+        {!secondaryPage && tab === 'hadith' && (
           <HadithView
             uiLang={uiLang}
             dark={dark}
@@ -1777,70 +3113,18 @@ export default function App() {
           />
         )}
 
-        {tab === 'library' && <LibraryView uiLang={uiLang} dark={dark} />}
+        {!secondaryPage && tab === 'library' && <LibraryView uiLang={uiLang} dark={dark} />}
 
-        {tab === 'lifestyle' && <IslamicLifestyleView uiLang={uiLang} dark={dark} />}
-
-        {tab === 'bookmarks' && (
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <Bookmark className="w-5 h-5 text-[#d6b36a]" />
-              {uiLang === 'bn' ? 'সংরক্ষিত আয়াতসমূহ' : 'Saved Bookmarks'}
-            </h2>
-            {bookmarks.length === 0 ? (
-              <div
-                className={`rounded-2xl border p-12 text-center opacity-70 ${
-                  dark ? 'bg-[#080f0d] border-[#d6b36a]/20' : 'bg-[#ffffff] border-black/8'
-                }`}
-              >
-                {uiLang === 'bn'
-                  ? 'এখনও কোনো আয়াত বুকমার্ক করা হয়নি।'
-                  : 'No bookmarked verses yet. Click the bookmark icon on any ayah to save it here.'}
-              </div>
-            ) : (
-              bookmarks.map((b) => (
-                <article
-                  key={b.id}
-                  className={`rounded-2xl border p-5 space-y-3 ${
-                    dark ? 'bg-[#080f0d] border-[#d6b36a]/20' : 'bg-[#ffffff] border-black/8'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const s = surahs.find((x) => x.number === b.surahNumber);
-                        if (s) {
-                          setSelectedSurah(s);
-                          setQuranViewMode('reader');
-                          setTab('quran');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-[#101b17] text-[#f0d99a] border border-[#d6b36a]/30 text-xs font-bold hover:bg-[#080f0d] cursor-pointer"
-                    >
-                      {b.surahName} ({b.surahNumber}:{b.ayahNumber})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setBookmarks((prev) => prev.filter((item) => item.id !== b.id))
-                      }
-                      aria-label="Remove bookmark"
-                      className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p dir="rtl" lang="ar" className="font-arabic text-2xl text-right leading-[2.1]">
-                    {b.arabicSnippet}
-                  </p>
-                  <p className="font-bengali text-sm opacity-85 leading-[1.8]">{b.translationSnippet}</p>
-                </article>
-              ))
-            )}
-          </div>
+        {!secondaryPage && tab === 'lifestyle' && (
+          <IslamicLifestyleView
+            uiLang={uiLang}
+            dark={dark}
+            initialModule={lifestyleModule?.id}
+            initialSubTab={lifestyleModule?.subTab}
+            initialModuleNonce={lifestyleModule?.nonce}
+          />
         )}
+        </Suspense>
       </main>
 
       {/* Persistent Bottom Dual-Reciter Audio Player */}
@@ -1851,7 +3135,7 @@ export default function App() {
           surah={playingSurah ?? selectedSurah}
           surahs={surahs}
           activeAyahNumber={activeAyahNumber}
-          totalAyahs={ayahs.length || playingSurah?.numberOfAyahs || 0}
+          totalAyahs={(playingSurah ?? selectedSurah)?.numberOfAyahs || ayahs.length || 0}
           audioMode={audioMode}
           onChangeAudioMode={(mode) => {
             setAudioMode(mode);
@@ -1859,14 +3143,32 @@ export default function App() {
             if (!target) return;
             if (mode === 'surah') {
               void playFullSurahWithReciter(target, activeReciter);
-            } else if (ayahs.length > 0) {
-              playAyahWithReciter(ayahs[0], target, activeReciter);
+            } else {
+              const targetAyahNum = activeAyahNumber ?? 1;
+              void resolveSurahAyahs(target.number)
+                .then((list) => {
+                  const chosen =
+                    list.find((a) => a.numberInSurah === targetAyahNum) ?? list[0];
+                  if (chosen) {
+                    void playAyahWithReciter(chosen, target, activeReciter);
+                  }
+                })
+                .catch(() => {});
             }
           }}
           primaryReciter={primaryReciter}
           secondaryReciter={secondaryReciter}
           activeSlot={activeSlot}
           onSwitchSlot={handleSwitchSlot}
+          onSelectReciter={handleSelectReciterFromReader}
+          wordSyncSupported={hasReciterWordSyncForMode(activeReciter, audioMode)}
+          wordSyncActive={
+            audioMode === 'surah'
+              ? chapterTimestamps.some((t) => t.hasValidWordSync)
+              : Boolean(
+                  activeAyahNumber != null && ayahTimingsMap[activeAyahNumber]?.hasValidWordSync
+                )
+          }
           isPlaying={isPlaying}
           isLoading={audioLoading}
           errorMsg={audioError}
@@ -1877,8 +3179,9 @@ export default function App() {
           repeatMode={repeatMode}
           onCycleRepeatMode={() =>
             setRepeatMode((prev) => {
-              if (prev === 'none') return audioMode === 'ayah' ? 'ayah' : 'surah';
-              if (prev === 'ayah' || prev === 'surah') return 'playlist';
+              if (prev === 'none') return 'ayah';
+              if (prev === 'ayah') return 'surah';
+              if (prev === 'surah') return 'playlist';
               return 'none';
             })
           }
@@ -1913,20 +3216,50 @@ export default function App() {
             setQueueIndex(-1);
           }}
           ayahRepeatRange={ayahRepeatRange}
-          onSetAyahRepeatRange={setAyahRepeatRange}
+          onSetAyahRepeatRange={(nextRange) => {
+            setAyahRepeatRange(nextRange);
+            if (!nextRange) return;
+            const targetSurah =
+              surahs.find((s) => s.number === nextRange.surahNumber) ??
+              playingSurah ??
+              selectedSurah;
+            if (!targetSurah) return;
+            const needsJump =
+              audioMode !== 'ayah' ||
+              !isPlaying ||
+              playingSurah?.number !== targetSurah.number ||
+              activeAyahNumber == null ||
+              activeAyahNumber < nextRange.startAyah ||
+              activeAyahNumber > nextRange.endAyah;
+            if (needsJump) {
+              void resolveSurahAyahs(targetSurah.number)
+                .then((list) => {
+                  const startAyah = list.find(
+                    (a) => a.numberInSurah === nextRange.startAyah
+                  );
+                  if (startAyah) {
+                    playAyahWithReciter(startAyah, targetSurah, activeReciter);
+                  }
+                })
+                .catch(() => {});
+            }
+          }}
           onTogglePlay={handleTogglePlay}
           onPrev={handlePrev}
           onNext={handleNext}
+          onPrevAyah={handlePrevAyah}
+          onNextAyah={handleNextAyah}
           onSeek={(t) => {
             if (audioRef.current) {
               audioRef.current.currentTime = t;
               setCurrentTime(t);
+              syncHighlightFromMs(t * 1000);
             }
           }}
           onChangeRate={setPlaybackRate}
           onToggleRepeat={() =>
             setRepeatMode((prev) =>
-              prev === 'none' ? (audioMode === 'ayah' ? 'ayah' : 'surah') : 'none'
+              prev === 'none' ? 'ayah' : prev === 'ayah' ? 'surah' : 'none'
             )
           }
           onClose={() => setPlayerVisible(false)}
@@ -1936,89 +3269,227 @@ export default function App() {
         />
       )}
 
-      <OfflineCenterModal
-        open={offlineManagerOpen}
-        onClose={() => setOfflineManagerOpen(false)}
+      {offlineManagerOpen && (
+        <Suspense fallback={null}>
+          <OfflineCenterModal
+            open={offlineManagerOpen}
+            onClose={() => setOfflineManagerOpen(false)}
+            uiLang={uiLang}
+            dark={dark}
+            initialTab={offlineCenterTab}
+            offlineAudioItems={offlineItems}
+            onPlayOfflineAudio={handlePlayOfflineMeta}
+            onDeleteOfflineAudio={(item) => void handleDeleteOfflineMeta(item)}
+          />
+        </Suspense>
+      )}
+
+      {/* Reader Floating 5-icon Mobile Toolbar (inside Quran reader when audio player isn't open) */}
+      {!secondaryPage && tab === 'quran' && quranViewMode === 'reader' && !playerVisible && (
+        <ReaderBottomToolbar
+          uiLang={uiLang}
+          isPlaying={isPlaying}
+          showTranslation={appSettings.showTranslation}
+          onOpenJump={() => setJumpSheetOpen(true)}
+          onToggleTranslation={() =>
+            setAppSettings((prev) => ({ ...prev, showTranslation: !prev.showTranslation }))
+          }
+          onTogglePlay={() => {
+            if (isPlaying || playerVisible) {
+              handleTogglePlay();
+            } else if (selectedSurah) {
+              void playFullSurahWithReciter(selectedSurah, activeReciter);
+            }
+          }}
+          onOpenTafsirCenter={() => openOfflineCenter('tafsir')}
+          onOpenQuickTools={() => setQuickToolsOpen(true)}
+        />
+      )}
+
+      {/* Quick Tools Slide-over Drawer inside Quran Reader */}
+      <QuickToolsDrawer
+        open={quickToolsOpen}
+        onClose={() => setQuickToolsOpen(false)}
         uiLang={uiLang}
-        dark={dark}
-        initialTab={offlineCenterTab}
-        offlineAudioItems={offlineItems}
-        onPlayOfflineAudio={handlePlayOfflineMeta}
-        onDeleteOfflineAudio={(item) => void handleDeleteOfflineMeta(item)}
+        readingPrefs={readingPrefs}
+        onChangeReadingPrefs={setReadingPrefs}
+        appSettings={appSettings}
+        onChangeAppSettings={setAppSettings}
+        selectedTranslationIds={selectedTranslationIds}
+        onOpenTranslationsManager={() => {
+          setQuickToolsOpen(false);
+          setDownloadSubView('translations');
+          setSecondaryPage('downloads');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenFullSettings={() => {
+          setQuickToolsOpen(false);
+          setSecondaryPage('settings');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
-      {/* Native Android-style Fixed Bottom Navigation Bar (Mobile < 768px only) */}
-      <nav
-        aria-label={uiLang === 'bn' ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 border-t min-h-[64px] pb-[env(safe-area-inset-bottom)] flex items-stretch justify-around px-0.5 backdrop-blur-md ${
-          dark
-            ? 'bg-[#080f0d]/98 border-[#d6b36a]/20 text-[#a8b3aa]'
-            : 'bg-[#052e24]/98 border-[#d6b36a]/25 text-[#a8b3aa]'
-        } shadow-[0_-4px_20px_rgba(0,0,0,0.35)]`}
-      >
-        {(
-          [
-            { id: 'quran', bn: 'কুরআন', en: 'Quran', icon: <BookOpen className="w-5 h-5" /> },
-            { id: 'reciters', bn: 'কারীগণ', en: 'Reciters', icon: <Headphones className="w-5 h-5" /> },
-            { id: 'hadith', bn: 'হাদীস', en: 'Hadith', icon: <ScrollText className="w-5 h-5" /> },
-            { id: 'library', bn: 'লাইব্রেরি', en: 'Library', icon: <Library className="w-5 h-5" /> },
-            { id: 'lifestyle', bn: 'লাইফস্টাইল', en: 'Lifestyle', icon: <MoonStar className="w-5 h-5" /> },
-            {
-              id: 'bookmarks',
-              bn: 'বুকমার্ক',
-              en: 'Saved',
-              icon: <Bookmark className="w-5 h-5" />,
-            },
-          ] as Array<{ id: AppTab; bn: string; en: string; icon: React.ReactNode }>
-        ).map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`relative flex-1 min-h-[56px] flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 transition cursor-pointer min-w-0 ${
-                active ? 'text-[#f0d99a]' : 'text-[#a8b3aa] hover:text-[#f5f2ea]'
-              }`}
-            >
-              {active && (
-                <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[#d6b36a]" />
-              )}
-              <span
-                className={`px-2.5 py-0.5 rounded-full transition ${
-                  active ? 'bg-[#d6b36a]/20 text-[#f0d99a]' : ''
-                }`}
+      {/* Dual-Column Jump to Ayah Sheet */}
+      <JumpToAyahSheet
+        open={jumpSheetOpen}
+        onClose={() => setJumpSheetOpen(false)}
+        uiLang={uiLang}
+        surahs={surahs}
+        initialSurahNumber={selectedSurah?.number ?? 1}
+        onJump={(surah, ayahNumber, openTafsir) => openSurahInReader(surah, ayahNumber, openTafsir)}
+      />
+
+      {/* Share App QR Code Modal */}
+      {shareQrOpen && (
+        <Suspense fallback={null}>
+          <ShareQrModal
+            open={shareQrOpen}
+            onClose={() => setShareQrOpen(false)}
+            uiLang={uiLang}
+          />
+        </Suspense>
+      )}
+
+      {/* Quick Ayah Note Editor Modal (from Quran Reader) */}
+      {readerNoteDraft && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            uiLang === 'bn'
+              ? `নোট লিখুন · ${toBnDigits(readerNoteDraft.surah.number)}:${toBnDigits(readerNoteDraft.ayah.numberInSurah)}`
+              : `Add Note · ${readerNoteDraft.surah.number}:${readerNoteDraft.ayah.numberInSurah}`
+          }
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 p-0 sm:p-4"
+        >
+          <div
+            ref={readerNoteRef}
+            className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--nq-bg)] border border-[var(--nq-border)] p-5 space-y-4 shadow-2xl nq-sheet-up"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold font-bengali">
+                {uiLang === 'bn'
+                  ? `নোট লিখুন · ${toBnDigits(readerNoteDraft.surah.number)}:${toBnDigits(readerNoteDraft.ayah.numberInSurah)}`
+                  : `Add Note · ${readerNoteDraft.surah.number}:${readerNoteDraft.ayah.numberInSurah}`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setReaderNoteDraft(null)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full hover:bg-[var(--nq-sand)] flex items-center justify-center cursor-pointer"
               >
-                {item.icon}
-              </span>
-              <span className="text-[10px] font-semibold font-bengali leading-tight truncate max-w-full">
-                {uiLang === 'bn' ? item.bn : item.en}
-              </span>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={readerNoteDraft.title}
+              onChange={(e) =>
+                setReaderNoteDraft((d) => (d ? { ...d, title: e.target.value } : null))
+              }
+              placeholder={uiLang === 'bn' ? 'শিরোনাম' : 'Title'}
+              className="w-full h-11 px-3.5 rounded-xl bg-[var(--nq-sand)]/70 border border-[var(--nq-border)] text-sm font-bengali focus:outline-none focus:border-[var(--nq-brand)]"
+            />
+            <textarea
+              rows={4}
+              value={readerNoteDraft.body}
+              onChange={(e) =>
+                setReaderNoteDraft((d) => (d ? { ...d, body: e.target.value } : null))
+              }
+              placeholder={uiLang === 'bn' ? 'আপনার চিন্তা বা নোট লিখুন...' : 'Write your reflection or note...'}
+              className="w-full p-3.5 rounded-xl bg-[var(--nq-sand)]/70 border border-[var(--nq-border)] text-sm font-bengali focus:outline-none focus:border-[var(--nq-brand)] resize-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!readerNoteDraft.body.trim()) return;
+                setNotes((prev) => [
+                  {
+                    id: `note_${Date.now()}`,
+                    surahNumber: readerNoteDraft.surah.number,
+                    surahName: readerNoteDraft.surah.englishName,
+                    ayahNumber: readerNoteDraft.ayah.numberInSurah,
+                    title: readerNoteDraft.title.trim() || `${readerNoteDraft.surah.englishName} ${readerNoteDraft.surah.number}:${readerNoteDraft.ayah.numberInSurah}`,
+                    body: readerNoteDraft.body.trim(),
+                    updatedAt: new Date().toISOString(),
+                  },
+                  ...prev,
+                ]);
+                setReaderNoteDraft(null);
+              }}
+              className="w-full min-h-[46px] rounded-2xl bg-[var(--nq-brand)] hover:bg-[var(--nq-brand-deep)] text-[var(--nq-brand-fg)] text-sm font-bold font-bengali cursor-pointer"
+            >
+              {uiLang === 'bn' ? 'নোট সেভ করুন' : 'Save Note'}
             </button>
-          );
-        })}
-      </nav>
+          </div>
+        </div>
+      )}
 
-      <InfoModal
-        pageId={activeInfoPage}
-        uiLang={uiLang}
-        dark={dark}
-        onSelectPage={(id) => setActiveInfoPage(id)}
-        onClose={() => setActiveInfoPage(null)}
-      />
+      {/* 5-Tab Warm Parchment Mobile Bottom Navigation (Hidden inside Reader / Secondary pages) */}
+      {!secondaryPage && tab !== 'quran' && (
+        <MobileBottomNav
+          uiLang={uiLang}
+          activeTab={tab}
+          onSelectTab={(nextTab) => {
+            setSecondaryPage(null);
+            setTab(nextTab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenMenu={() => setDrawerOpen(true)}
+        />
+      )}
+
+      {activeInfoPage && (
+        <Suspense fallback={null}>
+          <InfoModal
+            pageId={activeInfoPage}
+            uiLang={uiLang}
+            dark={dark}
+            onSelectPage={(id) => setActiveInfoPage(id)}
+            onClose={() => setActiveInfoPage(null)}
+          />
+        </Suspense>
+      )}
 
       <PrayerAlertMonitor uiLang={uiLang} />
-
-      <Footer
+      <DailyReminderMonitor
         uiLang={uiLang}
-        dark={dark}
-        onSelectTab={setTab}
-        onOpenInfoPage={(id) => setActiveInfoPage(id)}
-        onToggleLang={() => setUiLang((l) => (l === 'bn' ? 'en' : 'bn'))}
-        onToggleDark={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        onOpenOfflineAudio={() => setOfflineManagerOpen(true)}
+        appSettings={appSettings}
+        surahs={surahs}
+        onOpenSurah={(s, ayah) => openSurahInReader(s, ayah)}
       />
+
+      <div className="hidden md:block">
+        <Footer
+          uiLang={uiLang}
+          dark={dark}
+          theme={theme}
+          onSelectTab={(nextTab) => {
+            setSecondaryPage(null);
+            setTab(nextTab);
+          }}
+          onOpenInfoPage={(id) => setActiveInfoPage(id)}
+          onToggleLang={toggleLang}
+          onToggleDark={() =>
+            setTheme((t) => (t === 'light' ? 'dark' : t === 'dark' ? 'emerald' : 'light'))
+          }
+          onOpenOfflineAudio={() => openOfflineCenter('audio')}
+          onOpenTafsirCenter={() => openOfflineCenter('tafsir')}
+          onOpenWordByWord={() => {
+            setReadingPrefs((prev) => ({ ...prev, wordByWordMode: true }));
+            setSecondaryPage(null);
+            setTab('quran');
+            setQuranViewMode('reader');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenLifestyleModule={(moduleId, subTab) => {
+            setSecondaryPage(null);
+            setLifestyleModule({ id: moduleId, subTab, nonce: Date.now() });
+            setTab('lifestyle');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </div>
     </div>
   );
 }

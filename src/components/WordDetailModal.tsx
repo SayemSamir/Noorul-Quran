@@ -9,11 +9,13 @@ import {
   X,
   BookOpen,
 } from 'lucide-react';
-import type { WbwWord } from '../lib/wordByWordApi';
+import { WBW_LANGUAGE_NAMES, type WbwLang, type WbwWord } from '../lib/wordByWordApi';
+import { useDialogA11y } from '../lib/useDialogA11y';
 import type { UiLang } from '../types';
 
 interface WordDetailModalProps {
   uiLang: UiLang;
+  wbwLang?: WbwLang;
   dark: boolean;
   surahNumber: number;
   surahName: string;
@@ -32,6 +34,7 @@ function formatRootSpaced(root: string): string {
 
 export function WordDetailModal({
   uiLang,
+  wbwLang = 'bn',
   dark,
   surahNumber,
   surahName,
@@ -50,6 +53,9 @@ export function WordDetailModal({
   const [loadingAudio, setLoadingAudio] = useState(false);
   const [audioErr, setAudioErr] = useState(false);
   const [copied, setCopied] = useState(false);
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(Boolean(word), dialogPanelRef, onClose);
 
   const playWordAudio = async (url: string | null) => {
     if (!url || !audioRef.current) return;
@@ -83,13 +89,12 @@ export function WordDetailModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowRight' && selectedIndex > 0) onSelectIndex(selectedIndex - 1);
       if (e.key === 'ArrowLeft' && selectedIndex < words.length - 1) onSelectIndex(selectedIndex + 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, onSelectIndex, selectedIndex, words.length]);
+  }, [onSelectIndex, selectedIndex, words.length]);
 
   useEffect(() => {
     setAudioErr(false);
@@ -102,13 +107,19 @@ export function WordDetailModal({
 
   if (!word) return null;
 
+  const showExtraLang = wbwLang !== 'bn' && wbwLang !== 'en';
+  const extraLangMeta = WBW_LANGUAGE_NAMES[wbwLang];
+
   const handleCopy = () => {
     const parts = [
       `${word.arabic} (${surahName} ${surahNumber}:${ayahNumber})`,
-      word.transliteration ? `উচ্চারণ: ${word.transliteration}` : '',
-      word.meaningBn ? `বাংলা অর্থ: ${word.meaningBn}` : '',
+      word.transliteration ? `${bn ? 'উচ্চারণ' : 'Transliteration'}: ${word.transliteration}` : '',
+      bn && word.meaningBn ? `বাংলা অর্থ: ${word.meaningBn}` : '',
       word.meaningEn ? `English: ${word.meaningEn}` : '',
-      word.root ? `Root Word: ${word.root}` : '',
+      showExtraLang && word.meaningLocalized
+        ? `${bn ? extraLangMeta.bn : extraLangMeta.en}: ${word.meaningLocalized}`
+        : '',
+      word.root ? `${bn ? 'মূল শব্দ' : 'Root Word'}: ${word.root}` : '',
     ].filter(Boolean);
     navigator.clipboard?.writeText(parts.join('\n')).catch(() => {});
     setCopied(true);
@@ -139,6 +150,7 @@ export function WordDetailModal({
       />
 
       <div
+        ref={dialogPanelRef}
         className={`relative z-10 w-full sm:max-w-md max-h-[86dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden ${
           dark
             ? 'bg-[#101b17] border-[#d6b36a]/30 text-[#f5f2ea]'
@@ -245,6 +257,31 @@ export function WordDetailModal({
 
           {/* Meanings grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {showExtraLang && (
+              <div
+                className={`sm:col-span-2 rounded-xl border p-3.5 ${
+                  dark ? 'bg-[#d6b36a]/10 border-[#d6b36a]/30' : 'bg-[#eef6f2] border-[#052e24]/20'
+                }`}
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wider opacity-70 font-bengali">
+                  {bn ? `${extraLangMeta.bn} অর্থ` : `${extraLangMeta.en} Meaning`}
+                </p>
+                <p
+                  dir={wbwLang === 'ur' ? 'rtl' : 'ltr'}
+                  lang={wbwLang}
+                  className="text-base sm:text-lg font-semibold mt-1 leading-snug"
+                >
+                  {word.meaningLocalized ? (
+                    word.meaningLocalized
+                  ) : (
+                    <span className="text-xs sm:text-sm font-medium opacity-60 font-bengali">
+                      {bn ? 'তথ্য উপলব্ধ নেই' : 'Unavailable'}
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
+
             <div
               className={`rounded-xl border p-3.5 ${
                 dark ? 'bg-white/5 border-white/10' : 'bg-[#f8f5ec] border-[#052e24]/10'
@@ -257,7 +294,13 @@ export function WordDetailModal({
                 style={{ fontFamily: banglaFontStack }}
                 className="text-base sm:text-lg font-semibold mt-1 leading-snug"
               >
-                {word.meaningBn || '—'}
+                {word.meaningBn ? (
+                  word.meaningBn
+                ) : (
+                  <span className="text-xs sm:text-sm font-medium opacity-60">
+                    {bn ? 'যাচাইকৃত তথ্য উপলব্ধ নেই' : 'Unavailable'}
+                  </span>
+                )}
               </p>
             </div>
 
@@ -270,7 +313,13 @@ export function WordDetailModal({
                 {bn ? 'ইংরেজি অর্থ' : 'English Meaning'}
               </p>
               <p className="text-base sm:text-lg font-semibold mt-1 leading-snug">
-                {word.meaningEn || '—'}
+                {word.meaningEn ? (
+                  word.meaningEn
+                ) : (
+                  <span className="text-xs sm:text-sm font-medium opacity-60 font-bengali">
+                    {bn ? 'তথ্য উপলব্ধ নেই' : 'Unavailable'}
+                  </span>
+                )}
               </p>
             </div>
           </div>

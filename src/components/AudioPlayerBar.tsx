@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeftRight,
   ArrowUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   HardDrive,
   ListMusic,
@@ -15,13 +17,18 @@ import {
   Repeat1,
   SkipBack,
   SkipForward,
+  Sparkles,
   Trash2,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { RECITERS } from '../data/reciters';
+import { hasReciterWordSyncForMode } from '../lib/wordTimingSync';
+import { createAyahRepeatRange } from '../lib/abLoop';
 import { toBnDigits } from '../lib/tafhimData';
+import { useDialogA11y } from '../lib/useDialogA11y';
+import { ReciterAvatar } from './reciters/ReciterAvatar';
 import type {
   AudioQueueItem,
   AudioRepeatMode,
@@ -49,6 +56,9 @@ interface AudioPlayerBarProps {
   secondaryReciter: Reciter;
   activeSlot: 'primary' | 'secondary';
   onSwitchSlot: (slot: 'primary' | 'secondary') => void;
+  onSelectReciter?: (reciter: Reciter) => void;
+  wordSyncSupported?: boolean;
+  wordSyncActive?: boolean;
   isPlaying: boolean;
   isLoading: boolean;
   errorMsg: string | null;
@@ -75,6 +85,8 @@ interface AudioPlayerBarProps {
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onPrevAyah?: () => void;
+  onNextAyah?: () => void;
   onSeek: (time: number) => void;
   onChangeRate: (rate: number) => void;
   onToggleRepeat: () => void;
@@ -104,6 +116,9 @@ export function AudioPlayerBar({
   secondaryReciter,
   activeSlot,
   onSwitchSlot,
+  onSelectReciter,
+  wordSyncSupported = false,
+  wordSyncActive = false,
   isPlaying,
   isLoading,
   errorMsg,
@@ -130,6 +145,8 @@ export function AudioPlayerBar({
   onTogglePlay,
   onPrev,
   onNext,
+  onPrevAyah,
+  onNextAyah,
   onSeek,
   onChangeRate,
   onToggleRepeat,
@@ -142,7 +159,46 @@ export function AudioPlayerBar({
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
+  const [abMenuOpen, setAbMenuOpen] = useState(false);
+  const [reciterMenuOpen, setReciterMenuOpen] = useState(false);
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
+  const [abStartInput, setAbStartInput] = useState<number>(activeAyahNumber ?? 1);
+  const [abEndInput, setAbEndInput] = useState<number>(Math.min(totalAyahs || 7, (activeAyahNumber ?? 1) + 2));
+  const [abLoopsInput, setAbLoopsInput] = useState<number>(3);
   const [sleepRemainingMin, setSleepRemainingMin] = useState<number>(0);
+  const queuePanelRef = useRef<HTMLDivElement | null>(null);
+  const sleepPanelRef = useRef<HTMLDivElement | null>(null);
+  const abPanelRef = useRef<HTMLDivElement | null>(null);
+  const reciterPanelRef = useRef<HTMLDivElement | null>(null);
+  const speedPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const closeQueue = useCallback(() => setQueueOpen(false), []);
+  const closeSleep = useCallback(() => setSleepMenuOpen(false), []);
+  const closeAb = useCallback(() => setAbMenuOpen(false), []);
+  const closeReciterMenu = useCallback(() => setReciterMenuOpen(false), []);
+  const closeSpeedMenu = useCallback(() => setSpeedMenuOpen(false), []);
+
+  useDialogA11y(queueOpen, queuePanelRef, closeQueue);
+  useDialogA11y(sleepMenuOpen, sleepPanelRef, closeSleep);
+  useDialogA11y(abMenuOpen && audioMode === 'ayah' && Boolean(surah), abPanelRef, closeAb);
+  useDialogA11y(reciterMenuOpen, reciterPanelRef, closeReciterMenu);
+  useDialogA11y(speedMenuOpen, speedPanelRef, closeSpeedMenu);
+
+  const wordSyncReciters = RECITERS.filter((r) => hasReciterWordSyncForMode(r, audioMode));
+
+  useEffect(() => {
+    if (!surah || totalAyahs <= 0) return;
+    if (ayahRepeatRange && ayahRepeatRange.surahNumber === surah.number) {
+      setAbStartInput(ayahRepeatRange.startAyah);
+      setAbEndInput(ayahRepeatRange.endAyah);
+      setAbLoopsInput(ayahRepeatRange.maxLoops);
+    } else {
+      const start = Math.min(totalAyahs, Math.max(1, activeAyahNumber ?? 1));
+      setAbStartInput(start);
+      setAbEndInput(Math.min(totalAyahs, start + 2));
+      setAbLoopsInput(3);
+    }
+  }, [surah?.number, totalAyahs, ayahRepeatRange?.surahNumber, ayahRepeatRange?.startAyah, ayahRepeatRange?.endAyah, ayahRepeatRange?.maxLoops]);
 
   useEffect(() => {
     if (!sleepTimerEndsAt) {
@@ -169,17 +225,23 @@ export function AudioPlayerBar({
     else onToggleRepeat();
   };
 
-  const cycleRate = () => {
-    const idx = PLAYBACK_RATES.indexOf(playbackRate);
-    const next = PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length];
-    onChangeRate(next);
+  const toggleSpeedMenu = () => {
+    setQueueOpen(false);
+    setSleepMenuOpen(false);
+    setAbMenuOpen(false);
+    setReciterMenuOpen(false);
+    setSpeedMenuOpen((v) => !v);
   };
 
   const repeatLabel =
-    effectiveRepeat === 'ayah' || effectiveRepeat === 'surah'
+    effectiveRepeat === 'ayah'
       ? bn
-        ? 'একটি ট্র্যাক রিপিট'
-        : 'Repeat Track'
+        ? 'আয়াত পুনরাবৃত্তি'
+        : 'Repeat Ayah'
+      : effectiveRepeat === 'surah'
+      ? bn
+        ? 'সূরা পুনরাবৃত্তি'
+        : 'Repeat Surah'
       : effectiveRepeat === 'playlist'
       ? bn
         ? 'প্লেলিস্ট রিপিট'
@@ -188,21 +250,37 @@ export function AudioPlayerBar({
       ? 'রিপিট বন্ধ'
       : 'Repeat Off';
 
-  const toggleAbRange = () => {
-    if (!onSetAyahRepeatRange || !surah || totalAyahs <= 0) return;
-    if (ayahRepeatRange) {
-      onSetAyahRepeatRange(null);
-      return;
+  const openAbConfigurator = () => {
+    if (!surah || totalAyahs <= 0) return;
+    setQueueOpen(false);
+    setSleepMenuOpen(false);
+    setSpeedMenuOpen(false);
+    setReciterMenuOpen(false);
+    if (ayahRepeatRange && ayahRepeatRange.surahNumber === surah.number) {
+      setAbStartInput(ayahRepeatRange.startAyah);
+      setAbEndInput(ayahRepeatRange.endAyah);
+      setAbLoopsInput(ayahRepeatRange.maxLoops);
+    } else {
+      const start = Math.min(totalAyahs, Math.max(1, activeAyahNumber ?? 1));
+      setAbStartInput(start);
+      setAbEndInput(Math.min(totalAyahs, start + 2));
+      setAbLoopsInput(3);
     }
-    const start = activeAyahNumber ?? 1;
-    const end = Math.min(totalAyahs, start + 2);
-    onSetAyahRepeatRange({
-      surahNumber: surah.number,
-      startAyah: start,
-      endAyah: end,
-      maxLoops: 3,
-      completedLoops: 0,
-    });
+    setAbMenuOpen((v) => !v);
+  };
+
+  const applyAbRange = () => {
+    if (!onSetAyahRepeatRange || !surah || totalAyahs <= 0) return;
+    const nextRange = createAyahRepeatRange(
+      surah.number,
+      abStartInput,
+      abEndInput,
+      abLoopsInput,
+      totalAyahs
+    );
+    if (!nextRange) return;
+    onSetAyahRepeatRange(nextRange);
+    setAbMenuOpen(false);
   };
 
   return (
@@ -215,9 +293,93 @@ export function AudioPlayerBar({
           : 'bg-[#052e24]/98 border-[#d6b36a]/30 text-[#f5f2ea]'
       } shadow-[0_-8px_32px_rgba(0,0,0,0.45)]`}
     >
+      {/* Quick Qari Switcher Popover (Word-Sync Reciters) */}
+      {reciterMenuOpen && onSelectReciter && (
+        <div
+          ref={reciterPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={bn ? 'কারী নির্বাচন করুন' : 'Select Qari'}
+          className={`absolute left-3 sm:left-6 bottom-full mb-2 w-[min(360px,calc(100vw-1.5rem))] max-h-[58vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden z-40 ${
+            dark
+              ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f5f2ea]'
+              : 'bg-[#052e24] border-[#d6b36a]/40 text-[#f5f2ea]'
+          }`}
+        >
+          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#f0d99a] font-bengali">
+                {bn ? 'শব্দ-সিঙ্ক কারী নির্বাচন' : 'Word-Sync Qaris'}
+              </p>
+              <p className="text-[11px] text-[#a8b3aa] font-bengali">
+                {bn
+                  ? 'যাচাইকৃত শব্দ-ভিত্তিক টাইমস্ট্যাম্পসহ কারী'
+                  : 'Qaris with verified word-level audio timings'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReciterMenuOpen(false)}
+              aria-label={bn ? 'বন্ধ করুন' : 'Close'}
+              className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-white/8 p-1.5 space-y-0.5">
+            {wordSyncReciters.map((r) => {
+              const selected = r.id === activeReciter.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectReciter(r);
+                    setReciterMenuOpen(false);
+                  }}
+                  className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left transition cursor-pointer ${
+                    selected
+                      ? 'bg-[#d6b36a] text-[#052e24]'
+                      : 'hover:bg-white/10 text-[#f5f2ea]'
+                  }`}
+                >
+                  <ReciterAvatar
+                    src={r.image}
+                    name={r.name}
+                    className="w-9 h-9 rounded-full shrink-0"
+                    textClassName="text-xs font-semibold"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold truncate font-bengali">
+                      {bn ? r.nameBn || r.name : r.name}
+                    </p>
+                    <p className={`text-[11px] truncate ${selected ? 'text-[#052e24]/80' : 'text-[#a8b3aa]'}`}>
+                      {r.style} · {r.riwayah || 'Hafs'}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+                      selected
+                        ? 'bg-[#052e24] text-[#f0d99a]'
+                        : 'bg-emerald-500/20 text-emerald-200'
+                    }`}
+                  >
+                    {bn ? 'সিঙ্ক' : 'Sync'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Queue Drawer Popover */}
       {queueOpen && (
         <div
+          ref={queuePanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={bn ? 'প্লে কিউ' : 'Play Queue'}
           className={`absolute right-3 sm:right-6 bottom-full mb-2 w-[min(360px,calc(100vw-1.5rem))] max-h-[55vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden z-40 ${
             dark
               ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f5f2ea]'
@@ -285,7 +447,7 @@ export function AudioPlayerBar({
                         type="button"
                         disabled={idx === 0}
                         onClick={() => onMoveQueueItem?.(idx, idx - 1)}
-                        aria-label="Move up"
+                        aria-label={bn ? 'উপরে নিন' : 'Move up'}
                         className="w-7 h-7 rounded hover:bg-white/10 disabled:opacity-25 flex items-center justify-center cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -294,7 +456,7 @@ export function AudioPlayerBar({
                         type="button"
                         disabled={idx === queue.length - 1}
                         onClick={() => onMoveQueueItem?.(idx, idx + 1)}
-                        aria-label="Move down"
+                        aria-label={bn ? 'নিচে নিন' : 'Move down'}
                         className="w-7 h-7 rounded hover:bg-white/10 disabled:opacity-25 flex items-center justify-center cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -302,7 +464,7 @@ export function AudioPlayerBar({
                       <button
                         type="button"
                         onClick={() => onRemoveQueueItem?.(idx)}
-                        aria-label="Remove from queue"
+                        aria-label={bn ? 'কিউ থেকে মুছুন' : 'Remove from queue'}
                         className="w-7 h-7 rounded hover:bg-red-500/20 text-[#a8b3aa] hover:text-red-300 flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -319,6 +481,10 @@ export function AudioPlayerBar({
       {/* Sleep Timer Popover */}
       {sleepMenuOpen && onSetSleepTimer && (
         <div
+          ref={sleepPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={bn ? 'স্লিপ টাইমার' : 'Sleep Timer'}
           className={`absolute right-3 sm:right-24 lg:left-1/2 lg:-translate-x-1/2 bottom-full mb-2 w-48 rounded-2xl border shadow-2xl p-2 z-40 ${
             dark
               ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f5f2ea]'
@@ -352,6 +518,173 @@ export function AudioPlayerBar({
         </div>
       )}
 
+      {/* A-B Ayah Repeat Range Configurator Popover */}
+      {abMenuOpen && audioMode === 'ayah' && onSetAyahRepeatRange && surah && (
+        <div
+          ref={abPanelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={bn ? 'A-B আয়াত রিপিট সেটিংস' : 'A-B Ayah Repeat Settings'}
+          className={`absolute right-3 sm:right-16 bottom-full mb-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border shadow-2xl p-3.5 space-y-3 z-40 font-bengali ${
+            dark
+              ? 'bg-[#101b17] border-[#d6b36a]/35 text-[#f5f2ea]'
+              : 'bg-[#052e24] border-[#d6b36a]/40 text-[#f5f2ea]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#f0d99a]">
+              {bn ? 'A–B আয়াত পুনরাবৃত্তি' : 'A–B Ayah Repeat Loop'}
+            </p>
+            <button
+              type="button"
+              aria-label={bn ? 'বন্ধ করুন' : 'Close'}
+              onClick={() => setAbMenuOpen(false)}
+              className="w-6 h-6 rounded-lg hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <label className="space-y-1">
+              <span className="text-[11px] text-[#f0d99a]/85 block">
+                {bn ? 'শুরুর আয়াত (A)' : 'Start Ayah (A)'}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={totalAyahs || 286}
+                value={abStartInput}
+                onChange={(e) => {
+                  const v = Math.max(1, Math.min(totalAyahs || 286, Number(e.target.value) || 1));
+                  setAbStartInput(v);
+                  if (abEndInput < v) setAbEndInput(v);
+                }}
+                className="w-full h-9 px-2.5 rounded-xl bg-white/10 border border-white/15 text-center text-white outline-none focus:border-[#d6b36a] tabular-nums"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] text-[#f0d99a]/85 block">
+                {bn ? 'শেষের আয়াত (B)' : 'End Ayah (B)'}
+              </span>
+              <input
+                type="number"
+                min={abStartInput}
+                max={totalAyahs || 286}
+                value={abEndInput}
+                onChange={(e) => {
+                  const v = Math.max(abStartInput, Math.min(totalAyahs || 286, Number(e.target.value) || abStartInput));
+                  setAbEndInput(v);
+                }}
+                className="w-full h-9 px-2.5 rounded-xl bg-white/10 border border-white/15 text-center text-white outline-none focus:border-[#d6b36a] tabular-nums"
+              />
+            </label>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-[11px] text-[#f0d99a]/85 block">
+              {bn ? 'কতবার পুনরাবৃত্তি' : 'Repeat Count'}
+            </span>
+            <div className="grid grid-cols-4 gap-1.5 text-xs">
+              {[
+                { val: 3, label: bn ? '৩×' : '3×' },
+                { val: 5, label: bn ? '৫×' : '5×' },
+                { val: 10, label: bn ? '১০×' : '10×' },
+                { val: 0, label: bn ? '∞ অসীম' : '∞ Loop' },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => setAbLoopsInput(opt.val)}
+                  className={`py-1.5 rounded-xl font-bold cursor-pointer transition ${
+                    abLoopsInput === opt.val
+                      ? 'bg-[#d6b36a] text-[#052e24]'
+                      : 'bg-white/10 text-[#f5f2ea] hover:bg-white/15'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 pt-0.5">
+            {ayahRepeatRange && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSetAyahRepeatRange(null);
+                  setAbMenuOpen(false);
+                }}
+                className="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-200 text-xs font-bold cursor-pointer"
+              >
+                {bn ? 'বন্ধ করুন' : 'Stop A–B'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={applyAbRange}
+              className="flex-1 py-2 rounded-xl bg-[#d6b36a] hover:bg-[#f0d99a] text-[#052e24] text-xs font-bold cursor-pointer"
+            >
+              {ayahRepeatRange
+                ? bn
+                  ? 'আপডেট করুন'
+                  : 'Update Loop'
+                : bn
+                ? 'লুপ চালু করুন'
+                : 'Start A–B Loop'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Playback Speed Selector Popover */}
+      {speedMenuOpen && (
+        <div
+          ref={speedPanelRef}
+          role="dialog"
+          aria-modal="false"
+          aria-label={bn ? 'প্লেব্যাক গতি' : 'Playback Speed'}
+          className="fixed bottom-[132px] lg:bottom-[86px] right-4 lg:right-24 z-50 w-64 rounded-2xl border border-[#d6b36a]/40 bg-[#0d1f18] shadow-2xl p-3 space-y-2.5"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-[#f0d99a] font-bengali">
+              {bn ? 'তিলাওয়াতের গতি (Speed)' : 'Recitation Speed'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSpeedMenuOpen(false)}
+              aria-label={bn ? 'বন্ধ' : 'Close'}
+              className="p-1 rounded-full hover:bg-white/10 text-[#a8b3aa] cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5 text-xs">
+            {PLAYBACK_RATES.map((rate) => {
+              const active = Math.abs(playbackRate - rate) < 0.01;
+              return (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => {
+                    onChangeRate(rate);
+                    setSpeedMenuOpen(false);
+                  }}
+                  className={`py-2 rounded-xl font-bold tabular-nums cursor-pointer transition ${
+                    active
+                      ? 'bg-[#d6b36a] text-[#052e24]'
+                      : 'bg-white/10 text-[#f5f2ea] hover:bg-white/15'
+                  }`}
+                >
+                  {rate}×
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Interactive seek bar across top edge */}
       <div className="w-full h-2 md:h-1.5 bg-white/10 relative cursor-pointer">
         <input
@@ -377,11 +710,12 @@ export function AudioPlayerBar({
             onClick={() => setMobileExpanded((v) => !v)}
             className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
           >
-            <img
+            <ReciterAvatar
               src={activeReciter.image}
-              alt={activeReciter.name}
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-full object-cover object-top ring-1 ring-[#d6b36a] shrink-0"
+              name={activeReciter.name}
+              className="w-10 h-10 rounded-full ring-1 ring-[#d6b36a]"
+              textClassName="text-xs font-semibold"
+              loading="eager"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -399,7 +733,16 @@ export function AudioPlayerBar({
                 )}
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-[#a8b3aa] min-w-0">
-                <span className="truncate">{activeReciter.name}</span>
+                <span className="truncate">{bn ? activeReciter.nameBn || activeReciter.name : activeReciter.name}</span>
+                {wordSyncActive ? (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#f0d99a] shrink-0 font-bengali">
+                    · <Sparkles className="w-2.5 h-2.5" /> {bn ? 'শব্দ সিঙ্ক' : 'Word Sync'}
+                  </span>
+                ) : !wordSyncSupported ? (
+                  <span className="text-[10px] text-[#a8b3aa]/85 shrink-0 font-bengali">
+                    · {bn ? 'শুধু অডিও' : 'No timings'}
+                  </span>
+                ) : null}
                 {playingFromOffline && (
                   <span className="text-[10px] font-semibold text-emerald-300 shrink-0 font-bengali">
                     · {bn ? 'অফলাইন' : 'Offline'}
@@ -411,11 +754,34 @@ export function AudioPlayerBar({
                   </span>
                 )}
               </div>
-              {errorMsg && <p className="text-[10px] text-amber-300 truncate">{errorMsg}</p>}
+              {errorMsg && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <p className="text-[10px] text-amber-300 truncate">{errorMsg}</p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePlay();
+                    }}
+                    className="text-[10px] font-bold text-[#f0d99a] underline shrink-0 cursor-pointer"
+                  >
+                    {bn ? 'আবার চেষ্টা' : 'Retry'}
+                  </button>
+                </div>
+              )}
             </div>
           </button>
 
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onPrevAyah ?? onPrev}
+              aria-label={bn ? 'আগের আয়াত' : 'Previous Ayah'}
+              title={bn ? 'আগের আয়াত' : 'Previous Ayah'}
+              className="w-10 h-11 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
             <button
               type="button"
               onClick={onTogglePlay}
@@ -432,11 +798,12 @@ export function AudioPlayerBar({
             </button>
             <button
               type="button"
-              onClick={onNext}
-              aria-label={bn ? 'পরবর্তী' : 'Next'}
-              className="w-10 h-10 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+              onClick={onNextAyah ?? onNext}
+              aria-label={bn ? 'পরের আয়াত' : 'Next Ayah'}
+              title={bn ? 'পরের আয়াত' : 'Next Ayah'}
+              className="w-10 h-11 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
             >
-              <SkipForward className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5" />
             </button>
             <button
               type="button"
@@ -450,7 +817,7 @@ export function AudioPlayerBar({
                   ? 'বিস্তারিত প্লেয়ার'
                   : 'Expand player'
               }
-              className="w-10 h-10 rounded-full text-[#f0d99a] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+              className="w-10 h-11 rounded-full text-[#f0d99a] hover:bg-white/10 flex items-center justify-center cursor-pointer"
             >
               {mobileExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronUp className="w-5 h-5" />}
             </button>
@@ -463,8 +830,8 @@ export function AudioPlayerBar({
             <div className="flex items-center justify-between text-[11px] tabular-nums text-[#a8b3aa] px-0.5">
               <span>{formatTime(currentTime)}</span>
               {ayahRepeatRange && (
-                <span className="text-[#f0d99a]">
-                  A-B {ayahRepeatRange.startAyah}–{ayahRepeatRange.endAyah} ({ayahRepeatRange.completedLoops}/{ayahRepeatRange.maxLoops})
+                <span className="text-[#f0d99a] tabular-nums">
+                  A-B {ayahRepeatRange.startAyah}–{ayahRepeatRange.endAyah} ({ayahRepeatRange.completedLoops}/{ayahRepeatRange.maxLoops === 0 ? '∞' : ayahRepeatRange.maxLoops})
                 </span>
               )}
               <span>{formatTime(duration)}</span>
@@ -476,14 +843,22 @@ export function AudioPlayerBar({
                 onClick={handleRepeatClick}
                 aria-label={repeatLabel}
                 title={repeatLabel}
-                className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                className={`min-w-[44px] h-10 px-2 rounded-full flex items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
                   effectiveRepeat !== 'none'
                     ? 'bg-[#d6b36a] text-[#052e24]'
                     : 'text-[#a8b3aa] hover:bg-white/10'
                 }`}
               >
-                {effectiveRepeat === 'ayah' || effectiveRepeat === 'surah' ? (
-                  <Repeat1 className="w-4 h-4" />
+                {effectiveRepeat === 'ayah' ? (
+                  <>
+                    <Repeat1 className="w-4 h-4" />
+                    <span className="font-bengali">{bn ? 'আ' : 'A'}</span>
+                  </>
+                ) : effectiveRepeat === 'surah' ? (
+                  <>
+                    <Repeat className="w-4 h-4" />
+                    <span className="font-bengali">{bn ? 'সূ' : 'S'}</span>
+                  </>
                 ) : (
                   <Repeat className="w-4 h-4" />
                 )}
@@ -491,15 +866,31 @@ export function AudioPlayerBar({
               <button
                 type="button"
                 onClick={onPrev}
-                aria-label={bn ? 'পূর্ববর্তী' : 'Previous'}
+                aria-label={bn ? 'আগের সূরা' : 'Previous Track'}
+                title={bn ? 'আগের সূরা' : 'Previous Track'}
                 className="w-10 h-10 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
               >
-                <SkipBack className="w-5 h-5" />
+                <SkipBack className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                onClick={cycleRate}
-                className="min-w-[44px] h-10 px-2.5 rounded-xl bg-white/10 text-xs font-semibold text-[#f0d99a] tabular-nums cursor-pointer"
+                onClick={onNext}
+                aria-label={bn ? 'পরের সূরা' : 'Next Track'}
+                title={bn ? 'পরের সূরা' : 'Next Track'}
+                className="w-10 h-10 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+              >
+                <SkipForward className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleSpeedMenu}
+                aria-expanded={speedMenuOpen}
+                aria-label={bn ? 'প্লেব্যাক গতি' : 'Playback speed'}
+                className={`min-w-[44px] h-10 px-2.5 rounded-xl text-xs font-semibold tabular-nums cursor-pointer ${
+                  speedMenuOpen
+                    ? 'bg-[#d6b36a] text-[#052e24]'
+                    : 'bg-white/10 text-[#f0d99a]'
+                }`}
               >
                 {playbackRate}x
               </button>
@@ -511,6 +902,7 @@ export function AudioPlayerBar({
                     setSleepMenuOpen((v) => !v);
                   }}
                   aria-label={bn ? 'স্লিপ টাইমার' : 'Sleep timer'}
+                  aria-expanded={sleepMenuOpen}
                   className={`min-w-[40px] h-10 px-2 rounded-xl flex items-center justify-center gap-1 text-xs cursor-pointer ${
                     sleepRemainingMin > 0
                       ? 'bg-[#d6b36a] text-[#052e24]'
@@ -525,9 +917,11 @@ export function AudioPlayerBar({
                 type="button"
                 onClick={() => {
                   setSleepMenuOpen(false);
+                  setAbMenuOpen(false);
                   setQueueOpen((v) => !v);
                 }}
                 aria-label={bn ? 'প্লে কিউ' : 'Queue'}
+                aria-expanded={queueOpen}
                 className={`min-w-[40px] h-10 px-2 rounded-xl flex items-center justify-center gap-1 text-xs cursor-pointer ${
                   queueOpen ? 'bg-[#d6b36a] text-[#052e24]' : 'bg-white/10 text-[#f5f2ea]'
                 }`}
@@ -557,29 +951,54 @@ export function AudioPlayerBar({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onSwitchSlot(otherSlot)}
-                className="flex-1 min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-[#d6b36a]/30 text-xs cursor-pointer min-w-0"
-              >
-                <img
-                  src={otherReciter.image}
-                  alt={otherReciter.name}
-                  referrerPolicy="no-referrer"
-                  className="w-5 h-5 rounded-full object-cover object-top shrink-0"
-                />
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
-                <span className="truncate text-[#f5f2ea]">
-                  {otherReciter.name.split(' ').slice(0, 2).join(' ')}
-                </span>
-              </button>
+              {onSelectReciter ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueOpen(false);
+                    setSleepMenuOpen(false);
+                    setAbMenuOpen(false);
+                    setReciterMenuOpen((v) => !v);
+                  }}
+                  className="flex-1 min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-[#d6b36a]/30 text-xs cursor-pointer min-w-0"
+                >
+                  <ReciterAvatar
+                    src={activeReciter.image}
+                    name={activeReciter.name}
+                    className="w-5 h-5 rounded-full"
+                    textClassName="text-[8px] font-semibold"
+                  />
+                  <span className="truncate text-[#f5f2ea] font-bengali">
+                    {bn ? 'কারী পরিবর্তন' : 'Qari'}
+                  </span>
+                  <ChevronUp className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSwitchSlot(otherSlot)}
+                  className="flex-1 min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-[#d6b36a]/30 text-xs cursor-pointer min-w-0"
+                >
+                  <ReciterAvatar
+                    src={otherReciter.image}
+                    name={otherReciter.name}
+                    className="w-5 h-5 rounded-full"
+                    textClassName="text-[8px] font-semibold"
+                  />
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-[#d6b36a] shrink-0" />
+                  <span className="truncate text-[#f5f2ea]">
+                    {otherReciter.name.split(' ').slice(0, 2).join(' ')}
+                  </span>
+                </button>
+              )}
 
               {audioMode === 'ayah' && onSetAyahRepeatRange && (
                 <button
                   type="button"
-                  onClick={toggleAbRange}
+                  onClick={openAbConfigurator}
+                  aria-expanded={abMenuOpen}
                   className={`min-h-[40px] px-2.5 rounded-xl text-xs font-medium cursor-pointer shrink-0 ${
-                    ayahRepeatRange
+                    ayahRepeatRange || abMenuOpen
                       ? 'bg-[#d6b36a] text-[#052e24]'
                       : 'bg-white/10 text-[#f5f2ea]/85'
                   }`}
@@ -614,15 +1033,30 @@ export function AudioPlayerBar({
       </div>
 
       {/* LANDSCAPE TABLET & DESKTOP FULL PLAYER (>= lg) */}
-      <div className="hidden lg:flex max-w-[1440px] mx-auto px-5 lg:px-6 xl:px-8 py-3 items-center justify-between gap-3 xl:gap-6">
+      <div className="hidden lg:flex max-w-[1440px] mx-auto px-5 lg:px-6 xl:px-8 py-3 items-center justify-between gap-3 xl:gap-5">
         {/* Active Reciter & Surah */}
         <div className="flex items-center gap-3 min-w-0 w-[30%]">
-          <img
-            src={activeReciter.image}
-            alt={activeReciter.name}
-            referrerPolicy="no-referrer"
-            className="w-11 h-11 rounded-full object-cover object-top ring-1 ring-[#d6b36a] shrink-0"
-          />
+          <button
+            type="button"
+            onClick={() => {
+              if (!onSelectReciter) return;
+              setQueueOpen(false);
+              setSleepMenuOpen(false);
+              setAbMenuOpen(false);
+              setSpeedMenuOpen(false);
+              setReciterMenuOpen((v) => !v);
+            }}
+            title={bn ? 'কারী পরিবর্তন করুন' : 'Change Reciter'}
+            className="shrink-0 rounded-full cursor-pointer hover:ring-2 hover:ring-[#f0d99a] transition"
+          >
+            <ReciterAvatar
+              src={activeReciter.image}
+              name={activeReciter.name}
+              className="w-11 h-11 rounded-full ring-1 ring-[#d6b36a]"
+              textClassName="text-xs font-semibold"
+              loading="eager"
+            />
+          </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold truncate text-[#f0d99a]">
@@ -639,7 +1073,38 @@ export function AudioPlayerBar({
               )}
             </div>
             <div className="flex items-center gap-1.5 text-xs text-[#a8b3aa] min-w-0">
-              <span className="truncate">{activeReciter.name}</span>
+              {onSelectReciter ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueOpen(false);
+                    setSleepMenuOpen(false);
+                    setAbMenuOpen(false);
+                    setSpeedMenuOpen(false);
+                    setReciterMenuOpen((v) => !v);
+                  }}
+                  title={bn ? 'কারী পরিবর্তন করুন' : 'Change Reciter'}
+                  className="inline-flex items-center gap-1 truncate font-bengali hover:text-[#f0d99a] transition cursor-pointer min-w-0"
+                >
+                  <span className="truncate">
+                    {bn ? activeReciter.nameBn || activeReciter.name : activeReciter.name}
+                  </span>
+                  <ChevronUp className={`w-3 h-3 shrink-0 transition-transform ${reciterMenuOpen ? 'rotate-180 text-[#f0d99a]' : ''}`} />
+                </button>
+              ) : (
+                <span className="truncate font-bengali">
+                  {bn ? activeReciter.nameBn || activeReciter.name : activeReciter.name}
+                </span>
+              )}
+              {wordSyncActive ? (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#f0d99a] shrink-0 font-bengali">
+                  · <Sparkles className="w-3 h-3" /> {bn ? 'শব্দ সিঙ্ক' : 'Word Sync'}
+                </span>
+              ) : !wordSyncSupported ? (
+                <span className="text-[10px] text-[#a8b3aa]/85 shrink-0 font-bengali">
+                  · {bn ? 'শুধু অডিও' : 'No word timings'}
+                </span>
+              ) : null}
               {playingFromOffline && (
                 <span className="text-[11px] font-medium text-emerald-300 shrink-0 font-bengali">
                   · {bn ? 'অফলাইন' : 'Offline'}
@@ -647,29 +1112,48 @@ export function AudioPlayerBar({
               )}
               {ayahRepeatRange && (
                 <span className="text-[11px] text-[#f0d99a] shrink-0 tabular-nums">
-                  · A-B {ayahRepeatRange.startAyah}-{ayahRepeatRange.endAyah}
+                  · A-B {ayahRepeatRange.startAyah}–{ayahRepeatRange.endAyah} ({ayahRepeatRange.completedLoops}/{ayahRepeatRange.maxLoops === 0 ? '∞' : ayahRepeatRange.maxLoops})
                 </span>
               )}
             </div>
-            {errorMsg && <p className="text-[11px] text-amber-300 truncate">{errorMsg}</p>}
+            {errorMsg && (
+              <div className="flex items-center gap-2 min-w-0">
+                <p className="text-[11px] text-amber-300 truncate">{errorMsg}</p>
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  className="text-[11px] font-bold text-[#f0d99a] underline shrink-0 cursor-pointer"
+                >
+                  {bn ? 'আবার চেষ্টা' : 'Retry'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Center transport controls */}
-        <div className="flex items-center justify-center gap-2 xl:gap-3 w-[32%]">
+        <div className="flex items-center justify-center gap-1.5 xl:gap-2.5 w-[32%]">
           <button
             type="button"
             onClick={handleRepeatClick}
             title={repeatLabel}
             aria-label={repeatLabel}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition cursor-pointer ${
+            className={`h-9 px-2 rounded-full flex items-center justify-center gap-1 text-[11px] font-bold transition cursor-pointer ${
               effectiveRepeat !== 'none'
                 ? 'bg-[#d6b36a] text-[#052e24]'
                 : 'text-[#a8b3aa] hover:bg-white/10'
             }`}
           >
-            {effectiveRepeat === 'ayah' || effectiveRepeat === 'surah' ? (
-              <Repeat1 className="w-4 h-4" />
+            {effectiveRepeat === 'ayah' ? (
+              <>
+                <Repeat1 className="w-4 h-4" />
+                <span className="font-bengali">{bn ? 'আয়াত' : 'Ayah'}</span>
+              </>
+            ) : effectiveRepeat === 'surah' ? (
+              <>
+                <Repeat className="w-4 h-4" />
+                <span className="font-bengali">{bn ? 'সূরা' : 'Surah'}</span>
+              </>
             ) : (
               <Repeat className="w-4 h-4" />
             )}
@@ -678,18 +1162,30 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onPrev}
-            title={bn ? 'পূর্ববর্তী' : 'Previous'}
-            aria-label={bn ? 'পূর্ববর্তী' : 'Previous'}
-            className="w-9 h-9 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            title={bn ? 'পূর্ববর্তী সূরা / কিউ' : 'Previous Surah / Queue'}
+            aria-label={bn ? 'পূর্ববর্তী সূরা' : 'Previous Track'}
+            className="w-8 h-9 rounded-full text-[#a8b3aa] hover:text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
           >
-            <SkipBack className="w-5 h-5" />
+            <SkipBack className="w-4 h-4" />
           </button>
+
+          {onPrevAyah && (
+            <button
+              type="button"
+              onClick={onPrevAyah}
+              title={bn ? 'পূর্ববর্তী আয়াত' : 'Previous Ayah'}
+              aria-label={bn ? 'পূর্ববর্তী আয়াত' : 'Previous Ayah'}
+              className="w-9 h-9 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          )}
 
           <button
             type="button"
             onClick={onTogglePlay}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="w-11 h-11 rounded-full bg-[#d6b36a] text-[#052e24] hover:bg-[#f0d99a] flex items-center justify-center shadow-lg transition cursor-pointer"
+            aria-label={isPlaying ? (bn ? 'বিরতি' : 'Pause') : bn ? 'চালান' : 'Play'}
+            className="w-11 h-11 rounded-full bg-[#d6b36a] text-[#052e24] hover:bg-[#f0d99a] flex items-center justify-center shadow-lg transition cursor-pointer shrink-0"
           >
             {isLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -700,14 +1196,26 @@ export function AudioPlayerBar({
             )}
           </button>
 
+          {onNextAyah && (
+            <button
+              type="button"
+              onClick={onNextAyah}
+              title={bn ? 'পরবর্তী আয়াত' : 'Next Ayah'}
+              aria-label={bn ? 'পরবর্তী আয়াত' : 'Next Ayah'}
+              className="w-9 h-9 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onNext}
-            title={bn ? 'পরবর্তী' : 'Next'}
-            aria-label={bn ? 'পরবর্তী' : 'Next'}
-            className="w-9 h-9 rounded-full text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            title={bn ? 'পরবর্তী সূরা / কিউ' : 'Next Surah / Queue'}
+            aria-label={bn ? 'পরবর্তী সূরা' : 'Next Track'}
+            className="w-8 h-9 rounded-full text-[#a8b3aa] hover:text-[#f5f2ea] hover:bg-white/10 flex items-center justify-center cursor-pointer"
           >
-            <SkipForward className="w-5 h-5" />
+            <SkipForward className="w-4 h-4" />
           </button>
 
           {onSetSleepTimer && (
@@ -715,10 +1223,13 @@ export function AudioPlayerBar({
               type="button"
               onClick={() => {
                 setQueueOpen(false);
+                setAbMenuOpen(false);
+                setReciterMenuOpen(false);
                 setSleepMenuOpen((v) => !v);
               }}
               title={bn ? 'স্লিপ টাইমার' : 'Sleep Timer'}
               aria-label={bn ? 'স্লিপ টাইমার' : 'Sleep Timer'}
+              aria-expanded={sleepMenuOpen}
               className={`h-9 px-2 rounded-full flex items-center justify-center gap-1 transition cursor-pointer ${
                 sleepRemainingMin > 0
                   ? 'bg-[#d6b36a]/20 text-[#f0d99a]'
@@ -747,11 +1258,11 @@ export function AudioPlayerBar({
             title={bn ? 'দ্বিতীয় কারীতে পরিবর্তন করুন' : 'Switch Dual Reciter'}
             className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-[#d6b36a]/30 text-xs transition cursor-pointer shrink-0"
           >
-            <img
+            <ReciterAvatar
               src={otherReciter.image}
-              alt={otherReciter.name}
-              referrerPolicy="no-referrer"
-              className="w-5 h-5 rounded-full object-cover object-top"
+              name={otherReciter.name}
+              className="w-5 h-5 rounded-full"
+              textClassName="text-[8px] font-semibold"
             />
             <ArrowLeftRight className="w-3 h-3 text-[#d6b36a]" />
             <span className="max-w-[70px] xl:max-w-[90px] truncate text-[#f5f2ea]">
@@ -783,10 +1294,11 @@ export function AudioPlayerBar({
           {audioMode === 'ayah' && onSetAyahRepeatRange && (
             <button
               type="button"
-              onClick={toggleAbRange}
-              title={bn ? 'A-B আয়াত রিপিট' : 'A-B Ayah Repeat'}
+              onClick={openAbConfigurator}
+              aria-expanded={abMenuOpen}
+              title={bn ? 'A-B আয়াত রিপিট সেটিংস' : 'Configure A-B Ayah Repeat'}
               className={`text-[11px] font-medium px-2 py-1 rounded cursor-pointer shrink-0 ${
-                ayahRepeatRange
+                ayahRepeatRange || abMenuOpen
                   ? 'bg-[#d6b36a] text-[#052e24]'
                   : 'bg-white/10 hover:bg-white/15 text-[#f5f2ea]'
               }`}
@@ -797,9 +1309,14 @@ export function AudioPlayerBar({
 
           <button
             type="button"
-            onClick={cycleRate}
-            title={bn ? 'প্লেব্যাক গতি' : 'Playback speed'}
-            className="text-[11px] font-semibold px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-[#f0d99a] cursor-pointer tabular-nums shrink-0"
+            onClick={toggleSpeedMenu}
+            aria-expanded={speedMenuOpen}
+            title={bn ? 'প্লেব্যাক গতি নির্বাচন' : 'Select playback speed'}
+            className={`text-[11px] font-semibold px-2 py-1 rounded cursor-pointer tabular-nums shrink-0 transition ${
+              speedMenuOpen
+                ? 'bg-[#d6b36a] text-[#052e24]'
+                : 'bg-white/10 hover:bg-white/15 text-[#f0d99a]'
+            }`}
           >
             {playbackRate}x
           </button>
@@ -808,10 +1325,12 @@ export function AudioPlayerBar({
             type="button"
             onClick={() => {
               setSleepMenuOpen(false);
+              setAbMenuOpen(false);
               setQueueOpen((v) => !v);
             }}
             title={bn ? 'প্লে কিউ' : 'Queue'}
             aria-label={bn ? 'প্লে কিউ' : 'Queue'}
+            aria-expanded={queueOpen}
             className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded cursor-pointer shrink-0 ${
               queueOpen ? 'bg-[#d6b36a] text-[#052e24]' : 'bg-white/10 hover:bg-white/15 text-[#f5f2ea]'
             }`}
@@ -837,7 +1356,15 @@ export function AudioPlayerBar({
               <button
                 type="button"
                 onClick={onToggleMute}
-                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                aria-label={
+                  isMuted
+                    ? bn
+                      ? 'শব্দ চালু করুন'
+                      : 'Unmute'
+                    : bn
+                    ? 'শব্দ বন্ধ করুন'
+                    : 'Mute'
+                }
                 className="p-1.5 rounded-full text-[#a8b3aa] hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 {isMuted || volume === 0 ? (
@@ -849,7 +1376,7 @@ export function AudioPlayerBar({
               {onChangeVolume && (
                 <input
                   type="range"
-                  aria-label="Volume"
+                  aria-label={bn ? 'ভলিউম' : 'Volume'}
                   min={0}
                   max={1}
                   step={0.05}
@@ -864,7 +1391,7 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Hide player"
+            aria-label={bn ? 'প্লেয়ার লুকান' : 'Hide player'}
             className="p-1.5 rounded-full text-[#a8b3aa] hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />

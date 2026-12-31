@@ -3,31 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>নূরুল কুরআন (Noorul Quran) — বাংলা ও ইংরেজি কুরআন, তাফসীর, হাদীস ও ৭১ কারী</title>
+    <title>নূরুল কুরআন — কুরআন, তাফসীর, হাদীস ও ১০২ কারী</title>
+    <script>
+      try {
+        var l = localStorage.getItem('noorul_quran_lang_v1');
+        if (l !== 'bn' && l !== 'en') {
+          var p = JSON.parse(localStorage.getItem('noorul_quran_prefs_v1') || '{}');
+          if (p && (p.uiLang === 'bn' || p.uiLang === 'en')) l = p.uiLang;
+        }
+        if (l === 'bn' || l === 'en') document.documentElement.lang = l;
+      } catch (e) {}
+    </script>
     <meta
       name="description"
-      content="নূরুল কুরআন (Noorul Quran) — বাংলা ও ইংরেজি কুরআন রিডার, তাফহীমুল কুরআন তাফসীর, সিহাহ সিত্তাহ হাদীস কালেকশন, ৭১ জন কারীর তিলাওয়াত এবং ইসলামিক লাইফস্টাইল হাব।"
+      content="বাংলা ও ইংরেজি কুরআন রিডার, তাফহীমুল কুরআন তাফসীর, সিহাহ সিত্তাহ হাদীস, ১০২ জন কারীর তিলাওয়াত ও অফলাইন মুসহাফসহ নূরুল কুরআন প্ল্যাটফর্ম।"
     />
     <meta name="keywords" content="নূরুল কুরআন, Noorul Quran, বাংলা কুরআন, Bangla Quran, Quran Sharif Bangla, Tafsir, Hadith, Tafhimul Quran, Quran Reciters, Islamic Library, Zakat Calculator, Prayer Times" />
     <meta name="author" content="Gazi Sayem Uddin Samir" />
     <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://noorul-quran.app/" />
     
     <!-- OpenGraph Social Share Cards -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Noorul Quran" />
-    <meta property="og:title" content="নূরুল কুরআন — পবিত্র কুরআন, তাফসীর ও হাদীস প্ল্যাটফর্ম" />
+    <meta property="og:url" content="https://noorul-quran.app/" />
+    <meta property="og:title" content="নূরুল কুরআন — কুরআন, তাফসীর, হাদীস ও ১০২ কারী" />
     <meta
       property="og:description"
-      content="বাংলা ও ইংরেজি কুরআন, তাফহীমুল কুরআন তাফসীর, হাদীস ও ৭১ কারীর অডিও সহ সম্পূর্ণ ইসলামিক প্ল্যাটফর্ম।"
+      content="বাংলা ও ইংরেজি কুরআন রিডার, তাফহীমুল কুরআন তাফসীর, সিহাহ সিত্তাহ হাদীস, ১০২ জন কারীর তিলাওয়াত ও অফলাইন মুসহাফসহ নূরুল কুরআন প্ল্যাটফর্ম।"
     />
     <meta property="og:image" content="https://noorul-quran.app/pwa-512x512.png" />
     <meta property="og:locale" content="bn_BD" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="নূরুল কুরআন — Noorul Quran" />
-    <meta name="twitter:description" content="বাংলা ও ইংরেজি কুরআন, তাফসীর, হাদীস ও অডিও প্ল্যাটফর্ম।" />
+    <meta name="twitter:title" content="নূরুল কুরআন — কুরআন, তাফসীর, হাদীস ও ১০২ কারী" />
+    <meta name="twitter:description" content="বাংলা ও ইংরেজি কুরআন রিডার, তাফহীমুল কুরআন তাফসীর, সিহাহ সিত্তাহ হাদীস, ১০২ জন কারীর তিলাওয়াত ও অফলাইন মুসহাফসহ নূরুল কুরআন প্ল্যাটফর্ম।" />
     <meta name="twitter:image" content="https://noorul-quran.app/pwa-512x512.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Noorul Quran (নূরুল কুরআন)",
+        "alternateName": "নূরুল কুরআন",
+        "applicationCategory": "ReferenceApplication",
+        "operatingSystem": "All",
+        "inLanguage": ["bn", "en", "ar"],
+        "description": "Bangla and English Quran reader with Tafhimul Quran Tafsir, Hadith collections, 102 reciters audio playback, offline Mushaf, and Islamic lifestyle tools.",
+        "author": {
+          "@type": "Person",
+          "name": "Gazi Sayem Uddin Samir",
+          "url": "https://github.com/SayemSamir/Noorul-Quran"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
 
     <!-- Theme & PWA -->
     <meta name="theme-color" content="#052e24" />
@@ -37,6 +73,7 @@
     <meta name="apple-mobile-web-app-title" content="NoorulQuran" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="/noorul-logo-round.png" />
+    <link rel="preload" as="image" href="/noorul-logo-round.png" />
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,8 +83,22 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#f8f6f0] text-[#052e24] dark:bg-[#080f0d] dark:text-[#f5f2ea] antialiased selection:bg-[#d6b36a]/30 selection:text-[#052e24]">
-    <div id="root"></div>
+  <body class="bg-[#052e24] text-[#052e24] dark:bg-[#080f0d] dark:text-[#f5f2ea] antialiased selection:bg-[#d6b36a]/30 selection:text-[#052e24]">
+    <div id="root">
+      <div
+        id="nq-boot-splash"
+        aria-label="Noorul Quran Loading"
+        style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,#0b4635 0%,#052e24 48%,#031c15 100%);color:#f8f5ec;"
+      >
+        <img
+          src="/noorul-logo-round.png"
+          alt="Noorul Quran"
+          width="104"
+          height="104"
+          style="width:104px;height:104px;border-radius:9999px;border:1.5px solid rgba(214,179,106,0.65);box-shadow:0 0 42px rgba(214,179,106,0.22);object-fit:cover;"
+        />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { BookOpen, Headphones, Play, Search } from 'lucide-react';
-import rehalSanctuaryImg from '../assets/images/noorul_quran_rehal_sanctuary_1798475827590.jpg';
+import React from 'react';
+import { BookOpen, Headphones, Play, Search, X } from 'lucide-react';
 import type { Reciter, SurahSummary, UiLang } from '../types';
+import { RECITERS } from '../data/reciters';
+import { getSurahBnName } from '../lib/quranMeta';
 import { toBnDigits } from '../lib/tafhimData';
+import { FullQuranSearchResults } from './FullQuranSearchResults';
 
 export interface IslamicCalligraphyHeroProps {
   uiLang: UiLang;
@@ -11,7 +13,7 @@ export interface IslamicCalligraphyHeroProps {
   activeReciter: Reciter;
   heroSearch: string;
   onChangeHeroSearch: (val: string) => void;
-  onSelectSurahFromSearch: (surah: SurahSummary) => void;
+  onSelectSurahFromSearch: (surah: SurahSummary, ayahNumber?: number) => void;
   onScrollToReader: () => void;
   onListenRecitation: (surah: SurahSummary, reciter: Reciter) => void;
   onOpenReciters: () => void;
@@ -119,14 +121,17 @@ export function IslamicCalligraphyHero({
   onOpenDirectory,
 }: IslamicCalligraphyHeroProps) {
   const bn = uiLang === 'bn';
-  const [imgError, setImgError] = useState(false);
+  const uiFont = bn ? 'font-bengali' : 'font-sans';
 
   const filteredSurahs = heroSearch.trim()
     ? surahs
         .filter((s) => {
           const q = heroSearch.trim().toLowerCase();
+          const bnName = getSurahBnName(s.number, s.englishName).toLowerCase();
           return (
             String(s.number) === q ||
+            toBnDigits(s.number) === q ||
+            bnName.includes(q) ||
             s.englishName.toLowerCase().includes(q) ||
             s.englishNameTranslation.toLowerCase().includes(q) ||
             s.name.includes(q)
@@ -196,7 +201,7 @@ export function IslamicCalligraphyHero({
         <svg
           viewBox="0 0 1440 240"
           preserveAspectRatio="xMidYMax slice"
-          className="absolute inset-x-0 bottom-0 w-full h-28 sm:h-40 lg:h-48 text-[#021712] opacity-85"
+          className="absolute inset-x-0 bottom-0 w-full h-24 sm:h-28 lg:h-32 text-[#021712] opacity-80"
           fill="currentColor"
         >
           <path
@@ -264,11 +269,11 @@ export function IslamicCalligraphyHero({
         <HangingGoldenLantern side="right" chainHeightClass="h-10 md:h-12 lg:h-16" />
       </div>
 
-      {/* 2. Main Centered Hero Content & Open Quran Rehal Showcase */}
-      <div className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-8 md:px-16 lg:px-20 pt-8 sm:pt-12 md:pt-14 lg:pt-16 pb-0 nq-hero-enter">
+      {/* 2. Main Centered Hero Content */}
+      <div className="relative z-10 max-w-[1160px] mx-auto px-4 sm:px-8 md:px-16 lg:px-20 pt-6 sm:pt-9 lg:pt-11 pb-8 sm:pb-10 lg:pb-12 nq-hero-enter">
         <div className="flex flex-col items-center text-center">
           {/* Subtle Crescent Moon Crest */}
-          <div className="mb-2.5 sm:mb-3.5">
+          <div className="mb-1.5 sm:mb-2">
             <CrescentMoonCrest />
           </div>
 
@@ -287,7 +292,7 @@ export function IslamicCalligraphyHero({
               color: 'transparent',
               filter: 'drop-shadow(0 6px 18px rgba(2, 18, 14, 0.82))',
             }}
-            className="font-normal not-italic tracking-normal text-[clamp(2.55rem,8.8vw,6.15rem)] leading-[1.78] py-1 sm:py-2 px-2 select-text text-center max-w-full"
+            className="font-normal not-italic tracking-normal text-[clamp(2.25rem,6.4vw,4.5rem)] leading-[1.65] py-0.5 px-2 select-text text-center max-w-full"
           >
             نُورُ الْقُرْآنِ الْكَرِيمِ
           </p>
@@ -295,40 +300,41 @@ export function IslamicCalligraphyHero({
           {/* Architectural Hairline Divider */}
           <div
             aria-hidden="true"
-            className="w-24 sm:w-36 h-px bg-gradient-to-r from-transparent via-[#D6B36A]/75 to-transparent my-2.5 sm:my-3.5"
+            className="w-24 sm:w-32 h-px bg-gradient-to-r from-transparent via-[#D6B36A]/75 to-transparent my-2"
           />
 
-          {/* Bengali Title & Tagline */}
-          <h1 className="text-[1.45rem] sm:text-[1.85rem] md:text-[2.1rem] lg:text-[2.35rem] font-semibold text-[#F8F5ED] leading-[1.35] font-bengali [text-wrap:balance]">
+          {/* Title & Tagline */}
+          <h1 className={`text-[1.4rem] sm:text-[1.75rem] lg:text-[2rem] font-semibold text-[#F8F5ED] leading-[1.3] ${uiFont} [text-wrap:balance]`}>
             {bn ? 'নূরুল কুরআনুল কারীম' : 'Noorul Quranul Karim'}
           </h1>
 
-          <p className="text-sm sm:text-base lg:text-[1.125rem] font-normal text-[#E8CE91]/90 font-bengali leading-[1.7] mt-1.5 [text-wrap:balance]">
+          <p className={`text-sm sm:text-[15px] font-normal text-[#E8CE91]/90 ${uiFont} leading-[1.65] mt-1 [text-wrap:balance]`}>
             {bn
               ? 'আল-কুরআনের আলোয় আলোকিত হোক জীবন'
               : 'May life be illuminated by the light of Al-Quran'}
           </p>
 
           {/* Functional CTA Row */}
-          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 mt-5 sm:mt-6">
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 mt-5">
             <button
               type="button"
               onClick={onScrollToReader}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-2.5 rounded-lg bg-gradient-to-b from-[#E8CE91] via-[#D6B36A] to-[#C5A15A] hover:from-[#F3DFAF] hover:to-[#D6B36A] text-[#031F19] font-semibold text-sm transition-all duration-200 cursor-pointer whitespace-nowrap shadow-[0_8px_22px_rgba(2,18,14,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8CE91] focus-visible:ring-offset-2 focus-visible:ring-offset-[#052E24]"
             >
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span className="font-bengali">{bn ? 'কুরআন পড়ুন' : 'Read Quran'}</span>
+              <span className={uiFont}>{bn ? 'কুরআন পড়ুন' : 'Read Quran'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
-                if (selectedSurah) onListenRecitation(selectedSurah, activeReciter);
+                const target = selectedSurah ?? surahs[0];
+                if (target) onListenRecitation(target, activeReciter);
               }}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-[#0A3C2F]/65 hover:bg-[#123D2E] border border-[#C5A15A]/45 hover:border-[#D6B36A]/75 text-sm font-medium transition-colors duration-200 cursor-pointer text-[#F5F2EA] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8CE91] focus-visible:ring-offset-2 focus-visible:ring-offset-[#052E24]"
             >
               <Play className="w-4 h-4 fill-current text-[#D6B36A] shrink-0" />
-              <span className="font-bengali">{bn ? 'তিলাওয়াত শুনুন' : 'Listen to Recitation'}</span>
+              <span className={uiFont}>{bn ? 'তিলাওয়াত শুনুন' : 'Listen to Recitation'}</span>
             </button>
 
             <button
@@ -337,43 +343,58 @@ export function IslamicCalligraphyHero({
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 text-sm font-medium text-[#E8CE91]/90 hover:text-[#F8F5ED] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8CE91]"
             >
               <Headphones className="w-4 h-4 shrink-0 text-[#C5A15A]" />
-              <span className="font-bengali">{bn ? '৭১ জন কারী' : '71 Reciters'}</span>
+              <span className={uiFont}>
+                {bn ? `${toBnDigits(RECITERS.length)} জন কারী` : `${RECITERS.length} Reciters`}
+              </span>
             </button>
           </div>
 
           {/* Integrated Surah Search Bar + Quick Links */}
-          <div className="w-full max-w-[520px] mt-5 sm:mt-6 relative z-30">
+          <div className="w-full max-w-[540px] mt-5 relative z-30">
             <div className="relative">
               <Search className="w-4 h-4 text-[#C5A15A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="hero-surah-search"
                 type="text"
-                aria-label={bn ? 'সূরা খুঁজুন' : 'Search Surah'}
+                aria-label={bn ? 'সূরা বা আয়াত খুঁজুন' : 'Search Surah or Ayah'}
                 value={heroSearch}
                 onChange={(e) => onChangeHeroSearch(e.target.value)}
                 placeholder={
                   bn
-                    ? 'সূরা খুঁজুন (যেমন: Fatiha, Yaseen, 36)...'
-                    : 'Search Surah (e.g. Fatiha, Yaseen, 36)...'
+                    ? 'সূরা বা আয়াত খুঁজুন (যেমন: ইয়াসীন, ২:২৫৫, রহমত)...'
+                    : 'Search surah or any ayah (e.g. Yaseen, 2:255, mercy)...'
                 }
-                className="w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-lg bg-[#031F19]/85 border border-[#C5A15A]/32 text-sm text-[#F5F2EA] placeholder:text-[#F5F2EA]/48 focus:outline-none focus:border-[#E8CE91] transition-colors font-bengali shadow-inner"
+                className={`w-full pl-11 pr-10 py-2.5 sm:py-3 rounded-lg bg-[#031F19]/85 border border-[#C5A15A]/32 text-sm text-[#F5F2EA] placeholder:text-[#F5F2EA]/50 focus:outline-none focus:border-[#E8CE91] transition-colors ${uiFont} shadow-inner`}
               />
+              {heroSearch && (
+                <button
+                  type="button"
+                  onClick={() => onChangeHeroSearch('')}
+                  aria-label={bn ? 'খোঁজা মুছুন' : 'Clear search'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-[#E8CE91]/75 hover:text-[#F8F5ED] hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
 
               {heroSearch.trim() && (
-                <div className="absolute inset-x-0 top-full mt-2 rounded-lg border border-[#C5A15A]/35 bg-[#052E24] text-[#F5F2EA] shadow-2xl overflow-hidden z-50 max-h-64 overflow-y-auto text-left">
+                <div className="absolute inset-x-0 top-full mt-2 rounded-xl border border-[#C5A15A]/35 bg-[#052E24] text-[#F5F2EA] shadow-2xl overflow-hidden z-50 max-h-[26rem] overflow-y-auto text-left">
                   {filteredSurahs.map((s) => (
                     <button
                       key={s.number}
                       type="button"
                       onClick={() => onSelectSurahFromSearch(s)}
-                      className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#0A3C2F] transition-colors cursor-pointer border-b border-white/5 last:border-0"
+                      className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#0A3C2F] transition-colors cursor-pointer border-b border-white/5"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#F8F5ED] truncate">
-                          {bn ? toBnDigits(s.number) : s.number}. {s.englishName}
+                        <p className={`text-sm font-medium text-[#F8F5ED] truncate ${uiFont}`}>
+                          {bn
+                            ? `${toBnDigits(s.number)}. ${getSurahBnName(s.number, s.englishName)}`
+                            : `${s.number}. ${s.englishName}`}
                         </p>
-                        <p className="text-[11px] text-[#F5F2EA]/60 truncate font-bengali">
-                          {s.englishNameTranslation} · {bn ? toBnDigits(s.numberOfAyahs) : s.numberOfAyahs} {bn ? 'আয়াত' : 'Ayahs'}
+                        <p className={`text-[11px] text-[#F5F2EA]/60 truncate ${uiFont}`}>
+                          {s.englishNameTranslation} · {bn ? toBnDigits(s.numberOfAyahs) : s.numberOfAyahs}{' '}
+                          {bn ? 'আয়াত' : 'Ayahs'}
                         </p>
                       </div>
                       <span lang="ar" className="font-arabic text-lg text-[#E8CE91] shrink-0" dir="rtl">
@@ -381,21 +402,26 @@ export function IslamicCalligraphyHero({
                       </span>
                     </button>
                   ))}
-                  {filteredSurahs.length === 0 && (
-                    <p className="px-4 py-3 text-xs text-[#F5F2EA]/65 font-bengali">
-                      {bn ? 'কোনো সূরা পাওয়া যায়নি।' : 'No matching surah found.'}
-                    </p>
-                  )}
+                  <div className="p-2 bg-[#04241c]">
+                    <FullQuranSearchResults
+                      query={heroSearch}
+                      uiLang={uiLang}
+                      dark={true}
+                      surahs={surahs}
+                      compact
+                      onSelectHit={(s, ayah) => onSelectSurahFromSearch(s, ayah)}
+                    />
+                  </div>
                 </div>
               )}
             </div>
 
             {surahs.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#F5F2EA]/68">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#F5F2EA]/68">
                 <button
                   type="button"
                   onClick={onOpenDirectory}
-                  className="text-[#D6B36A] hover:text-[#E8CE91] hover:underline underline-offset-4 cursor-pointer font-bengali"
+                  className={`text-[#D6B36A] hover:text-[#E8CE91] hover:underline underline-offset-4 cursor-pointer ${uiFont}`}
                 >
                   {bn ? '১১৪ সূরা' : '114 Surahs'}
                 </button>
@@ -411,11 +437,11 @@ export function IslamicCalligraphyHero({
                       <button
                         type="button"
                         onClick={() => onSelectSurahFromSearch(s)}
-                        className={`hover:text-[#E8CE91] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`hover:text-[#E8CE91] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap ${uiFont} ${
                           isSel ? 'text-[#E8CE91] font-medium' : 'text-[#F5F2EA]/75'
                         }`}
                       >
-                        {s.englishName}
+                        {bn ? getSurahBnName(s.number, s.englishName) : s.englishName}
                       </button>
                       {idx < 4 && (
                         <span aria-hidden="true" className="text-[#C5A15A]/30 hidden sm:inline">
@@ -427,65 +453,6 @@ export function IslamicCalligraphyHero({
                 })}
               </div>
             )}
-          </div>
-
-          {/* Open Holy Quran on Traditional Wooden Rehal Anchored at Bottom Center */}
-          <div className="relative mt-6 sm:mt-7 w-full max-w-[270px] sm:max-w-[350px] lg:max-w-[400px] mx-auto">
-            {/* Soft warm halo cradling the Rehal */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-6 -top-4 bottom-2 rounded-full blur-2xl opacity-55"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 50% 55%, rgba(232, 206, 145, 0.14), transparent 72%)',
-              }}
-            />
-            <div className="relative aspect-[16/9] sm:aspect-[16/9] rounded-t-[150px] overflow-hidden border-t border-x border-[#C5A15A]/32 bg-[#04231B] shadow-[0_-8px_36px_rgba(2,18,14,0.65)]">
-              {!imgError ? (
-                <img
-                  src={rehalSanctuaryImg}
-                  alt={
-                    bn
-                      ? 'ঐতিহ্যবাহী কাঠের রেহালে খোলা পবিত্র কুরআন'
-                      : 'Open Holy Quran on a carved traditional wooden rehal'
-                  }
-                  loading="eager"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgError(true)}
-                  className="w-full h-full object-cover object-[78%_56%] scale-[1.15]"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-b from-[#0A3C2F] to-[#031F19]">
-                  <BookOpen className="w-8 h-8 text-[#D6B36A]/75 mb-1.5" />
-                  <span className="text-xs text-[#E8CE91]/85 font-bengali">
-                    {bn ? 'পবিত্র আল-কুরআন' : 'The Holy Quran'}
-                  </span>
-                </div>
-              )}
-
-              {/* Left-edge & radial emerald scrim so only the carved arch + rehal emerge */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(to right, #031F19 0%, rgba(3, 31, 25, 0.85) 18%, transparent 46%)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'radial-gradient(ellipse 76% 74% at 54% 48%, transparent 36%, rgba(3, 31, 25, 0.62) 82%, rgba(3, 31, 25, 0.96) 100%)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#031F19] via-[#031F19]/65 to-transparent pointer-events-none"
-              />
-            </div>
           </div>
         </div>
       </div>

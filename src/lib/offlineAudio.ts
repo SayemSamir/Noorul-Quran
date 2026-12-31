@@ -152,7 +152,7 @@ export async function fetchAudioViaProxy(
   signal?: AbortSignal,
   onProgress?: (loadedBytes: number, totalBytes: number) => void
 ): Promise<Blob> {
-  // Try proxy first for guaranteed CORS + byte streaming across all 71 reciters
+  // Try proxy first for guaranteed CORS + byte streaming across all verified reciters
   const proxyUrl = apiUrl(`/api/audio/proxy?url=${encodeURIComponent(upstreamUrl)}`);
   let res: Response | null = null;
   try {

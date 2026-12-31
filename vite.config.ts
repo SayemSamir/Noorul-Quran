@@ -49,10 +49,36 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        shortcuts: [
+          {
+            name: 'কুরআন পাঠ (Read Quran)',
+            short_name: 'কুরআন',
+            url: '/?tab=quran',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'হাদীস কালেকশন (Hadith)',
+            short_name: 'হাদীস',
+            url: '/?tab=hadith',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'ডিজিটাল লাইব্রেরি (Library)',
+            short_name: 'লাইব্রেরি',
+            url: '/?tab=library',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'ইসলামিক লাইফস্টাইল (Lifestyle)',
+            short_name: 'লাইফস্টাইল',
+            url: '/?tab=lifestyle',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}', 'pwa-*.png', 'apple-touch-icon.png', 'noorul-logo-round.png'],
-        globIgnores: ['**/data/**', '**/reciters/**', '**/assets/aistudio/**'],
+        globIgnores: ['**/data/**', '**/reciters/**', '**/assets/aistudio/**', '**/noorul-quran.html'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
@@ -283,6 +309,18 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/fawazahmed0\/hadith-api@1\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'hadith-english-api-cache',
+              expiration: {
+                maxEntries: 1500,
+                maxAgeSeconds: 60 * 60 * 24 * 90,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
       devOptions: {
@@ -300,5 +338,18 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    chunkSizeWarningLimit: 850,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/lucide-react')) {
+            return 'vendor-lucide';
+          }
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'vendor-react';
+          }
+        },
+      },
+    },
   },
 });

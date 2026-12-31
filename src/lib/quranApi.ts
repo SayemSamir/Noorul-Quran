@@ -1,4 +1,5 @@
 import type {
+  AyahAudioTimingEntry,
   AyahItem,
   HadithBook,
   HadithEntry,
@@ -14,6 +15,12 @@ import {
   requestPersistentStorage,
   setOfflineValue,
 } from './offlineStore';
+import {
+  getVerifiedAyahRecitationId,
+  normalizeQuranComAudioUrl,
+  parseAyahWordSegments,
+  parseChapterWordSegments,
+} from './wordTimingSync';
 
 export const TAFSIR_OPTIONS: TafsirOption[] = [
   {
@@ -108,7 +115,9 @@ export const HADITH_BOOKS: HadithBook[] = [
 const surahCache = new Map<number, AyahItem[]>();
 const tafsirCache = new Map<string, Record<number, string>>();
 const surahAudioCache = new Map<string, string>();
-const surahAudioTimingsCache = new Map<string, { url: string; durationMs?: number; timestamps: VerseTimingSegment[] }>();
+const surahAudioTimingsCache = new Map<string, ChapterAudioPayload>();
+const ayahTimingsCache = new Map<string, Record<number, AyahAudioTimingEntry>>();
+const ayahTimingsInFlight = new Map<string, Promise<Record<number, AyahAudioTimingEntry> | null>>();
 const STORAGE_AUDIO_DURATIONS = 'noorul_audio_durations_v1';
 let surahDurationMemCache: Record<string, number> | null = null;
 let surahListCache: SurahSummary[] | null = null;
@@ -304,6 +313,7 @@ export async function fetchChapterAudioWithTimings(
     return payload;
   }
 
+  const idbKey = `audio_chapter_timings_v1:${reciter.id}:${surahNumber}`;
   if (reciter.source === 'qurancom' && reciter.quranComId) {
     try {
       const res = await fetch(
@@ -319,6 +329,7 @@ export async function fetchChapterAudioWithTimings(
               timestamp_from?: number;
               timestamp_to?: number;
               duration?: number;
+              segments?: unknown;
             }>;
           };
         };
@@ -326,7 +337,7 @@ export async function fetchChapterAudioWithTimings(
         if (af?.audio_url) {
           const timestamps: VerseTimingSegment[] = Array.isArray(af.timestamps)
             ? af.timestamps
-                .map((t) => {
+                .map((t): VerseTimingSegment | null => {
                   const vk = String(t.verse_key ?? '');
                   const parts = vk.split(':');
                   const verseNumber = Number(parts[1]);
@@ -340,6 +351,7 @@ export async function fetchChapterAudioWithTimings(
                   ) {
                     return null;
                   }
+                  const wordSegments = parseChapterWordSegments(t.segments);
                   return {
                     verseKey: vk,
                     verseNumber,
@@ -348,9 +360,12 @@ export async function fetchChapterAudioWithTimings(
                     durationMs: Number.isFinite(Number(t.duration))
                       ? Number(t.duration)
                       : Math.max(0, timestampTo - timestampFrom),
+                    wordSegments,
+                    hasValidWordSync: wordSegments.length > 0,
                   };
                 })
                 .filter((x): x is VerseTimingSegment => x !== null)
+                .sort((a, b) => a.timestampFrom - b.timestampFrom)
             : [];
 
           const durationMs =
@@ -362,17 +377,26 @@ export async function fetchChapterAudioWithTimings(
           }
 
           const payload: ChapterAudioPayload = {
-            url: af.audio_url,
+            url: normalizeQuranComAudioUrl(af.audio_url),
             durationMs,
             timestamps,
           };
           surahAudioCache.set(key, payload.url);
           surahAudioTimingsCache.set(key, payload);
+          if (timestamps.length > 0) {
+            void setOfflineValue('quran_surahs', idbKey, payload);
+          }
           return payload;
         }
       }
     } catch {
-      // Fallback below
+      // Check offline cache before falling back
+      const idbHit = await getOfflineValue<ChapterAudioPayload>('quran_surahs', idbKey);
+      if (idbHit && idbHit.timestamps.length > 0) {
+        surahAudioCache.set(key, idbHit.url);
+        surahAudioTimingsCache.set(key, idbHit);
+        return idbHit;
+      }
     }
   }
 
@@ -382,6 +406,96 @@ export async function fetchChapterAudioWithTimings(
   surahAudioCache.set(key, fallbackUrl);
   surahAudioTimingsCache.set(key, payload);
   return payload;
+}
+
+interface RawAyahAudioApiResponse {
+  audio_files?: Array<{
+    verse_key?: string;
+    url?: string;
+    segments?: unknown;
+  }>;
+  pagination?: {
+    total_pages?: number;
+  };
+}
+
+/**
+ * Fetches verified Ayah-by-Ayah matched audio URLs + word-level segments for a whole Surah.
+ * Returns null cleanly if this reciter does not have verified Quran.com ayah timestamps.
+ */
+export async function fetchAyahAudioTimingsForSurah(
+  reciter: Reciter,
+  surahNumber: number
+): Promise<Record<number, AyahAudioTimingEntry> | null> {
+  const rid = getVerifiedAyahRecitationId(reciter);
+  if (!rid || surahNumber < 1 || surahNumber > 114) return null;
+
+  const cacheKey = `${rid}:${surahNumber}`;
+  const memHit = ayahTimingsCache.get(cacheKey);
+  if (memHit) return memHit;
+
+  const existingFlight = ayahTimingsInFlight.get(cacheKey);
+  if (existingFlight) return existingFlight;
+
+  const promise = (async (): Promise<Record<number, AyahAudioTimingEntry> | null> => {
+    const idbKey = `audio_ayah_timings_v1:${rid}:${surahNumber}`;
+    const idbHit = await getOfflineValue<Record<number, AyahAudioTimingEntry>>('quran_surahs', idbKey);
+    if (idbHit && Object.keys(idbHit).length > 0) {
+      ayahTimingsCache.set(cacheKey, idbHit);
+      return idbHit;
+    }
+
+    try {
+      const firstRes = await fetch(
+        `https://api.quran.com/api/v4/recitations/${rid}/by_chapter/${surahNumber}?fields=segments&per_page=50&page=1`
+      );
+      if (!firstRes.ok) return null;
+      const firstJson = (await firstRes.json()) as RawAyahAudioApiResponse;
+      const totalPages = Math.min(8, Math.max(1, firstJson.pagination?.total_pages ?? 1));
+      const allFiles = [...(firstJson.audio_files ?? [])];
+
+      if (totalPages > 1) {
+        const rest = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            fetch(
+              `https://api.quran.com/api/v4/recitations/${rid}/by_chapter/${surahNumber}?fields=segments&per_page=50&page=${i + 2}`
+            ).then((r) => (r.ok ? (r.json() as Promise<RawAyahAudioApiResponse>) : { audio_files: [] }))
+          )
+        );
+        for (const chunk of rest) {
+          allFiles.push(...(chunk.audio_files ?? []));
+        }
+      }
+
+      const map: Record<number, AyahAudioTimingEntry> = {};
+      for (const file of allFiles) {
+        const vk = String(file.verse_key ?? '');
+        const verseNum = Number(vk.split(':')[1]);
+        const audioUrl = normalizeQuranComAudioUrl(file.url ?? '');
+        if (!Number.isFinite(verseNum) || verseNum <= 0 || !audioUrl) continue;
+        const wordSegments = parseAyahWordSegments(file.segments);
+        map[verseNum] = {
+          verseKey: vk,
+          verseNumber: verseNum,
+          audioUrl,
+          wordSegments,
+          hasValidWordSync: wordSegments.length > 0,
+        };
+      }
+
+      if (Object.keys(map).length === 0) return null;
+      ayahTimingsCache.set(cacheKey, map);
+      void setOfflineValue('quran_surahs', idbKey, map);
+      return map;
+    } catch {
+      return null;
+    } finally {
+      ayahTimingsInFlight.delete(cacheKey);
+    }
+  })();
+
+  ayahTimingsInFlight.set(cacheKey, promise);
+  return promise;
 }
 
 export async function resolveSurahAudioUrl(reciter: Reciter, surahNumber: number): Promise<string> {

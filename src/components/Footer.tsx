@@ -12,17 +12,25 @@ import {
   MoonStar,
   Sun,
 } from 'lucide-react';
-import type { AppTab, UiLang } from '../types';
+import type { AppTab, ReadingTheme, UiLang } from '../types';
+import type { LifestyleModuleId } from '../features/islamic-lifestyle/shared/types';
+import { RECITERS } from '../data/reciters';
 import { HEADER_HELP_IDS, INFO_PAGES } from '../lib/infoCenterData';
+import { formatExactCatalogCount } from '../lib/libraryCatalogStats';
+import { toBnDigits } from '../lib/tafhimData';
 
 interface FooterProps {
   uiLang: UiLang;
   dark?: boolean;
+  theme?: ReadingTheme;
   onSelectTab: (tab: AppTab) => void;
   onOpenInfoPage: (pageId: string) => void;
   onToggleLang?: () => void;
   onToggleDark?: () => void;
   onOpenOfflineAudio?: () => void;
+  onOpenTafsirCenter?: () => void;
+  onOpenWordByWord?: () => void;
+  onOpenLifestyleModule?: (moduleId: LifestyleModuleId, subTab?: string) => void;
 }
 
 const FOOTER_VERSE = {
@@ -36,11 +44,15 @@ const FOOTER_VERSE = {
 export function Footer({
   uiLang,
   dark = false,
+  theme,
   onSelectTab,
   onOpenInfoPage,
   onToggleLang,
   onToggleDark,
   onOpenOfflineAudio,
+  onOpenTafsirCenter,
+  onOpenWordByWord,
+  onOpenLifestyleModule,
 }: FooterProps) {
   const bn = uiLang === 'bn';
   const [verseCopied, setVerseCopied] = useState(false);
@@ -63,7 +75,21 @@ export function Footer({
       setVerseCopied(true);
       window.setTimeout(() => setVerseCopied(false), 1800);
     } catch {
-      // ignore clipboard denial
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setVerseCopied(true);
+        window.setTimeout(() => setVerseCopied(false), 1800);
+      } catch {
+        // ignore if clipboard is completely blocked
+      }
     }
   };
 
@@ -75,40 +101,44 @@ export function Footer({
     ? [
         { value: '১১৪', label: 'পবিত্র সূরা' },
         { value: '৫২,৮৫৬', label: 'হাদীস সংকলন' },
-        { value: '৭১', label: 'তিলাওয়াত সংস্করণ' },
-        { value: '৭,৮৯৫+', label: 'ইসলামিক বই' },
+        { value: toBnDigits(RECITERS.length), label: 'তিলাওয়াত সংস্করণ' },
+        { value: formatExactCatalogCount(true), label: 'ইসলামিক বই' },
       ]
     : [
         { value: '114', label: 'Surahs' },
         { value: '52,856', label: 'Hadiths' },
-        { value: '71', label: 'Recitations' },
-        { value: '7,895+', label: 'Islamic Books' },
+        { value: String(RECITERS.length), label: 'Recitations' },
+        { value: formatExactCatalogCount(false), label: 'Islamic Books' },
       ];
 
-  const lifestyleLinks = bn
+  const lifestyleLinks: Array<{
+    moduleId: LifestyleModuleId;
+    subTab?: string;
+    label: string;
+  }> = bn
     ? [
-        'নামাজের সময়সূচি ও অ্যালার্ট',
-        'কিবলা কম্পাস',
-        'দোয়া ও আযকার',
-        'ডিজিটাল তাসবীহ',
-        'যাকাত ক্যালকুলেটর',
-        'রমজান ও ইসলামিক ক্যালেন্ডার',
-        'হালাল ও হারাম গাইড',
-        'আল্লাহর ৯৯ নাম',
+        { moduleId: 'prayer-times', label: 'নামাজের সময়সূচি ও অ্যালার্ট' },
+        { moduleId: 'prayer-times', subTab: 'qibla', label: 'কিবলা কম্পাস' },
+        { moduleId: 'dua-adhkar', label: 'দোয়া ও আযকার' },
+        { moduleId: 'tasbih', label: 'ডিজিটাল তাসবীহ' },
+        { moduleId: 'zakat', label: 'যাকাত ক্যালকুলেটর' },
+        { moduleId: 'islamic-calendar', label: 'রমজান ও ইসলামিক ক্যালেন্ডার' },
+        { moduleId: 'halal-haram', label: 'হালাল ও হারাম গাইড' },
+        { moduleId: 'asma-ul-husna', label: 'আল্লাহর ৯৯ নাম' },
       ]
     : [
-        'Prayer Times & Alerts',
-        'Qibla Finder',
-        'Dua & Adhkar',
-        'Digital Tasbih',
-        'Zakat Calculator',
-        'Ramadan & Calendar',
-        'Halal & Haram Guide',
-        '99 Names of Allah',
+        { moduleId: 'prayer-times', label: 'Prayer Times & Alerts' },
+        { moduleId: 'prayer-times', subTab: 'qibla', label: 'Qibla Finder' },
+        { moduleId: 'dua-adhkar', label: 'Dua & Adhkar' },
+        { moduleId: 'tasbih', label: 'Digital Tasbih' },
+        { moduleId: 'zakat', label: 'Zakat Calculator' },
+        { moduleId: 'islamic-calendar', label: 'Ramadan & Calendar' },
+        { moduleId: 'halal-haram', label: 'Halal & Haram Guide' },
+        { moduleId: 'asma-ul-husna', label: '99 Names of Allah' },
       ];
 
   return (
-    <footer className="bg-gradient-to-b from-[#052e24] via-[#04241c] to-[#021611] text-[#f5f2ea] relative overflow-hidden font-bengali">
+    <footer className={`bg-gradient-to-b from-[#052e24] via-[#04241c] to-[#021611] text-[#f5f2ea] relative overflow-hidden ${bn ? 'font-bengali' : 'font-sans'}`}>
       {/* Subtle Top Gold Hairline */}
       <div
         aria-hidden="true"
@@ -210,8 +240,8 @@ export function Footer({
 
             <p className="text-sm text-[#f5f2ea]/78 leading-relaxed max-w-sm">
               {bn
-                ? 'পবিত্র কুরআন, বহুভাষিক তাফসীর, প্রামাণিক হাদীস সংকলন, ৭১টি তিলাওয়াত, ইসলামিক ডিজিটাল লাইব্রেরি এবং দৈনন্দিন ইসলামিক লাইফস্টাইল — একটি সমন্বিত ও সহজলভ্য প্ল্যাটফর্মে।'
-                : 'A unified digital platform bringing together the Holy Quran, multilingual Tafsir, authentic Hadith, 71 recitations, an expansive Islamic library, and daily lifestyle guidance.'}
+                ? `পবিত্র কুরআন, বহুভাষিক তাফসীর, প্রামাণিক হাদীস সংকলন, ${toBnDigits(RECITERS.length)}টি তিলাওয়াত, ইসলামিক ডিজিটাল লাইব্রেরি এবং দৈনন্দিন ইসলামিক লাইফস্টাইল — একটি সমন্বিত ও সহজলভ্য প্ল্যাটফর্মে।`
+                : `A unified digital platform bringing together the Holy Quran, multilingual Tafsir, authentic Hadith, ${RECITERS.length} recitations, an expansive Islamic library, and daily lifestyle guidance.`}
             </p>
 
             {/* Quick Language & Appearance Switches */}
@@ -232,15 +262,20 @@ export function Footer({
                   onClick={onToggleDark}
                   className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:border-[#d6b36a]/50 hover:text-[#f0d99a] text-xs font-semibold transition cursor-pointer"
                 >
-                  {dark ? (
+                  {theme === 'dark' || dark ? (
                     <>
-                      <Sun className="w-3.5 h-3.5 text-[#d6b36a]" />
-                      <span>{bn ? 'লাইট মোড' : 'Light Mode'}</span>
+                      <MoonStar className="w-3.5 h-3.5 text-[#d6b36a]" />
+                      <span>{bn ? 'থিম: ডার্ক' : 'Theme: Dark'}</span>
+                    </>
+                  ) : theme === 'emerald' ? (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-[#d6b36a]" />
+                      <span>{bn ? 'থিম: এমেরাল্ড' : 'Theme: Emerald'}</span>
                     </>
                   ) : (
                     <>
-                      <Moon className="w-3.5 h-3.5 text-[#d6b36a]" />
-                      <span>{bn ? 'ডার্ক মোড' : 'Dark Mode'}</span>
+                      <Sun className="w-3.5 h-3.5 text-[#d6b36a]" />
+                      <span>{bn ? 'থিম: লাইট' : 'Theme: Light'}</span>
                     </>
                   )}
                 </button>
@@ -267,10 +302,10 @@ export function Footer({
               <li>
                 <button
                   type="button"
-                  onClick={() => goTab('quran')}
+                  onClick={() => (onOpenTafsirCenter ? onOpenTafsirCenter() : goTab('quran'))}
                   className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                 >
-                  {bn ? 'বহুভাষিক তাফসীর (BN/EN)' : 'Multilingual Tafsir'}
+                  {bn ? 'বহুভাষিক তাফসীর (২৯টি)' : 'Multilingual Tafsir (29)'}
                 </button>
               </li>
               <li>
@@ -294,7 +329,7 @@ export function Footer({
               <li>
                 <button
                   type="button"
-                  onClick={() => goTab('bookmarks')}
+                  onClick={() => goTab('collections')}
                   className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                 >
                   {bn ? 'সংরক্ষিত বুকমার্ক' : 'Saved Bookmarks'}
@@ -316,22 +351,22 @@ export function Footer({
                   onClick={() => goTab('reciters')}
                   className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                 >
-                  {bn ? '৭১টি তিলাওয়াত ও কারী' : '71 Recitations & Qaris'}
+                  {bn ? `${toBnDigits(RECITERS.length)}টি তিলাওয়াত ও কারী` : `${RECITERS.length} Recitations & Qaris`}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => goTab('reciters')}
+                  onClick={() => goTab('memorization')}
                   className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                 >
-                  {bn ? 'বিশিষ্ট কারীগণ' : 'Featured Reciters'}
+                  {bn ? 'কুরআন মুখস্থ (হিফজ)' : 'Memorization (Hifz)'}
                 </button>
               </li>
               <li>
                 <button
                   type="button"
-                  onClick={() => goTab('quran')}
+                  onClick={() => (onOpenWordByWord ? onOpenWordByWord() : goTab('quran'))}
                   className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                 >
                   {bn ? 'শব্দভিত্তিক কুরআন শিক্ষা' : 'Word-by-Word Learning'}
@@ -367,14 +402,20 @@ export function Footer({
               {bn ? 'লাইফস্টাইল হাব' : 'Lifestyle Hub'}
             </h4>
             <ul className="space-y-2 text-sm text-[#a8b3aa]">
-              {lifestyleLinks.map((label) => (
-                <li key={label}>
+              {lifestyleLinks.map((lnk) => (
+                <li key={lnk.label}>
                   <button
                     type="button"
-                    onClick={() => goTab('lifestyle')}
+                    onClick={() => {
+                      if (onOpenLifestyleModule) {
+                        onOpenLifestyleModule(lnk.moduleId, lnk.subTab);
+                      } else {
+                        goTab('lifestyle');
+                      }
+                    }}
                     className="hover:text-[#f0d99a] transition cursor-pointer text-left"
                   >
-                    {label}
+                    {lnk.label}
                   </button>
                 </li>
               ))}

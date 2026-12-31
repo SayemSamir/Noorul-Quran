@@ -88,6 +88,9 @@ import { IslamicDictionaryModule } from './dictionary/IslamicDictionaryModule';
 interface IslamicLifestyleViewProps {
   uiLang: UiLang;
   dark: boolean;
+  initialModule?: LifestyleModuleId;
+  initialSubTab?: string;
+  initialModuleNonce?: number;
 }
 
 const STRIP_PRAYERS: PrayerName[] = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -321,14 +324,29 @@ const GROUP_LABELS: Record<SearchResultGroup, { bn: string; en: string }> = {
   learning: { bn: 'ইসলামিক শিক্ষা', en: 'Learning' },
 };
 
-export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps) {
+export function IslamicLifestyleView({
+  uiLang,
+  dark,
+  initialModule,
+  initialSubTab,
+  initialModuleNonce,
+}: IslamicLifestyleViewProps) {
   const bn = uiLang === 'bn';
   const online = useOnlineStatus();
   const audio = useArabicAudio();
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const [activeModule, setActiveModule] = useState<LifestyleModuleId>('dashboard');
-  const [deepLink, setDeepLink] = useState<{ query?: string; subTab?: string }>({});
+  const [activeModule, setActiveModule] = useState<LifestyleModuleId>(initialModule ?? 'dashboard');
+  const [deepLink, setDeepLink] = useState<{ query?: string; subTab?: string }>(() =>
+    initialSubTab ? { subTab: initialSubTab } : {}
+  );
+
+  useEffect(() => {
+    if (initialModule) {
+      setActiveModule(initialModule);
+      setDeepLink(initialSubTab ? { subTab: initialSubTab } : {});
+    }
+  }, [initialModule, initialSubTab, initialModuleNonce]);
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchIndex, setSearchIndex] = useState<LifestyleSearchHit[] | null>(null);
@@ -1091,7 +1109,14 @@ export function IslamicLifestyleView({ uiLang, dark }: IslamicLifestyleViewProps
       )}
 
       {/* Active Module Views (All 14 Modules Preserved & Connected) */}
-      {activeModule === 'prayer-times' && <PrayerTimesModule uiLang={uiLang} dark={dark} />}
+      {activeModule === 'prayer-times' && (
+        <PrayerTimesModule
+          uiLang={uiLang}
+          dark={dark}
+          initialSubTab={deepLink.subTab}
+          initialSubTabNonce={initialModuleNonce}
+        />
+      )}
       {activeModule === 'dua-adhkar' && (
         <DuaAdhkarModule uiLang={uiLang} dark={dark} initialQuery={deepLink.query} />
       )}

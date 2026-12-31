@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://noorul-quran.app/sitemap.xml

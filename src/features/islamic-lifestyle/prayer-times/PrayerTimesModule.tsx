@@ -57,11 +57,23 @@ import { QiblaCompassPanel } from './QiblaCompassPanel';
 interface PrayerTimesModuleProps {
   uiLang: UiLang;
   dark: boolean;
+  initialSubTab?: string;
+  initialSubTabNonce?: number;
 }
 
 const ORDERED_PRAYERS: PrayerName[] = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Sunset', 'Maghrib', 'Isha'];
+type PrayerSubView = 'today' | 'qibla' | 'monthly' | 'settings' | 'notifications';
 
-export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
+function isPrayerSubView(val?: string): val is PrayerSubView {
+  return val === 'today' || val === 'qibla' || val === 'monthly' || val === 'settings' || val === 'notifications';
+}
+
+export function PrayerTimesModule({
+  uiLang,
+  dark,
+  initialSubTab,
+  initialSubTabNonce,
+}: PrayerTimesModuleProps) {
   const bn = uiLang === 'bn';
   const [settings, setSettings] = useState<PrayerSettings>(() =>
     lsGet<PrayerSettings>(KEY_PRAYER_SETTINGS, DEFAULT_PRAYER_SETTINGS)
@@ -69,7 +81,15 @@ export function PrayerTimesModule({ uiLang, dark }: PrayerTimesModuleProps) {
   const [notifs, setNotifs] = useState<PrayerNotifMap>(() =>
     lsGet<PrayerNotifMap>(KEY_PRAYER_NOTIFS, DEFAULT_PRAYER_NOTIFS)
   );
-  const [view, setView] = useState<'today' | 'qibla' | 'monthly' | 'settings' | 'notifications'>('today');
+  const [view, setView] = useState<PrayerSubView>(() =>
+    isPrayerSubView(initialSubTab) ? initialSubTab : 'today'
+  );
+
+  useEffect(() => {
+    if (isPrayerSubView(initialSubTab)) {
+      setView(initialSubTab);
+    }
+  }, [initialSubTab, initialSubTabNonce]);
   const [days, setDays] = useState<DailyPrayerTimings[]>([]);
   const [source, setSource] = useState<'aladhan' | 'cache' | 'offline-fallback'>('aladhan');
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);

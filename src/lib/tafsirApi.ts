@@ -23,11 +23,19 @@ export interface TafsirSourceMeta {
   fromQuranMazid?: boolean;
 }
 
+export interface TafsirVerseRange {
+  start: number;
+  end: number;
+  label: string;
+}
+
 export interface TafsirEntryResult {
   sourceId: string;
   lang: TafsirLang;
   surahNumber: number;
   ayahNumber: number;
+  startAyah?: number;
+  endAyah?: number;
   verseRangeLabel: string;
   html: string;
   plainText: string;
@@ -42,6 +50,7 @@ interface StoredTafsirSurahRecord {
   sourceId: string;
   surahNumber: number;
   ayahs: Record<number, string>;
+  ranges?: Record<number, TafsirVerseRange>;
   bytes: number;
   updatedAt: number;
 }
@@ -607,27 +616,152 @@ function plainTextToSafeParagraphHtml(text: string): string {
   return paragraphs.map((p) => `<p>${escapeHtmlText(p).replace(/\n/g, '<br/>')}</p>`).join('');
 }
 
-function formatVerseRangeLabel(
+function parseVerseRangeFromObject(
+  versesObj: Record<string, unknown> | undefined,
+  surahNumber: number,
+  ayahNumber: number
+): TafsirVerseRange {
+  const fallback: TafsirVerseRange = {
+    start: ayahNumber,
+    end: ayahNumber,
+    label: `${surahNumber}:${ayahNumber}`,
+  };
+  if (!versesObj || typeof versesObj !== 'object') return fallback;
+  const sameSurahAyahs = Object.keys(versesObj)
+    .filter((k) => /^\d+:\d+$/.test(k))
+    .map((k) => {
+      const [s, a] = k.split(':').map(Number);
+      return { s, a };
+    })
+    .filter((item) => item.s === surahNumber && Number.isFinite(item.a))
+    .map((item) => item.a)
+    .sort((a, b) => a - b);
+  if (sameSurahAyahs.length === 0) return fallback;
+  const start = sameSurahAyahs[0];
+  const end = sameSurahAyahs[sameSurahAyahs.length - 1];
+  return {
+    start,
+    end,
+    label: start === end ? `${surahNumber}:${start}` : `${surahNumber}:${start}–${end}`,
+  };
+}
+
+export function formatVerseRangeLabel(
   versesObj: Record<string, unknown> | undefined,
   surahNumber: number,
   ayahNumber: number
 ): string {
-  const fallback = `${surahNumber}:${ayahNumber}`;
-  if (!versesObj || typeof versesObj !== 'object') return fallback;
-  const keys = Object.keys(versesObj)
-    .filter((k) => /^\d+:\d+$/.test(k))
-    .sort((a, b) => {
-      const [sa, aa] = a.split(':').map(Number);
-      const [sb, ab] = b.split(':').map(Number);
-      return sa === sb ? aa - ab : sa - sb;
-    });
-  if (keys.length === 0) return fallback;
-  if (keys.length === 1) return keys[0];
-  const first = keys[0];
-  const last = keys[keys.length - 1];
-  const [sf] = first.split(':');
-  const [sl, al] = last.split(':');
-  return sf === sl ? `${first}–${al}` : `${first}–${last}`;
+  return parseVerseRangeFromObject(versesObj, surahNumber, ayahNumber).label;
+}
+
+/**
+ * Fetches an entire Surah from Quran.com v4 tafsir API (handling pagination)
+ * and resolves BOTH first-verse-anchored (e.g. Ibn Kathir 164/169) and
+ * last-verse-anchored (e.g. Fathul Majid 381) multi-ayah commentary groups.
+ */
+async function fetchQuranComChapterTafsir(
+  quranComId: number,
+  surahNumber: number,
+  signal?: AbortSignal
+): Promise<{
+  ayahs: Record<number, string>;
+  ranges: Record<number, TafsirVerseRange>;
+  bytes: number;
+} | null> {
+  const rows: Array<{ verseNum: number; text: string }> = [];
+  let page = 1;
+  let totalPages = 1;
+  let totalBytes = 0;
+
+  while (page <= totalPages && page <= 12) {
+    const url = `https://api.quran.com/api/v4/tafsirs/${quranComId}/by_chapter/${surahNumber}?per_page=50&page=${page}`;
+    const res = await fetch(url, { signal: signal ?? AbortSignal.timeout(16000) });
+    if (!res.ok) break;
+    const raw = await res.text();
+    totalBytes += raw.length;
+    const json = JSON.parse(raw) as {
+      tafsirs?: Array<{ verse_key?: string; text?: string }>;
+      pagination?: { total_pages?: number };
+    };
+    const items = Array.isArray(json.tafsirs) ? json.tafsirs : [];
+    for (const item of items) {
+      const key = String(item.verse_key ?? '');
+      const parts = key.split(':');
+      if (parts.length !== 2 || Number(parts[0]) !== surahNumber) continue;
+      const verseNum = Number(parts[1]);
+      if (!Number.isFinite(verseNum) || verseNum < 1) continue;
+      rows.push({ verseNum, text: String(item.text ?? '').trim() });
+    }
+    totalPages = Number(json.pagination?.total_pages ?? 1) || 1;
+    page += 1;
+  }
+
+  if (rows.length === 0) return null;
+  rows.sort((a, b) => a.verseNum - b.verseNum);
+
+  const nonEmpty = rows.filter((r) => r.text.length > 0);
+  if (nonEmpty.length === 0) return null;
+
+  const ayahs: Record<number, string> = {};
+  const ranges: Record<number, TafsirVerseRange> = {};
+
+  // Detect whether grouped commentaries anchor on the first verse or last verse
+  const maxVerse = rows[rows.length - 1].verseNum;
+  const firstHasText = nonEmpty[0].verseNum === rows[0].verseNum;
+  const lastHasText = nonEmpty[nonEmpty.length - 1].verseNum === maxVerse;
+  const anchorAtEnd = !firstHasText && lastHasText;
+
+  if (nonEmpty.length === rows.length) {
+    // Per-ayah tafsir (e.g., Ahsanul Bayaan, Abu Bakr Zakaria)
+    for (const row of nonEmpty) {
+      ayahs[row.verseNum] = row.text;
+      ranges[row.verseNum] = {
+        start: row.verseNum,
+        end: row.verseNum,
+        label: `${surahNumber}:${row.verseNum}`,
+      };
+    }
+  } else if (anchorAtEnd) {
+    // Last-verse-anchored multi-ayah groups (e.g., Fathul Majid 381: 67:5 covers 1–5)
+    let groupStart = rows[0].verseNum;
+    for (const group of nonEmpty) {
+      const groupEnd = group.verseNum;
+      const range: TafsirVerseRange = {
+        start: groupStart,
+        end: groupEnd,
+        label:
+          groupStart === groupEnd
+            ? `${surahNumber}:${groupStart}`
+            : `${surahNumber}:${groupStart}–${groupEnd}`,
+      };
+      for (let v = groupStart; v <= groupEnd; v++) {
+        ayahs[v] = group.text;
+        ranges[v] = range;
+      }
+      groupStart = groupEnd + 1;
+    }
+  } else {
+    // First-verse-anchored multi-ayah groups (e.g., Ibn Kathir 164/169: 67:1 covers 1–5)
+    for (let i = 0; i < nonEmpty.length; i++) {
+      const groupStart = nonEmpty[i].verseNum;
+      const nextStart = i + 1 < nonEmpty.length ? nonEmpty[i + 1].verseNum : maxVerse + 1;
+      const groupEnd = Math.max(groupStart, nextStart - 1);
+      const range: TafsirVerseRange = {
+        start: groupStart,
+        end: groupEnd,
+        label:
+          groupStart === groupEnd
+            ? `${surahNumber}:${groupStart}`
+            : `${surahNumber}:${groupStart}–${groupEnd}`,
+      };
+      for (let v = groupStart; v <= groupEnd; v++) {
+        ayahs[v] = nonEmpty[i].text;
+        ranges[v] = range;
+      }
+    }
+  }
+
+  return { ayahs, ranges, bytes: totalBytes };
 }
 
 function parseSpa5kSurahPayload(payload: unknown): Record<number, string> {
@@ -989,22 +1123,27 @@ export async function fetchAyahTafsir(
     const rawFromSurah = surahRec.ayahs[ayahNumber] ?? '';
     const html = plainTextToSafeParagraphHtml(rawFromSurah);
     const plainText = stripHtmlToPlainText(rawFromSurah);
-    const entry: TafsirEntryResult = {
-      sourceId: meta.id,
-      lang: meta.lang,
-      surahNumber,
-      ayahNumber,
-      verseRangeLabel: `${surahNumber}:${ayahNumber}`,
-      html,
-      plainText,
-      bookName: meta.name,
-      author: meta.author,
-      provider: meta.provider,
-      status: plainText.length > 0 ? 'ok' : 'unavailable',
-      fromOffline: true,
-    };
-    memoryEntryCache.set(key, entry);
-    return entry;
+    const cachedRange = surahRec.ranges?.[ayahNumber];
+    if (plainText.length > 0) {
+      const entry: TafsirEntryResult = {
+        sourceId: meta.id,
+        lang: meta.lang,
+        surahNumber,
+        ayahNumber,
+        startAyah: cachedRange?.start ?? ayahNumber,
+        endAyah: cachedRange?.end ?? ayahNumber,
+        verseRangeLabel: cachedRange?.label ?? `${surahNumber}:${ayahNumber}`,
+        html,
+        plainText,
+        bookName: meta.name,
+        author: meta.author,
+        provider: meta.provider,
+        status: 'ok',
+        fromOffline: true,
+      };
+      memoryEntryCache.set(key, entry);
+      return entry;
+    }
   }
 
   // 2. Check legacy localStorage ayah cache (for backwards compatibility)
@@ -1103,36 +1242,59 @@ export async function fetchAyahTafsir(
       }
     }
 
-    // 5. Fallback: Quran.com v4 per-ayah API (if configured)
+    // 5. Fallback: Quran.com v4 API (supports multi-ayah groups via by_chapter when by_ayah is empty)
     let rawText = '';
-    let verseRangeLabel = `${surahNumber}:${ayahNumber}`;
+    let rangeInfo: TafsirVerseRange = {
+      start: ayahNumber,
+      end: ayahNumber,
+      label: `${surahNumber}:${ayahNumber}`,
+    };
+
     if (meta.quranComId) {
-      const url = `https://api.quran.com/api/v4/tafsirs/${meta.quranComId}/by_ayah/${surahNumber}:${ayahNumber}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
-      if (res.status === 404) {
-        return {
-          sourceId: meta.id,
-          lang: meta.lang,
-          surahNumber,
-          ayahNumber,
-          verseRangeLabel,
-          html: '',
-          plainText: '',
-          bookName: meta.name,
-          author: meta.author,
-          provider: meta.provider,
-          status: 'unavailable',
-        };
+      // First try by_ayah (fast single-request path when upstream populates text)
+      try {
+        const url = `https://api.quran.com/api/v4/tafsirs/${meta.quranComId}/by_ayah/${surahNumber}:${ayahNumber}`;
+        const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            tafsir?: {
+              text?: string;
+              verses?: Record<string, unknown>;
+            };
+          };
+          rawText = String(json.tafsir?.text ?? '').trim();
+          rangeInfo = parseVerseRangeFromObject(json.tafsir?.verses, surahNumber, ayahNumber);
+        }
+      } catch {
+        // fall through to full chapter loader
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = (await res.json()) as {
-        tafsir?: {
-          text?: string;
-          verses?: Record<string, unknown>;
-        };
-      };
-      rawText = String(json.tafsir?.text ?? '').trim();
-      verseRangeLabel = formatVerseRangeLabel(json.tafsir?.verses, surahNumber, ayahNumber);
+
+      // If by_ayah returned empty (common for grouped multi-ayah tafsirs like Fathul Majid 381),
+      // load the chapter payload once and map every group (start..end) cleanly into IndexedDB!
+      if (!rawText) {
+        const chapterData = await fetchQuranComChapterTafsir(meta.quranComId, surahNumber).catch(
+          () => null
+        );
+        if (chapterData) {
+          const prevRec = await getOfflineValue<StoredTafsirSurahRecord>('tafsir_surahs', sKey);
+          const mergedRec: StoredTafsirSurahRecord = {
+            sourceId,
+            surahNumber,
+            ayahs: { ...(prevRec?.ayahs || {}), ...chapterData.ayahs },
+            ranges: { ...(prevRec?.ranges || {}), ...chapterData.ranges },
+            bytes: Math.max(prevRec?.bytes || 0, chapterData.bytes),
+            updatedAt: Date.now(),
+          };
+          memorySurahCache.set(sKey, mergedRec);
+          void setOfflineValue('tafsir_surahs', sKey, mergedRec);
+          recordSurahBytes(sourceId, surahNumber, mergedRec.bytes);
+
+          rawText = (chapterData.ayahs[ayahNumber] ?? '').trim();
+          if (chapterData.ranges[ayahNumber]) {
+            rangeInfo = chapterData.ranges[ayahNumber];
+          }
+        }
+      }
     } else if (!meta.spa5kSlug && !meta.equranId && !meta.quranMazidSlug) {
       throw new Error('Tafsir unavailable offline');
     }
@@ -1145,7 +1307,9 @@ export async function fetchAyahTafsir(
       lang: meta.lang,
       surahNumber,
       ayahNumber,
-      verseRangeLabel,
+      startAyah: rangeInfo.start,
+      endAyah: rangeInfo.end,
+      verseRangeLabel: rangeInfo.label,
       html,
       plainText,
       bookName: meta.name,
@@ -1158,14 +1322,25 @@ export async function fetchAyahTafsir(
     if (entry.status === 'ok') {
       memoryEntryCache.set(key, entry);
       const curRec =
+        memorySurahCache.get(sKey) ||
         (await getOfflineValue<StoredTafsirSurahRecord>('tafsir_surahs', sKey)) || {
           sourceId,
           surahNumber,
           ayahs: {},
+          ranges: {},
           bytes: 0,
           updatedAt: Date.now(),
         };
-      curRec.ayahs[ayahNumber] = rawText;
+      const startV = rangeInfo.start;
+      const endV = rangeInfo.end;
+      const nextRanges = { ...(curRec.ranges || {}) };
+      for (let v = startV; v <= endV; v++) {
+        if (!curRec.ayahs[v]) {
+          curRec.ayahs[v] = rawText;
+        }
+        nextRanges[v] = rangeInfo;
+      }
+      curRec.ranges = nextRanges;
       curRec.bytes = Math.max(curRec.bytes, JSON.stringify(curRec.ayahs).length);
       curRec.updatedAt = Date.now();
       memorySurahCache.set(sKey, curRec);

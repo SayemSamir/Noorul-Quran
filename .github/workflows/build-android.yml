@@ -1,10 +1,18 @@
 # Noorul Quran - Android App Build (Capacitor)
-# GitHub repo te gele: Actions tab -> "Build Android App" -> Run workflow
-# APK artifact hishebe download kora jabe (mobile e install kore test korar jonno)
+# GitHub repo -> Actions tab -> "Build Android App" -> Run workflow
+# Debug APK is always uploaded as an artifact.
+# Optional: add KEYSTORE_BASE64, KEY_ALIAS, KEY_STORE_PASSWORD, KEY_PASSWORD secrets
+# to also produce a signed Release APK & Play Store AAB.
 name: Build Android App
 
 on:
   workflow_dispatch:
+    inputs:
+      build_release:
+        description: "Also build signed Release APK/AAB (requires signing secrets)"
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -23,9 +31,14 @@ on:
       - "capacitor.config.json"
       - ".github/workflows/build-android.yml"
 
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,15 +54,28 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package.json', 'capacitor.config.json', 'android/**/*.gradle*') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript type check
+        run: npm run lint
 
       - name: Build production web bundle
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
         run: npm run build
 
-      - name: Prepare www folder with compiled app and offline assets
+      - name: Prepare and verify www folder with offline assets
         run: |
           rm -rf www && mkdir -p www www/assets www/data
           cp -r dist/* www/
@@ -58,26 +84,39 @@ jobs:
           if [ -d icons ]; then cp -r icons www/; fi
           if [ -f dist/data/tafhim.json ]; then cp dist/data/tafhim.json www/data/; fi
           if [ -f data/ibook-catalog.json ]; then cp data/ibook-catalog.json www/data/; fi
+          if [ -f data/ibook-sections.json ]; then cp data/ibook-sections.json www/data/; fi
           # Remove duplicate .json.gz so Android asset merger doesn't fail with duplicate resource errors
           find www/data -name "*.json.gz" -delete
+
+          # Fail fast if any critical offline asset is missing
           if grep -q "/src/main.tsx" www/index.html; then
             echo "ERROR: www/index.html still points to /src/main.tsx instead of compiled bundle!"
             exit 1
           fi
-          if [ ! -f www/data/tafhim.json ]; then
-            echo "ERROR: www/data/tafhim.json is missing! Offline Tafhimul Quran will not work in APK."
+          for f in \
+            www/index.html \
+            www/data/tafhim.json \
+            www/data/hadith/meta.json \
+            www/data/ibook-catalog.json \
+            www/data/ibook-sections.json \
+            www/data/quran-morphology.txt.gz; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Required offline asset missing: $f"
+              exit 1
+            fi
+          done
+          if [ ! -d www/pdfjs/wasm ]; then
+            echo "ERROR: www/pdfjs/wasm is missing! Offline PDF reader requires PDF.js assets."
             exit 1
           fi
-          if [ ! -f www/data/hadith/meta.json ]; then
-            echo "ERROR: www/data/hadith/meta.json is missing! Offline Hadith will not work in APK."
+          HADITH_BOOKS=$(find www/data/hadith/books -maxdepth 1 -name "*.json" | wc -l)
+          echo "Verified Hadith book JSON files: $HADITH_BOOKS"
+          if [ "$HADITH_BOOKS" -lt 25 ]; then
+            echo "ERROR: Expected at least 25 offline Hadith books, found $HADITH_BOOKS"
             exit 1
           fi
-          ls -la www
-          ls -la www/data
-          ls -la www/data/hadith || true
-          ls -la www/data/hadith/books | wc -l || true
-          ls -la www/data/islamic-lifestyle || true
-          ls -la www/icons/mipmap-xxxhdpi || true
+          ls -lh www/data
+          ls -lh www/icons/mipmap-xxxhdpi || true
 
       - name: Add Android platform (if not committed)
         run: |
@@ -95,7 +134,7 @@ jobs:
                 cp icons/mipmap-$d/*.png "$dest"/
               fi
             done
-            echo "Quran icon applied"
+            echo "Quran app icons applied"
           else
             echo "No icons folder - keeping default icon"
           fi
@@ -107,11 +146,59 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: noorul-quran-apk
+          name: noorul-quran-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Check signing secrets for Release build
+        id: check_signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ "${{ inputs.build_release }}" = "true" ] && [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build signed Release APK and AAB
+        if: steps.check_signing.outputs.ready == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="$(pwd)/android/app/release.keystore"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          cd android
+          ./gradlew assembleRelease bundleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$KEY_STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Upload signed Release APK artifact
+        if: steps.check_signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: noorul-quran-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload signed Release AAB artifact
+        if: steps.check_signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: noorul-quran-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error

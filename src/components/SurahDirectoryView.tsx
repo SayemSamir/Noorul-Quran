@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CornerDownRight, Menu, Search, X } from 'lucide-react';
 import { loadTafhimDataset, toBnDigits, type TafhimChapter } from '../lib/tafhimData';
+import { FullQuranSearchResults } from './FullQuranSearchResults';
 import type { SurahSummary, UiLang } from '../types';
 
 interface SurahDirectoryViewProps {
@@ -8,7 +9,7 @@ interface SurahDirectoryViewProps {
   dark: boolean;
   surahs: SurahSummary[];
   lastReadSurah: SurahSummary | null;
-  onOpenSurah: (surah: SurahSummary) => void;
+  onOpenSurah: (surah: SurahSummary, ayahNumber?: number) => void;
   onOpenDrawer: () => void;
 }
 
@@ -165,8 +166,8 @@ export function SurahDirectoryView({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   bn
-                    ? 'সূরার নাম বা নম্বর লিখুন (যেমন: ফাতিহা, ৩৬, Yaseen)...'
-                    : 'Search surah name or number...'
+                    ? 'সূরা বা আয়াত খুঁজুন (যেমন: ইয়াসীন, ২:২৫৫, রহমত, mercy, الله)...'
+                    : 'Search surahs or any ayah (e.g. 2:255, mercy, রহমত, الله)...'
                 }
                 className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white placeholder:text-[#a8b3aa] focus:outline-none focus:border-[#d6b36a]"
               />
@@ -209,6 +210,17 @@ export function SurahDirectoryView({
           </div>
         )}
       </div>
+
+      {/* Full-Quran 6,236-Ayah Search Results */}
+      {query.trim().length > 0 && (
+        <FullQuranSearchResults
+          query={query}
+          uiLang={uiLang}
+          dark={dark}
+          surahs={surahs}
+          onSelectHit={(surah, ayahNumber) => onOpenSurah(surah, ayahNumber)}
+        />
+      )}
 
       {/* Desktop/Tablet Subtle Filter & Resume Bar */}
       {lastReadSurah && (

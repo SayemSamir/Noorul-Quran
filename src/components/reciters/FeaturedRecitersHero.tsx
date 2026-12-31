@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Heart, ListVideo, Play, UserRound } from 'lu
 import { toBnDigits } from '../../lib/tafhimData';
 import type { ReciterProfile } from '../../lib/reciterProfiles';
 import type { Reciter, UiLang } from '../../types';
+import { ReciterAvatar } from './ReciterAvatar';
 
 interface FeaturedRecitersHeroProps {
   uiLang: UiLang;
@@ -60,7 +61,7 @@ export function FeaturedRecitersHero({
         {/* Verified Portrait */}
         <div className="relative w-full sm:w-52 lg:w-56 shrink-0 flex items-center justify-center">
           <div className="w-40 h-40 sm:w-48 sm:h-48 lg:w-56 lg:h-56 aspect-square rounded-2xl overflow-hidden border border-[#d6b36a]/35 bg-[#081d14] shadow-xl">
-            {!imgFailed ? (
+            {!imgFailed && active.image ? (
               <img
                 src={active.image}
                 alt={active.name}
@@ -239,11 +240,11 @@ export function FeaturedRecitersHero({
                   : 'bg-transparent border-transparent text-[#f5f2ea]/70 hover:text-[#f5f2ea] hover:bg-white/6'
               }`}
             >
-              <img
+              <ReciterAvatar
                 src={p.image}
-                alt={p.name}
-                referrerPolicy="no-referrer"
-                className="w-6 h-6 rounded-full object-cover object-top shrink-0"
+                name={p.name}
+                className="w-6 h-6 rounded-full"
+                textClassName="text-[9px] font-semibold"
               />
               <span className="font-bengali">
                 {(bn && p.nameBn ? p.nameBn : p.name).split(' ').slice(0, 2).join(' ')}

@@ -1,4 +1,4 @@
-import { FEATURED_ALISLAM_BOOKS } from '../data/featuredLibraryBooks';
+import { FEATURED_ALISLAM_BOOKS, FEATURED_ISLAMHOUSE_BOOKS } from '../data/featuredLibraryBooks';
 import type { LibraryBook, LibraryCollectionId, LibrarySortOption } from '../types';
 import { isNativeApp, nativeHttpGetText, nativeHttpPostJson } from './apiBase';
 import {
@@ -510,6 +510,36 @@ export function searchClientAlislam(opts: {
     if (lang !== 'all' && lang !== '' && b.languageCode !== lang) return false;
     if (terms.length > 0) {
       const hay = `${b.title} ${b.description} ${b.category} ${b.slug}`.toLowerCase();
+      if (!terms.every((t) => hay.includes(t))) return false;
+    }
+    return true;
+  });
+
+  return {
+    total: filtered.length,
+    page,
+    ps,
+    books: filtered.slice((page - 1) * ps, page * ps),
+  };
+}
+
+export function searchClientIslamhouse(opts: {
+  q: string;
+  lang: string;
+  page: number;
+  ps: number;
+}): { total: number; page: number; ps: number; books: LibraryBook[] } {
+  const q = opts.q.trim().toLowerCase();
+  const lang = opts.lang.toLowerCase();
+  const page = Math.max(1, opts.page || 1);
+  const ps = Math.min(26, Math.max(6, opts.ps || 24));
+  const terms = q.split(/\s+/).filter(Boolean);
+
+  const enriched = FEATURED_ISLAMHOUSE_BOOKS.map((b) => enrichBookRuntime(b));
+  const filtered = enriched.filter((b) => {
+    if (lang !== 'all' && lang !== '' && b.languageCode !== lang) return false;
+    if (terms.length > 0) {
+      const hay = `${b.title} ${b.description} ${b.author || ''} ${b.category} ${b.slug}`.toLowerCase();
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     return true;

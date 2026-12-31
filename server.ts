@@ -141,6 +141,16 @@ async function startServer() {
     express.static(path.join(rootDir, 'node_modules', 'pdfjs-dist'), { maxAge: '7d' })
   );
 
+  // Lightweight health check endpoint for uptime monitoring
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      status: 'ok',
+      uptimeSec: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   // Available local reciter portrait assets
   app.get('/api/reciters-assets', (_req: Request, res: Response) => {
     res.json({ files: reciterFiles });
@@ -294,7 +304,7 @@ async function startServer() {
     handleQuranDictionaryRoots(req, res, rootDir);
   });
 
-  // Strict-allowlist audio proxy so browsers can cache all 71 reciters into IndexedDB for offline play
+  // Strict-allowlist audio proxy so browsers can cache all verified reciters into IndexedDB for offline play
   app.get('/api/audio/proxy', proxyRateLimit(60), (req: Request, res: Response) => {
     void handleAudioProxy(req, res);
   });
@@ -358,8 +368,25 @@ async function startServer() {
   // Serve the React/Vite Noorul Quran SPA (built dist/index.html in prod, Vite middleware in dev)
   const distPath = path.join(rootDir, 'dist');
   if (isProd && fs.existsSync(distPath)) {
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res: Response, filePath: string) => {
+          const base = path.basename(filePath);
+          if (
+            base === 'index.html' ||
+            base === 'sw.js' ||
+            base === 'manifest.webmanifest' ||
+            base.startsWith('workbox-')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get(/^\/(?!api\/).*/, (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   } else {
@@ -410,13 +437,22 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Noorul Quran running at http://0.0.0.0:${PORT}`);
     // Pre-warm the 49k-hadith database immediately in the background
     getHadithStore(rootDir).catch((err) => {
       console.error('Hadith pre-warm failed:', err);
     });
   });
+
+  const shutdown = () => {
+    server.close(() => {
+      console.log('Noorul Quran server closed.');
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

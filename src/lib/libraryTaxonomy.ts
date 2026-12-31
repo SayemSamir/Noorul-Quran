@@ -538,7 +538,9 @@ export function deriveBookCollections(
     book.id.startsWith('shafiqul:') ||
     book.id.startsWith('ipub:') ||
     book.id.startsWith('islamiceboi:') ||
-    book.id.startsWith('dibd:')
+    book.id.startsWith('dibd:') ||
+    book.id.startsWith('boisomahar:') ||
+    book.id.startsWith('ih-dua:')
   ) {
     out.add('recent');
   }
@@ -571,6 +573,7 @@ export function deriveBookCollections(
   // Featured & Editor's Selection (curated landmark verified editions)
   if (
     book.source === 'alislam' ||
+    book.source === 'islamhouse' ||
     /তাফহীমুল কুরআন|বুখারী শরীফ|সহীহ বুখারী|তাফসীরে ইবনে কাসীর|তাফসীর ফী যিলালিল|আর-রাহীকুল মাখতূম|রিয়াদুস সালেহীন|আদাবে জিন্দেগী|হিসনুল মুসলিম|holy quran bangla|sealed nectar/.test(
       hay
     )
@@ -597,12 +600,15 @@ export function deriveBookCollections(
 
 export function getBookSourceLabel(book: LibraryBook, bn: boolean): string {
   if (book.source === 'alislam') return bn ? 'আল-ইসলাম ডিজিটাল লাইব্রেরি' : 'Al Islam Digital Library';
+  if (book.source === 'islamhouse') return bn ? 'ইসলামহাউস ডিজিটাল লাইব্রেরি' : 'IslamHouse Digital Library';
   if (book.source === 'dawateislami') return bn ? 'দাওয়াতে ইসলামী ওয়ার্ল্ড লাইব্রেরি' : 'DawateIslami Library';
   if (book.id.startsWith('kamela:')) return bn ? 'কামেলা ইসলামিক গ্রন্থাগার' : 'Kamela Islamic Library';
   if (book.id.startsWith('shafiqul:')) return bn ? 'শফিকুল ইসলামিক আর্কাইভ' : 'Shafiqul Digital Archive';
   if (book.id.startsWith('ipub:')) return bn ? 'ইসলামিক পাবলিশিং' : 'Islamic Publishing';
   if (book.id.startsWith('islamiceboi:')) return bn ? 'ইসলামিক ই-বই সংগ্রহ' : 'Islamic eBoi Archive';
   if (book.id.startsWith('dibd:')) return bn ? 'দাওয়াতে ইসলামী বাংলাদেশ' : 'DawateIslami Bangladesh';
+  if (book.id.startsWith('boisomahar:')) return bn ? 'ইসলামিক বই সমাহার' : 'Islamic Boi Somahar';
+  if (book.id.startsWith('ih-dua:')) return bn ? 'ইসলামহাউস দুআ ও যিকির' : 'IslamHouse Dua & Zikr';
   if (book.id.includes(':ics_')) return bn ? 'আইসিএস ইসলামী গ্রন্থাগার' : 'ICS Islamic Library';
   return bn ? 'ইসলামিক ডিজিটাল আর্কাইভ' : 'Islamic Digital Archive';
 }

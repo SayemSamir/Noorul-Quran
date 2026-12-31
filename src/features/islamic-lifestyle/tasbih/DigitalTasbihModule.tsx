@@ -27,6 +27,7 @@ interface DhikrPreset {
   meaningEn: string;
   defaultTarget: number;
   reference: string;
+  referenceEn: string;
 }
 
 interface TasbihSessionEntry {
@@ -60,6 +61,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'Glory be to Allah, free from all imperfection.',
     defaultTarget: 33,
     reference: 'সহীহ মুসলিম ৫৯৭',
+    referenceEn: 'Sahih Muslim 597',
   },
   {
     id: 'alhamdulillah',
@@ -71,6 +73,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'All praise is due to Allah.',
     defaultTarget: 33,
     reference: 'সহীহ মুসলিম ৫৯৭',
+    referenceEn: 'Sahih Muslim 597',
   },
   {
     id: 'allahuakbar',
@@ -82,6 +85,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'Allah is the Greatest.',
     defaultTarget: 34,
     reference: 'সহীহ মুসলিম ৫৯৭',
+    referenceEn: 'Sahih Muslim 597',
   },
   {
     id: 'astaghfirullah',
@@ -93,6 +97,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'I seek forgiveness from Allah the Almighty and turn to Him in repentance.',
     defaultTarget: 100,
     reference: 'সহীহ বুখারী ৬৩০৭',
+    referenceEn: 'Sahih al-Bukhari 6307',
   },
   {
     id: 'lailaha',
@@ -104,6 +109,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'None has the right to be worshipped except Allah alone, without partner.',
     defaultTarget: 100,
     reference: 'সহীহ বুখারী ৩২৯৩; সহীহ মুসলিম ২৬৯১',
+    referenceEn: 'Sahih al-Bukhari 3293; Sahih Muslim 2691',
   },
   {
     id: 'salawat',
@@ -115,6 +121,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'O Allah, send blessings upon Muhammad ﷺ and the family of Muhammad.',
     defaultTarget: 100,
     reference: 'সহীহ বুখারী ৩৩৭০; সহীহ মুসলিম ৪০৮',
+    referenceEn: 'Sahih al-Bukhari 3370; Sahih Muslim 408',
   },
   {
     id: 'bihamdihi',
@@ -126,6 +133,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'Glory be to Allah and praise Him.',
     defaultTarget: 100,
     reference: 'সহীহ বুখারী ৬৪০৫',
+    referenceEn: 'Sahih al-Bukhari 6405',
   },
   {
     id: 'hawqala',
@@ -137,6 +145,7 @@ const DHIKR_PRESETS: DhikrPreset[] = [
     meaningEn: 'There is no power nor strength except through Allah.',
     defaultTarget: 33,
     reference: 'সহীহ বুখারী ৪২০৫',
+    referenceEn: 'Sahih al-Bukhari 4205',
   },
 ];
 
@@ -344,7 +353,7 @@ export function DigitalTasbihModule({ uiLang, dark }: DigitalTasbihModuleProps) 
           {/* Active Dhikr Text */}
           <div className="text-center space-y-2 max-w-xl">
             <p className={`text-xs ${muted}`}>
-              {bn ? activePreset.titleBn : activePreset.titleEn} · {activePreset.reference}
+              {bn ? activePreset.titleBn : activePreset.titleEn} · {bn ? activePreset.reference : activePreset.referenceEn}
             </p>
             <p dir="rtl" lang="ar" className="font-arabic text-3xl sm:text-4xl leading-[2.0] text-[#052e24] dark:text-[#f0d99a]">
               {activePreset.arabic}

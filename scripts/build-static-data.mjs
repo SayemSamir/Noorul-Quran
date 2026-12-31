@@ -30,11 +30,12 @@ function main() {
   ensureDir(OUT_HADITH);
   ensureDir(OUT_HADITH_BOOKS);
 
-  // 1) Copy ibook-catalog.json & ibook-sections.json (full ibook.au menu + 8,189 curated books)
+  // 1) Copy ibook-catalog.json & ibook-sections.json
   const ibookSrc = path.join(SRC_DATA, 'ibook-catalog.json');
   if (fs.existsSync(ibookSrc)) {
     fs.copyFileSync(ibookSrc, path.join(OUT_DATA, 'ibook-catalog.json'));
-    console.log('[static-data] Copied ibook-catalog.json');
+    const count = JSON.parse(fs.readFileSync(ibookSrc, 'utf8')).length;
+    console.log(`[static-data] Copied ibook-catalog.json (${count} books)`);
   }
   const ibookSectionsSrc = path.join(SRC_DATA, 'ibook-sections.json');
   if (fs.existsSync(ibookSectionsSrc)) {
