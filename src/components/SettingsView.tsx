@@ -58,6 +58,7 @@ interface SettingsViewProps {
   onChangeAppSettings: (next: AppSettingsPrefs) => void;
   primaryReciter: Reciter;
   onOpenQariPicker: () => void;
+  onOpenTajweedGuide?: () => void;
   onBack: () => void;
 }
 
@@ -97,6 +98,7 @@ export function SettingsView({
   onChangeAppSettings,
   primaryReciter,
   onOpenQariPicker,
+  onOpenTajweedGuide,
   onBack,
 }: SettingsViewProps) {
   const bn = uiLang === 'bn';
@@ -379,6 +381,17 @@ export function SettingsView({
               }
             />
           </div>
+          {onOpenTajweedGuide && (
+            <div className="flex justify-end -mt-1 pb-1">
+              <button
+                type="button"
+                onClick={onOpenTajweedGuide}
+                className="text-xs font-semibold text-[var(--nq-brand)] hover:underline inline-flex items-center gap-1 font-bengali cursor-pointer"
+              >
+                {bn ? 'তাজবীদ ও ওয়াক্‌ফ গাইড দেখুন →' : 'View Tajweed & Waqf Guide →'}
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-[15px] font-semibold font-bengali">
               {bn ? 'অডিও ফলো-অ্যালং স্ক্রোল' : 'Auto-Scroll with Audio'}

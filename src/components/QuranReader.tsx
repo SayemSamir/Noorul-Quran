@@ -109,6 +109,7 @@ interface QuranReaderProps {
   onBackToDirectory?: () => void;
   onOpenJump?: () => void;
   onOpenQuickTools?: () => void;
+  onOpenTajweedGuide?: () => void;
   selectedTranslationIds?: string[];
   appSettings?: AppSettingsPrefs;
   onChangeAppSettings?: React.Dispatch<React.SetStateAction<AppSettingsPrefs>>;
@@ -153,6 +154,7 @@ export function QuranReader({
   onBackToDirectory,
   onOpenJump,
   onOpenQuickTools,
+  onOpenTajweedGuide,
   selectedTranslationIds,
   appSettings,
   onChangeAppSettings,
@@ -1667,6 +1669,15 @@ export function QuranReader({
                     />
                     <span>{uiLang === 'bn' ? 'কালার তাজবীদ' : 'Tajweed Colors'}</span>
                   </label>
+                  {onOpenTajweedGuide && (
+                    <button
+                      type="button"
+                      onClick={onOpenTajweedGuide}
+                      className="text-[11.5px] font-semibold text-[var(--nq-brand)] hover:underline font-bengali cursor-pointer -ml-1"
+                    >
+                      {uiLang === 'bn' ? '(নিয়মাবলি)' : '(Guide)'}
+                    </button>
+                  )}
                   <label className="inline-flex items-center gap-2 cursor-pointer font-bengali font-medium text-[var(--nq-text)]">
                     <input
                       type="checkbox"

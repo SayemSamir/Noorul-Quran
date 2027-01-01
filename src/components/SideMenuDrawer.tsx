@@ -45,6 +45,7 @@ export type SecondaryPageId =
   | 'privacy'
   | 'noorani'
   | 'hafezi'
+  | 'tajweed-guide'
   | 'quranic-duas'
   | 'mosque-finder'
   | 'support'
@@ -122,6 +123,12 @@ export function SideMenuDrawer({
       label: bn ? '১৫ লাইন হাফেজী মুসহাফ' : '15-Line Hafezi Mushaf',
       icon: <BookMarked className="w-5 h-5" />,
       onClick: () => onOpenPage('hafezi'),
+    },
+    {
+      id: 'tajweed-guide',
+      label: bn ? 'তাজবীদের নিয়ম ও ওয়াক্‌ফ' : 'Tajweed Rules & Waqf',
+      icon: <Award className="w-5 h-5" />,
+      onClick: () => onOpenPage('tajweed-guide'),
     },
     {
       id: 'quranic-duas',

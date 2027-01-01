@@ -111,6 +111,7 @@ export function QuickToolsDrawer({
   onChangeAppSettings,
   selectedTranslationIds,
   onOpenTranslationsManager,
+  onOpenTajweedGuide,
   onOpenFullSettings,
 }: {
   open: boolean;
@@ -122,6 +123,7 @@ export function QuickToolsDrawer({
   onChangeAppSettings: (next: AppSettingsPrefs) => void;
   selectedTranslationIds?: string[];
   onOpenTranslationsManager?: () => void;
+  onOpenTajweedGuide?: () => void;
   onOpenFullSettings: () => void;
 }) {
   const bn = uiLang === 'bn';
@@ -285,6 +287,20 @@ export function QuickToolsDrawer({
                     })
                   }
                 />
+                {onOpenTajweedGuide && (
+                  <div className="flex justify-end -mt-1 pb-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenTajweedGuide();
+                      }}
+                      className="text-[11.5px] font-semibold text-[var(--nq-brand)] hover:underline inline-flex items-center gap-1 font-bengali cursor-pointer"
+                    >
+                      {bn ? 'তাজবীদ ও ওয়াক্‌ফ গাইড দেখুন →' : 'View Tajweed & Waqf Guide →'}
+                    </button>
+                  </div>
+                )}
                 <ToggleRow
                   label={bn ? 'অডিও ফলো-অ্যালং' : 'Auto-scroll Audio'}
                   checked={readingPrefs.autoScrollFollow}

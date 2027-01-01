@@ -205,10 +205,15 @@ export function WordDetailModal({
               style={{
                 fontFamily: arabicFontStack,
                 letterSpacing: 0,
+                fontSynthesis: 'none',
                 fontSynthesisWeight: 'none',
                 fontSynthesisStyle: 'none',
+                fontVariantLigatures: 'normal',
+                fontFeatureSettings:
+                  '"kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1',
+                textRendering: 'optimizeLegibility',
               }}
-              className={`text-4xl sm:text-5xl leading-[2.05] font-normal ${
+              className={`font-arabic inline-block text-4xl sm:text-5xl leading-[1.85] font-normal px-2 ${
                 dark ? 'text-[#f0d99a]' : 'text-[#0b4635]'
               }`}
             >
@@ -338,14 +343,24 @@ export function WordDetailModal({
                 <span
                   dir="rtl"
                   lang="ar"
-                  style={{ fontFamily: arabicFontStack, fontSynthesisWeight: 'none' }}
-                  className="text-xl font-normal text-[#0b4635] dark:text-[#f0d99a]"
+                  style={{
+                    fontFamily: arabicFontStack,
+                    fontSynthesis: 'none',
+                    fontSynthesisWeight: 'none',
+                    fontFeatureSettings:
+                      '"kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1',
+                  }}
+                  className="font-arabic text-xl leading-[1.6] font-normal text-[#0b4635] dark:text-[#f0d99a]"
                 >
                   {formatRootSpaced(word.root)}
                 </span>
-              ) : (
-                <span className="text-xs opacity-60 font-bengali">
+              ) : word.pos ? (
+                <span className="text-xs opacity-65 font-bengali">
                   {bn ? 'অব্যয় / মূল নেই' : 'Particle / No root'}
+                </span>
+              ) : (
+                <span className="text-xs opacity-65 font-bengali">
+                  {bn ? 'তথ্য উপলব্ধ নেই (অফলাইন)' : 'Unavailable offline'}
                 </span>
               )}
             </div>
@@ -358,8 +373,14 @@ export function WordDetailModal({
                 <span
                   dir="rtl"
                   lang="ar"
-                  style={{ fontFamily: arabicFontStack, fontSynthesisWeight: 'none' }}
-                  className="text-lg font-normal"
+                  style={{
+                    fontFamily: arabicFontStack,
+                    fontSynthesis: 'none',
+                    fontSynthesisWeight: 'none',
+                    fontFeatureSettings:
+                      '"kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1',
+                  }}
+                  className="font-arabic text-lg leading-[1.6] font-normal"
                 >
                   {word.lemma}
                 </span>

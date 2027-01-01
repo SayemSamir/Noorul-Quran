@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   BookMarked,
   BookOpen,
   CalendarDays,
@@ -161,6 +162,12 @@ export function MobileHomeView({
       label: bn ? 'দোয়াসমূহ' : 'Duas',
       icon: <HandHeart className="w-5 h-5" />,
       onClick: () => onOpenPage('quranic-duas'),
+    },
+    {
+      id: 'tajweed',
+      label: bn ? 'তাজবীদ' : 'Tajweed',
+      icon: <Award className="w-5 h-5" />,
+      onClick: () => onOpenPage('tajweed-guide'),
     },
     {
       id: 'nuzul',

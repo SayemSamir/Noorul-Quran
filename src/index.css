@@ -204,9 +204,12 @@
   line-height: 2.25;
   word-spacing: 0.06em;
   letter-spacing: 0;
+  unicode-bidi: isolate;
+  font-synthesis: none;
   font-synthesis-weight: none;
   font-synthesis-style: none;
-  font-feature-settings: "liga" 1, "calt" 1;
+  font-variant-ligatures: normal;
+  font-feature-settings: "kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1;
   text-rendering: optimizeLegibility;
 }
 

@@ -80,6 +80,9 @@ const RecitersView = lazy(() =>
 const SettingsView = lazy(() =>
   import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
+const TajweedGuideView = lazy(() =>
+  import('./components/TajweedGuideView').then((m) => ({ default: m.TajweedGuideView }))
+);
 const ShareQrModal = lazy(() =>
   import('./components/ShareQrModal').then((m) => ({ default: m.ShareQrModal }))
 );
@@ -2554,6 +2557,10 @@ export default function App() {
               setDownloadSubView('qari');
               setSecondaryPage('downloads');
             }}
+            onOpenTajweedGuide={() => {
+              setSecondaryPage('tajweed-guide');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onBack={() => setSecondaryPage(null)}
           />
         )}
@@ -2585,6 +2592,16 @@ export default function App() {
           <MushafView
             uiLang={uiLang}
             initialMode={mushafMode}
+            surahs={surahs}
+            onOpenSurahAyah={(s, ayah) => openSurahInReader(s, ayah)}
+            onBack={() => setSecondaryPage(null)}
+          />
+        )}
+
+        {secondaryPage === 'tajweed-guide' && (
+          <TajweedGuideView
+            uiLang={uiLang}
+            theme={theme}
             surahs={surahs}
             onOpenSurahAyah={(s, ayah) => openSurahInReader(s, ayah)}
             onBack={() => setSecondaryPage(null)}
@@ -2944,6 +2961,10 @@ export default function App() {
             }}
             onOpenJump={() => setJumpSheetOpen(true)}
             onOpenQuickTools={() => setQuickToolsOpen(true)}
+            onOpenTajweedGuide={() => {
+              setSecondaryPage('tajweed-guide');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             selectedTranslationIds={selectedTranslationIds}
             appSettings={appSettings}
             onChangeAppSettings={setAppSettings}
@@ -3320,6 +3341,11 @@ export default function App() {
           setQuickToolsOpen(false);
           setDownloadSubView('translations');
           setSecondaryPage('downloads');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenTajweedGuide={() => {
+          setQuickToolsOpen(false);
+          setSecondaryPage('tajweed-guide');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenFullSettings={() => {

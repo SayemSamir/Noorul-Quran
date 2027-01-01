@@ -1355,3 +1355,92 @@ export async function fetchAyahTafsir(
   inflightAyahRequests.set(key, promise);
   return promise;
 }
+
+export const TAFSIR_APPROX_SIZES: Record<string, number> = {
+  // Arabic (Total 147.5 MB)
+  'ar-baghawi': 8.5,
+  'ar-qasim-daas': 5.6,
+  'ar-ibn-kathir': 15.5,
+  'ar-muyassar': 2.6,
+  'ar-qurtubi': 21.4,
+  'ar-saddi': 7.3,
+  'ar-tabari': 36.1,
+  'ar-tanweer': 30.6,
+  'ar-wasit': 19.9,
+  'ar-jalalayn': 4.5,
+
+  // English (Total 42.3 MB)
+  'en-ibn-kathir': 42.3,
+  'en-maarif': 38.5,
+  'en-tazkirul': 14.2,
+  'en-jalalayn': 9.8,
+
+  // Indonesian (Total 31.0 MB)
+  'id-kemenag': 10.8,
+  'id-ibn-kathir': 20.2,
+
+  // Russian (Total 12.3 MB)
+  'ru-as-saadi': 12.3,
+
+  // Urdu (Total 20.9 MB)
+  'ur-ahsanul-bayaan': 6.3,
+  'ur-ibn-kathir': 14.6,
+
+  // Bengali
+  'bn-tafhim': 16.0,
+  'bn-ibn-kathir': 18.5,
+  'bn-abu-bakr-zakaria': 14.2,
+  'bn-ahsanul-bayaan': 11.8,
+  'bn-fathul-majid': 12.5,
+  'bn-at-tafsir-muassar': 9.4,
+  'bn-be-kalamir-rahman': 8.8,
+  'bn-taisirul-quran': 10.2,
+  'bn-abu-bakar-zakaria-old': 13.5,
+  'bn-ibn-kathir-full-old': 17.8,
+};
+
+export interface TafsirLanguageGroup {
+  lang: TafsirLang;
+  labelBn: string;
+  labelEn: string;
+  totalSizeMb: number;
+  sources: TafsirSourceMeta[];
+}
+
+export function getTafsirsGroupedByLanguage(searchQuery = ''): TafsirLanguageGroup[] {
+  const q = searchQuery.trim().toLowerCase();
+  const groups: Record<TafsirLang, TafsirSourceMeta[]> = {} as Record<TafsirLang, TafsirSourceMeta[]>;
+
+  for (const src of VERIFIED_TAFSIR_SOURCES) {
+    if (q) {
+      const match =
+        src.name.toLowerCase().includes(q) ||
+        src.shortName.toLowerCase().includes(q) ||
+        src.author.toLowerCase().includes(q) ||
+        TAFSIR_LANG_META[src.lang]?.labelBn.toLowerCase().includes(q) ||
+        TAFSIR_LANG_META[src.lang]?.labelEn.toLowerCase().includes(q);
+      if (!match) continue;
+    }
+    if (!groups[src.lang]) groups[src.lang] = [];
+    groups[src.lang].push(src);
+  }
+
+  // Exact screenshot order for ready-to-download groups: ar, en, id, ru, ur, bn
+  const langOrder: TafsirLang[] = ['ar', 'en', 'id', 'ru', 'ur', 'bn'];
+  const result: TafsirLanguageGroup[] = [];
+
+  for (const l of langOrder) {
+    if (!groups[l] || groups[l].length === 0) continue;
+    const meta = TAFSIR_LANG_META[l];
+    const total = groups[l].reduce((acc, curr) => acc + (TAFSIR_APPROX_SIZES[curr.id] || 8.0), 0);
+    result.push({
+      lang: l,
+      labelBn: meta.labelBn,
+      labelEn: meta.labelEn,
+      totalSizeMb: Number(total.toFixed(2)),
+      sources: groups[l],
+    });
+  }
+
+  return result;
+}

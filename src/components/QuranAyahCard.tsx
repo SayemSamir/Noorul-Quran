@@ -639,10 +639,13 @@ function QuranAyahCardInner({
                         fontSize: `${arabicSize}px`,
                         lineHeight: Math.max(1.85, arLineHeight * 0.85),
                         letterSpacing: 0,
+                        fontSynthesis: 'none',
                         fontSynthesisWeight: 'none',
                         fontSynthesisStyle: 'none',
+                        fontFeatureSettings:
+                          '"kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1',
                       }}
-                      className={`font-normal ${
+                      className={`font-arabic font-normal ${
                         isWordHighlighted
                           ? 'text-current'
                           : dark
@@ -687,9 +690,12 @@ function QuranAyahCardInner({
                 lineHeight: arLineHeight,
                 letterSpacing: 0,
                 fontSynthesisWeight: 'none',
+                fontSynthesis: 'none',
                 fontSynthesisStyle: 'none',
+                fontFeatureSettings:
+                  '"kern" 1, "liga" 1, "clig" 1, "calt" 1, "rlig" 1, "mark" 1, "mkmk" 1, "curs" 1',
               }}
-              className="font-normal not-italic tracking-normal select-text break-words"
+              className="font-arabic font-normal not-italic tracking-normal select-text break-words"
             >
               {verseWords.map((word, wIdx) => {
                 const isWordHighlighted =
@@ -753,150 +759,16 @@ function QuranAyahCardInner({
         </p>
       )}
 
-      {/* Bangla translation (অর্থ) with clickable Tafhim footnote circles + BN Ayah Tafsir trigger */}
-      {showBangla &&
-        (tafhimEntry && tafhimEntry.segments.length > 0 ? (
-          <div className="pb-3">
-            <div
-              style={{
-                fontFamily: banglaFontStack,
-                fontSize: `${banglaSize}px`,
-                lineHeight: bnLineHeight,
-              }}
-              className={dark ? 'text-emerald-50/92' : 'text-[#052e24]'}
-            >
-              {tafhimEntry.segments.map((seg, idx) => {
-                const txt = cleanTranslationSegment(seg[1]);
-                const marker = String(seg[2] || '').trim();
-                const html = String(seg[3] || '').trim();
-                const hasNote = hasTafhimCommentary(html);
-                const displayMarker = marker || '*';
-                const isActive =
-                  !!inlineNote &&
-                  inlineNote.marker === displayMarker &&
-                  inlineNote.html === html;
-                return (
-                  <React.Fragment key={`${ayahNum}-s-${idx}`}>
-                    <span>{txt}</span>
-                    {hasNote && (
-                      <button
-                        type="button"
-                        aria-expanded={isActive}
-                        aria-label={`বাংলা তাফসীর টীকা ${displayMarker} (${bnRefLabel})`}
-                        title={`টীকা ${displayMarker} — বাংলা তাফসীর দেখুন`}
-                        onClick={() =>
-                          actions.onFootnoteClick(ayahNum, {
-                            marker: displayMarker,
-                            clauseText: txt,
-                            html,
-                          })
-                        }
-                        className={`tafhim-badge border ${
-                          isActive
-                            ? 'bg-[#052e24] border-[#d6b36a] text-[#f0d99a] shadow-xs'
-                            : dark
-                            ? 'bg-[#d6b36a]/15 border-[#d6b36a]/65 text-[#f0d99a] hover:bg-[#d6b36a]/28'
-                            : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f] hover:bg-[#efe4c3]'
-                        }`}
-                      >
-                        {displayMarker}
-                      </button>
-                    )}
-                    {idx < tafhimEntry.segments.length - 1 ? ' ' : ''}
-                  </React.Fragment>
-                );
-              })}
-              <button
-                type="button"
-                data-tafsir-bn-ref={`${surah?.number}:${ayahNum}`}
-                aria-expanded={isBnPanelOpen}
-                aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
-                title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
-                onClick={() => actions.onToggleBnRef(ayahNum)}
-                className={`tafsir-ref-badge border font-bengali tabular-nums ${
-                  isBnPanelOpen
-                    ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
-                    : dark
-                    ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
-                    : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
-                }`}
-              >
-                {bnRefLabel}
-              </button>
-            </div>
-          </div>
-        ) : ayah.bangla ? (
-          <div className="pb-3">
-            <p
-              style={{
-                fontFamily: banglaFontStack,
-                fontSize: `${banglaSize}px`,
-                lineHeight: bnLineHeight,
-              }}
-              className={dark ? 'text-emerald-50/90' : 'text-[#052e24]'}
-            >
-              <span>{ayah.bangla}</span>
-              <button
-                type="button"
-                data-tafsir-bn-ref={`${surah?.number}:${ayahNum}`}
-                aria-expanded={isBnPanelOpen}
-                aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
-                title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
-                onClick={() => actions.onToggleBnRef(ayahNum)}
-                className={`tafsir-ref-badge border font-bengali tabular-nums ${
-                  isBnPanelOpen
-                    ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
-                    : dark
-                    ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
-                    : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
-                }`}
-              >
-                {bnRefLabel}
-              </button>
-            </p>
-          </div>
-        ) : null)}
+      {/* Stacked Multi-Translations Display (matching IRD Foundation Al Quran layout) */}
+      {(() => {
+        const hasMulti = (selectedTranslationIds?.length ?? 0) > 1;
 
-      {/* Extra Selected Multi-Translations Stacked with Attribution Labels */}
-      {showBangla &&
-        selectedTranslationIds &&
-        selectedTranslationIds
-          .filter((id) => id !== 'bn.bengali' && id !== 'en.sahih')
-          .map((edId) => {
-            const meta = TRANSLATION_CATALOG.find((t) => t.id === edId);
-            const txt = extraTranslationsForAyah?.[edId];
-            if (!txt) return null;
-            return (
-              <div key={edId} className="pb-3 space-y-0.5">
-                {meta && (
-                  <p className="text-[11px] font-semibold font-bengali text-[var(--nq-muted)]">
-                    {uiLang === 'bn' ? meta.nameBn : meta.nameEn}
-                  </p>
-                )}
-                <p
-                  dir={meta?.lang === 'ur' || meta?.lang === 'ar' ? 'rtl' : 'ltr'}
-                  style={{
-                    fontFamily: meta?.lang === 'bn' ? banglaFontStack : undefined,
-                    fontSize: `${meta?.lang === 'bn' ? banglaSize : englishSize}px`,
-                    lineHeight: meta?.lang === 'bn' ? bnLineHeight : enLineHeight,
-                  }}
-                  className={dark ? 'text-[#e5d9cc]' : 'text-[#1f1915]/90'}
-                >
-                  {txt}
-                </p>
-              </div>
-            );
-          })}
-
-      {/* English translation with clickable English Tafsir reference */}
-      {showEnglish && ayah.english && (() => {
-        const isEnOpen = Boolean(enApiState);
-        const enRefLabel = surah ? `${surah.number}:${ayahNum}` : String(ayahNum);
-        return (
-          <div className="space-y-0.5">
-            {selectedTranslationIds && selectedTranslationIds.length > 2 && (
-              <p className="text-[11px] font-semibold font-bengali text-[var(--nq-muted)]">
-                Sahih International
+        // Render English if enabled
+        const englishBlock = showEnglish && ayah.english && (
+          <div key="tr-en-sahih" className="space-y-1 pb-3">
+            {hasMulti && (
+              <p className="text-xs font-semibold font-bengali text-[#0b4635] dark:text-[#f0d99a] opacity-90">
+                {uiLang === 'bn' ? 'সহীহ ইন্টারন্যাশনাল (Sahih International)' : 'Sahih International'}
               </p>
             )}
             <p
@@ -909,23 +781,169 @@ function QuranAyahCardInner({
               <span>{ayah.english}</span>
               <button
                 type="button"
-                data-tafsir-en-ref={enRefLabel}
-                aria-expanded={isEnOpen}
-                aria-label={`Open English Tafsir for Ayah ${enRefLabel}`}
-                title={`Open English Tafsir (${enRefLabel})`}
+                data-tafsir-en-ref={surah ? `${surah.number}:${ayahNum}` : String(ayahNum)}
+                aria-expanded={Boolean(enApiState)}
+                aria-label={`Open English Tafsir for Ayah ${surah ? `${surah.number}:${ayahNum}` : ayahNum}`}
+                title={`Open English Tafsir (${surah ? `${surah.number}:${ayahNum}` : ayahNum})`}
                 onClick={() => actions.onToggleEnRef(ayahNum)}
                 className={`tafsir-ref-badge border tabular-nums ${
-                  isEnOpen
+                  Boolean(enApiState)
                     ? 'bg-[#8a6a1f] border-[#8a6a1f] text-white shadow-xs'
                     : dark
                     ? 'bg-[#d6b36a]/15 border-[#d6b36a]/55 text-[#f0d99a] hover:bg-[#d6b36a]/28'
                     : 'bg-[#f8f3e4] border-[#c9a227]/80 text-[#6d570f] hover:bg-[#efe4c3]'
                 }`}
               >
-                {enRefLabel}
+                {surah ? `${surah.number}:${ayahNum}` : String(ayahNum)}
               </button>
             </p>
           </div>
+        );
+
+        // Render Primary Bangla (Muhiuddin Khan / Tafhim) if enabled
+        const banglaPrimaryBlock = showBangla && (
+          <div key="tr-bn-bengali" className="space-y-1 pb-3">
+            {hasMulti && (
+              <p className="text-xs font-semibold font-bengali text-[#0b4635] dark:text-[#f0d99a] opacity-90">
+                {uiLang === 'bn' ? 'মুহিউদ্দীন খান' : 'Muhiuddin Khan (Bangla)'}
+              </p>
+            )}
+            {tafhimEntry && tafhimEntry.segments.length > 0 ? (
+              <div
+                style={{
+                  fontFamily: banglaFontStack,
+                  fontSize: `${banglaSize}px`,
+                  lineHeight: bnLineHeight,
+                }}
+                className={dark ? 'text-emerald-50/92' : 'text-[#052e24]'}
+              >
+                {tafhimEntry.segments.map((seg, idx) => {
+                  const txt = cleanTranslationSegment(seg[1]);
+                  const marker = String(seg[2] || '').trim();
+                  const html = String(seg[3] || '').trim();
+                  const hasNote = hasTafhimCommentary(html);
+                  const displayMarker = marker || '*';
+                  const isActive =
+                    !!inlineNote &&
+                    inlineNote.marker === displayMarker &&
+                    inlineNote.html === html;
+                  return (
+                    <React.Fragment key={`${ayahNum}-s-${idx}`}>
+                      <span>{txt}</span>
+                      {hasNote && (
+                        <button
+                          type="button"
+                          aria-expanded={isActive}
+                          aria-label={`বাংলা তাফসীর টীকা ${displayMarker} (${bnRefLabel})`}
+                          title={`টীকা ${displayMarker} — বাংলা তাফসীর দেখুন`}
+                          onClick={() =>
+                            actions.onFootnoteClick(ayahNum, {
+                              marker: displayMarker,
+                              clauseText: txt,
+                              html,
+                            })
+                          }
+                          className={`tafhim-badge border ${
+                            isActive
+                              ? 'bg-[#052e24] border-[#d6b36a] text-[#f0d99a] shadow-xs'
+                              : dark
+                              ? 'bg-[#d6b36a]/15 border-[#d6b36a]/65 text-[#f0d99a] hover:bg-[#d6b36a]/28'
+                              : 'bg-[#f8f3e4] border-[#c9a227] text-[#6d570f] hover:bg-[#efe4c3]'
+                          }`}
+                        >
+                          {displayMarker}
+                        </button>
+                      )}
+                      {idx < tafhimEntry.segments.length - 1 ? ' ' : ''}
+                    </React.Fragment>
+                  );
+                })}
+                <button
+                  type="button"
+                  data-tafsir-bn-ref={`${surah?.number}:${ayahNum}`}
+                  aria-expanded={isBnPanelOpen}
+                  aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
+                  title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
+                  onClick={() => actions.onToggleBnRef(ayahNum)}
+                  className={`tafsir-ref-badge border font-bengali tabular-nums ${
+                    isBnPanelOpen
+                      ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
+                      : dark
+                      ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
+                      : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
+                  }`}
+                >
+                  {bnRefLabel}
+                </button>
+              </div>
+            ) : ayah.bangla ? (
+              <p
+                style={{
+                  fontFamily: banglaFontStack,
+                  fontSize: `${banglaSize}px`,
+                  lineHeight: bnLineHeight,
+                }}
+                className={dark ? 'text-emerald-50/90' : 'text-[#052e24]'}
+              >
+                <span>{ayah.bangla}</span>
+                <button
+                  type="button"
+                  data-tafsir-bn-ref={`${surah?.number}:${ayahNum}`}
+                  aria-expanded={isBnPanelOpen}
+                  aria-label={`বাংলা তাফসীর খুলুন: আয়াত ${bnRefLabel}`}
+                  title={`বাংলা তাফসীর দেখুন (${bnRefLabel})`}
+                  onClick={() => actions.onToggleBnRef(ayahNum)}
+                  className={`tafsir-ref-badge border font-bengali tabular-nums ${
+                    isBnPanelOpen
+                      ? 'bg-[#052e24] border-[#052e24] text-[#f0d99a] shadow-xs'
+                      : dark
+                      ? 'bg-emerald-900/35 border-emerald-400/45 text-emerald-200 hover:bg-emerald-900/55'
+                      : 'bg-[#eef4f1] border-[#0b4635]/35 text-[#0b4635] hover:bg-[#dfece6]'
+                  }`}
+                >
+                  {bnRefLabel}
+                </button>
+              </p>
+            ) : null}
+          </div>
+        );
+
+        // Additional selected translations (e.g. Fozlur Rahman, Abu Bakar Zakaria, Mujibur Rahman, etc.)
+        const extraBlocks =
+          selectedTranslationIds &&
+          selectedTranslationIds
+            .filter((id) => id !== 'bn.bengali' && id !== 'en.sahih')
+            .map((edId) => {
+              const meta = TRANSLATION_CATALOG.find((t) => t.id === edId);
+              const txt = extraTranslationsForAyah?.[edId];
+              if (!txt) return null;
+              const isBnLang = meta?.lang === 'bn';
+              return (
+                <div key={`tr-extra-${edId}`} className="pb-3 space-y-1">
+                  <p className="text-xs font-semibold font-bengali text-[#0b4635] dark:text-[#f0d99a] opacity-90">
+                    {uiLang === 'bn' ? meta?.nameBn || meta?.translatorBn : meta?.nameEn || meta?.translatorEn}
+                  </p>
+                  <p
+                    dir={meta?.lang === 'ur' || meta?.lang === 'ar' ? 'rtl' : 'ltr'}
+                    style={{
+                      fontFamily: isBnLang ? banglaFontStack : undefined,
+                      fontSize: `${isBnLang ? banglaSize : englishSize}px`,
+                      lineHeight: isBnLang ? bnLineHeight : enLineHeight,
+                    }}
+                    className={dark ? 'text-[#e5d9cc]' : 'text-[#1f1915]/90'}
+                  >
+                    {txt}
+                  </p>
+                </div>
+              );
+            });
+
+        return (
+          <>
+            {englishBlock}
+            {banglaPrimaryBlock}
+            {extraBlocks}
+          </>
         );
       })()}
 
