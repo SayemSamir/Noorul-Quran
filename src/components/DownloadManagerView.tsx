@@ -39,6 +39,7 @@ import { QURANIC_DUAS } from '../lib/quranicDuasData';
 import { toBnDigits } from '../lib/quranMeta';
 import { useDialogA11y } from '../lib/useDialogA11y';
 import { ReciterAvatar } from './reciters/ReciterAvatar';
+import { AndroidApkDownloadCard } from './AndroidApkDownloadCard';
 import {
   deleteTranslationOffline,
   downloadFullTranslationOffline,
@@ -750,6 +751,10 @@ export function DownloadManagerView({
         <h1 className="text-xl font-bold font-bengali text-[var(--nq-text)]">
           {bn ? 'ডাউনলোড ম্যানেজার' : 'Download Manager'}
         </h1>
+      </div>
+
+      <div className="space-y-4">
+        <AndroidApkDownloadCard uiLang={uiLang} />
       </div>
 
       {/* Top 4 Downloadable & Offline-Ready Core Dataset Cards */}

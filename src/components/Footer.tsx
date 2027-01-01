@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
   BookOpen,
   Check,
   Code2,
   Copy,
+  Download,
   Headphones,
   HelpCircle,
   Languages,
   Moon,
   MoonStar,
+  Smartphone,
   Sun,
 } from 'lucide-react';
 import type { AppTab, ReadingTheme, UiLang } from '../types';
@@ -17,6 +19,7 @@ import type { LifestyleModuleId } from '../features/islamic-lifestyle/shared/typ
 import { RECITERS } from '../data/reciters';
 import { HEADER_HELP_IDS, INFO_PAGES } from '../lib/infoCenterData';
 import { formatExactCatalogCount } from '../lib/libraryCatalogStats';
+import { fetchLatestNoorulRelease, formatApkSize, type GithubReleaseInfo } from '../lib/githubRelease';
 import { toBnDigits } from '../lib/tafhimData';
 
 interface FooterProps {
@@ -56,6 +59,14 @@ export function Footer({
 }: FooterProps) {
   const bn = uiLang === 'bn';
   const [verseCopied, setVerseCopied] = useState(false);
+  const [release, setRelease] = useState<GithubReleaseInfo | null>(null);
+
+  useEffect(() => {
+    void fetchLatestNoorulRelease().then(setRelease).catch(() => {});
+  }, []);
+
+  const apkUrl = release?.apkAsset?.browser_download_url || 'https://github.com/SayemSamir/Noorul-Quran/releases/download/v1.1.0/Noorul.Quran.v1.1.0.apk';
+  const versionName = release?.tagName || 'v1.1.0';
 
   const helpLinks = HEADER_HELP_IDS
     .map((id) => INFO_PAGES.find((p) => p.id === id))
@@ -75,21 +86,7 @@ export function Footer({
       setVerseCopied(true);
       window.setTimeout(() => setVerseCopied(false), 1800);
     } catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        setVerseCopied(true);
-        window.setTimeout(() => setVerseCopied(false), 1800);
-      } catch {
-        // ignore if clipboard is completely blocked
-      }
+      // ignore
     }
   };
 
@@ -167,7 +164,17 @@ export function Footer({
             </p>
           </div>
 
-          <div className="flex items-center justify-center lg:justify-end gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 shrink-0">
+            {/* Prominent Footer APK Download Button */}
+            <a
+              href={apkUrl}
+              download
+              className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-[#052e24] hover:from-emerald-700 hover:to-emerald-900 border border-[#d6b36a]/50 text-[#f0d99a] text-xs font-bold transition shadow-md cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-[#d6b36a]" />
+              <span>{bn ? `অ্যান্ড্রয়েড APK (${versionName})` : `Android APK (${versionName})`}</span>
+            </a>
+
             <button
               type="button"
               onClick={handleCopyVerse}
@@ -440,6 +447,16 @@ export function Footer({
                   </button>
                 </li>
               ))}
+              <li>
+                <a
+                  href={apkUrl}
+                  download
+                  className="inline-flex items-center gap-1.5 text-[#f0d99a] font-semibold hover:underline cursor-pointer pt-1"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>{bn ? `অ্যান্ড্রয়েড অ্যাপ (${versionName})` : `Android APK (${versionName})`}</span>
+                </a>
+              </li>
             </ul>
           </div>
         </div>
@@ -478,7 +495,7 @@ export function Footer({
               onClick={() => onOpenInfoPage('copyright')}
               className="hover:text-[#f0d99a] transition cursor-pointer"
             >
-              {bn ? 'কপিরাইট' : 'Copyright'}
+              {bn ? '০ কপিরাইট' : 'Copyright'}
             </button>
           </div>
 

@@ -52,7 +52,6 @@ export type SecondaryPageId =
   | 'projects'
   | 'bug-report'
   | 'acknowledgements'
-  | 'contact'
   | 'help-us';
 
 interface SideMenuDrawerProps {
@@ -227,12 +226,6 @@ export function SideMenuDrawer({
       label: bn ? 'কৃতজ্ঞতা ও উৎস' : 'Acknowledgements & Sources',
       icon: <Award className="w-5 h-5" />,
       onClick: () => onOpenPage('acknowledgements'),
-    },
-    {
-      id: 'contact',
-      label: bn ? 'যোগাযোগ করুন' : 'Contact Us',
-      icon: <Mail className="w-5 h-5" />,
-      onClick: () => onOpenPage('contact'),
     },
     {
       id: 'help-us',

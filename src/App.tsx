@@ -2702,10 +2702,6 @@ export default function App() {
           <AcknowledgementsView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
         )}
 
-        {secondaryPage === 'contact' && (
-          <ContactUsView uiLang={uiLang} onBack={() => setSecondaryPage(null)} />
-        )}
-
         {secondaryPage === 'help-us' && (
           <HelpUsView
             uiLang={uiLang}
